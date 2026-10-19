@@ -1,0 +1,61 @@
+# Builds the SPA and ships it to S3/CloudFront — the CI equivalent of
+# deploy/deploy-frontend.sh (which stays as a manual fallback).
+# Runs in the `production` environment, so every run waits for a manual
+# approval, and AWS credentials come from OIDC (no stored access keys).
+name: Deploy frontend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
+      - '.github/workflows/deploy-frontend.yml'
+  workflow_dispatch:
+
+# Queue deploys rather than cancelling one mid-sync.
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # required to request the OIDC token for AWS
+
+env:
+  NODE_VERSION: 22
+  AWS_REGION: us-east-1
+  BUCKET_NAME: larchbound-frontend-761018878668-us-east-1-an
+  DISTRIBUTION_ID: E3MBP3XVUNPUJX
+
+jobs:
+  deploy:
+    name: Build + sync to S3
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://larchbound.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # Explicitly empty so axios uses relative /api paths behind CloudFront.
+      - run: npm run build
+        env:
+          VITE_API_URL: ''
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: aws s3 sync dist/ "s3://${BUCKET_NAME}" --delete
+      - run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
