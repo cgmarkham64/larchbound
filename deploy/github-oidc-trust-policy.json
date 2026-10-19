@@ -11,7 +11,7 @@
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:cgmarkham64/larchbound:environment:production"
+          "token.actions.githubusercontent.com:sub": "repo:cgmarkham64@41215361/larchbound@1212053410:environment:production"
         }
       }
     }
