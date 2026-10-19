@@ -53,6 +53,18 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: ''
+      # TEMPORARY: prints the OIDC token's claims (never the token itself) to
+      # debug the AssumeRoleWithWebIdentity rejection. Remove once fixed.
+      - name: Debug OIDC claims
+        run: |
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          echo "$TOKEN" | cut -d. -f2 | python3 -c '
+          import sys, base64, json
+          p = sys.stdin.read().strip(); p += "=" * (-len(p) % 4)
+          c = json.loads(base64.urlsafe_b64decode(p))
+          keys = ("sub", "aud", "iss", "repository", "environment", "ref")
+          print(json.dumps({k: c.get(k) for k in keys}, indent=2))'
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
