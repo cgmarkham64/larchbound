@@ -1,8 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchPlans, fetchPlan, createPlan, updatePlan, deletePlan } from '../lib/plans'
+import { isClientError } from '../lib/utils'
 import type { Trip } from '../types'
 
-const HTTP_FORBIDDEN = 403
+// Transient failures (network, 5xx) get a couple of retries; 4xx fails straight to the error screen.
+const MAX_PLAN_RETRIES = 2
 
 export function usePlans() {
   return useQuery({ queryKey: ['plans'], queryFn: fetchPlans })
@@ -13,7 +15,7 @@ export function usePlan(id: string | undefined) {
     queryKey: ['plan', id],
     queryFn: () => fetchPlan(id!),
     enabled: !!id,
-    retry: (_, err) => (err as { response?: { status?: number } })?.response?.status !== HTTP_FORBIDDEN,
+    retry: (failureCount, err) => !isClientError(err) && failureCount < MAX_PLAN_RETRIES,
   })
 }
 

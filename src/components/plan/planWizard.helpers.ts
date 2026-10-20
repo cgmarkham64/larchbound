@@ -1,4 +1,4 @@
-import { isOwnedBy } from '../../lib/utils'
+import { HTTP_FORBIDDEN, httpStatusOf, isOwnedBy } from '../../lib/utils'
 import type { Trip } from '../../types'
 import type { PlanData, PlanMeta, Stage } from './types'
 import { isGearReviewNeeded } from './stages/weather/weatherStage.helpers'
@@ -7,10 +7,9 @@ export const ISO_DATE_LENGTH = 10
 const DAY_MS = 86_400_000
 const PERMITS_CHECKLIST_TOTAL = 3
 const WEATHER_CHECKLIST_BASE_TOTAL = 3
-const HTTP_FORBIDDEN = 403
 
 export function isForbiddenError(error: unknown): boolean {
-  return (error as { response?: { status?: number } })?.response?.status === HTTP_FORBIDDEN
+  return httpStatusOf(error) === HTTP_FORBIDDEN
 }
 
 export interface AccessInfo {
