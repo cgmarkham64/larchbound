@@ -5,6 +5,14 @@ import { Wordmark } from '../ui/Wordmark'
 // via scene-* classes, so the SVG markup carries no colours. The Keycloak theme
 // (keycloak-themes/larchbound/login/larchbound.ftl) holds a copy of this markup — keep them in step.
 
+// The header ranges sit on y≈175 of the 220-tall header; the lake's waterline is y=34 of its 110-tall footer.
+// Flip the ranges about their base, squash them to fit the water, and land the base on the waterline.
+const RANGES_BASE_Y = 175
+const LAKE_WATERLINE_Y = 34
+const REFLECTION_SQUASH = 0.5
+const RANGES_REFLECTION_TRANSFORM =
+  `matrix(1 0 0 ${-REFLECTION_SQUASH} 0 ${LAKE_WATERLINE_Y + REFLECTION_SQUASH * RANGES_BASE_Y})`
+
 function MountainsSvg() {
   return (
     <svg
@@ -45,42 +53,45 @@ function MountainsSvg() {
       <rect width="1440" height="220" fill="url(#auth-sky)" />
       <rect width="1440" height="220" fill="url(#auth-alpenglow)" />
 
-      {/* Far range — blue-grey, snow-capped */}
-      <use href="#auth-far-range" className="scene-far" />
-      <use href="#auth-far-range" className="scene-snow" clipPath="url(#auth-snowline)" />
+      {/* Ranges + larches. LakeSvg reuses this group (by id) for its reflection. */}
+      <g id="auth-ranges">
+        {/* Far range — blue-grey, snow-capped */}
+        <use href="#auth-far-range" className="scene-far" />
+        <use href="#auth-far-range" className="scene-snow" clipPath="url(#auth-snowline)" />
 
-      {/* Mid range — deeper blue */}
-      <polygon
-        className="scene-mid"
-        points="0,130 50,112 90,124 130,100 170,118 220,106 270,128 320,110 370,122 420,104 470,126 530,118
-                580,132 640,124 700,136 760,126 820,134 880,120 930,128 980,108 1030,122 1080,102 1130,118
-                1180,106 1230,126 1280,110 1330,120 1380,104 1440,118 1440,220 0,220"
-      />
+        {/* Mid range — deeper blue */}
+        <polygon
+          className="scene-mid"
+          points="0,130 50,112 90,124 130,100 170,118 220,106 270,128 320,110 370,122 420,104 470,126 530,118
+                  580,132 640,124 700,136 760,126 820,134 880,120 930,128 980,108 1030,122 1080,102 1130,118
+                  1180,106 1230,126 1280,110 1330,120 1380,104 1440,118 1440,220 0,220"
+        />
 
-      {/* Near ridge */}
-      <polygon
-        className="scene-near"
-        points="0,170 80,160 160,166 240,154 320,162 400,150 480,160 560,152 640,162 720,156 800,164 880,152
-                960,160 1040,150 1120,158 1200,148 1280,158 1360,150 1440,158 1440,220 0,220"
-      />
+        {/* Near ridge */}
+        <polygon
+          className="scene-near"
+          points="0,170 80,160 160,166 240,154 320,162 400,150 480,160 560,152 640,162 720,156 800,164 880,152
+                  960,160 1040,150 1120,158 1200,148 1280,158 1360,150 1440,158 1440,220 0,220"
+        />
 
-      {/* Larches on the near ridge — gold (turned) and green */}
-      <path
-        className="scene-larch-gold"
-        d="M23,172 L28,156 L33,172 Z M54,168 L58,154 L62,168 Z M128,169 L132,156 L136,169 Z M208,163 L214,143 L220,163 Z
-           M239,160 L246,136 L253,160 Z M382,157 L388,138 L394,157 Z M416,158 L420,143 L424,158 Z M544,158 L548,144 L552,158 Z
-           M877,157 L884,135 L891,157 Z M1023,156 L1028,140 L1033,156 Z M1055,157 L1060,139 L1065,157 Z
-           M1194,153 L1202,128 L1210,153 Z M1213,155 L1218,138 L1223,155 Z M1336,157 L1340,142 L1344,157 Z
-           M1367,156 L1372,139 L1377,156 Z"
-      />
-      <path
-        className="scene-larch-green"
-        d="M37,170 L44,148 L51,170 Z M113,168 L118,150 L123,168 Z M226,160 L230,145 L234,160 Z M257,161 L262,145 L267,161 Z
-           M348,162 L352,148 L356,162 Z M397,156 L404,133 L411,156 Z M561,158 L566,140 L571,158 Z M863,159 L868,142 L873,159 Z
-           M896,159 L900,145 L904,159 Z M1037,155 L1044,133 L1051,155 Z M1072,159 L1076,146 L1080,159 Z
-           M1180,155 L1186,136 L1192,155 Z M1230,157 L1234,143 L1238,157 Z M1350,155 L1356,134 L1362,155 Z
-           M1408,160 L1412,146 L1416,160 Z"
-      />
+        {/* Larches on the near ridge — gold (turned) and green */}
+        <path
+          className="scene-larch-gold"
+          d="M23,172 L28,156 L33,172 Z M54,168 L58,154 L62,168 Z M128,169 L132,156 L136,169 Z M208,163 L214,143 L220,163 Z
+             M239,160 L246,136 L253,160 Z M382,157 L388,138 L394,157 Z M416,158 L420,143 L424,158 Z M544,158 L548,144 L552,158 Z
+             M877,157 L884,135 L891,157 Z M1023,156 L1028,140 L1033,156 Z M1055,157 L1060,139 L1065,157 Z
+             M1194,153 L1202,128 L1210,153 Z M1213,155 L1218,138 L1223,155 Z M1336,157 L1340,142 L1344,157 Z
+             M1367,156 L1372,139 L1377,156 Z"
+        />
+        <path
+          className="scene-larch-green"
+          d="M37,170 L44,148 L51,170 Z M113,168 L118,150 L123,168 Z M226,160 L230,145 L234,160 Z M257,161 L262,145 L267,161 Z
+             M348,162 L352,148 L356,162 Z M397,156 L404,133 L411,156 Z M561,158 L566,140 L571,158 Z M863,159 L868,142 L873,159 Z
+             M896,159 L900,145 L904,159 Z M1037,155 L1044,133 L1051,155 Z M1072,159 L1076,146 L1080,159 Z
+             M1180,155 L1186,136 L1192,155 Z M1230,157 L1234,143 L1238,157 Z M1350,155 L1356,134 L1362,155 Z
+             M1408,160 L1412,146 L1416,160 Z"
+        />
+      </g>
 
       {/* Foreground — blends into the page background */}
       <polygon
@@ -105,13 +116,16 @@ function LakeSvg() {
           <stop offset="0%" className="scene-lake-top" />
           <stop offset="100%" className="scene-lake-deep" />
         </linearGradient>
-        {/* Far shore: low peaks, a dark treeline hill and a few larches. Waterline is y=34. */}
+        {/* Drawn over the reflections so they dissolve into deep water */}
+        <linearGradient id="auth-lake-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" className="scene-lake-deep" stopOpacity="0" />
+          <stop offset="100%" className="scene-lake-deep" stopOpacity="1" />
+        </linearGradient>
+        <clipPath id="auth-water">
+          <rect y="34" width="1440" height="76" />
+        </clipPath>
+        {/* Near shore: a dark treeline hill with a few larches. Waterline is y=34. */}
         <g id="auth-lake-shore">
-          <polygon
-            className="scene-far"
-            points="0,24 80,12 140,20 220,6 290,16 360,10 440,22 540,16 620,24 720,14 800,22 880,10 960,18
-                    1040,4 1110,16 1190,8 1270,20 1350,10 1440,20 1440,34 0,34"
-          />
           <polygon
             className="scene-near"
             points="0,30 60,24 120,28 200,18 260,24 330,20 420,27 520,22 600,28 700,24 800,29 900,21 980,26
@@ -137,9 +151,16 @@ function LakeSvg() {
       {/* Still water, fading into the page at the bottom */}
       <rect y="34" width="1440" height="76" fill="url(#auth-lake)" />
 
-      {/* Shore, then its reflection mirrored about the waterline */}
+      {/* Reflections, clipped to the water. The header's ranges (#auth-ranges, from MountainsSvg — same
+          document) are flipped about their base and squashed by REFLECTION_SQUASH so the peaks fit in the lake;
+          the shore is mirrored about the waterline at full height. */}
+      <g clipPath="url(#auth-water)" className="scene-reflection">
+        <use href="#auth-ranges" transform={RANGES_REFLECTION_TRANSFORM} />
+        <use href="#auth-lake-shore" transform="matrix(1 0 0 -1 0 68)" />
+      </g>
+      <rect y="34" width="1440" height="76" fill="url(#auth-lake-fade)" />
+
       <use href="#auth-lake-shore" />
-      <use href="#auth-lake-shore" transform="matrix(1 0 0 -1 0 68)" className="scene-reflection" />
 
       {/* Shimmer — short horizontal glints on the surface */}
       <path

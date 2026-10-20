@@ -20,19 +20,19 @@
 ═══════════════════════════════════════ */
 @theme {
   /* Surface / background colors */
-  --color-bg:           #0f0d0b;
-  --color-surface:      #181410;
-  --color-surface-2:    #201c16;
-  --color-surface-3:    #2a2420;
+  --color-bg:           #0b0e13;
+  --color-surface:      #121720;
+  --color-surface-2:    #19202b;
+  --color-surface-3:    #212a37;
 
   /* Border colors */
-  --color-border:       #352e28;
-  --color-border-mid:   #4a3e34;
+  --color-border:       #29333f;
+  --color-border-mid:   #3a4655;
 
   /* Text colors */
-  --color-text:         #ede5db;
-  --color-text-mid:     #9a8878;
-  --color-text-dim:     #8f7862;
+  --color-text:         #e6ebf1;
+  --color-text-mid:     #95a2b3;
+  --color-text-dim:     #7f8b9c;
 
   /* Amber accent */
   --color-amber:        #f0a030;

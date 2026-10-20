@@ -2,15 +2,15 @@
 
 /* ── Design tokens ─────────────────────────────────────────────────────────── */
 :root {
-  --bg:           #0f0d0b;
-  --surface:      #181410;
-  --surface-2:    #201c16;
-  --surface-3:    #2a2420;
-  --border:       #352e28;
-  --border-mid:   #4a3e34;
-  --text:         #ede5db;
-  --text-mid:     #9a8878;
-  --text-dim:     #685646;
+  --bg:           #0b0e13;
+  --surface:      #121720;
+  --surface-2:    #19202b;
+  --surface-3:    #212a37;
+  --border:       #29333f;
+  --border-mid:   #3a4655;
+  --text:         #e6ebf1;
+  --text-mid:     #95a2b3;
+  --text-dim:     #7f8b9c;
   --amber:        #f0a030;
   --amber-dim:    rgba(240,160,48,0.08);
   --amber-border: rgba(240,160,48,0.22);
