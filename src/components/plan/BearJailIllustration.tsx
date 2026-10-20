@@ -56,13 +56,13 @@ export function BearJailIllustration() {
 
       {/* ── Jail bars (foreground — drawn last so they sit in front) ── */}
       {/* Horizontal crossbars */}
-      <rect x="0" y="0"   width="200" height="11" fill="#1a1410"/>
-      <rect x="0" y="189" width="200" height="11" fill="#1a1410"/>
-      <rect x="0" y="94"  width="200" height="9"  fill="#1a1410"/>
+      <rect x="0" y="0"   width="200" height="11" fill="var(--color-surface)"/>
+      <rect x="0" y="189" width="200" height="11" fill="var(--color-surface)"/>
+      <rect x="0" y="94"  width="200" height="9"  fill="var(--color-surface)"/>
       {JAIL_BAR_X_POSITIONS.map(x => (
         <g key={x}>
-          <rect x={x}   y="0" width="10" height="200" rx="3" fill="#1a1410"/>
-          <rect x={x+1} y="0" width="3"  height="200" rx="2" fill="#2e2620" opacity="0.7"/>
+          <rect x={x}   y="0" width="10" height="200" rx="3" fill="var(--color-surface)"/>
+          <rect x={x+1} y="0" width="3"  height="200" rx="2" fill="var(--color-surface-3)" opacity="0.7"/>
         </g>
       ))}
 

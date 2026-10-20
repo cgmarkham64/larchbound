@@ -8,6 +8,11 @@ import { GeoJSON, Tooltip } from 'react-leaflet'
 import type { PathOptions } from 'leaflet'
 import type { ZoneCollection, ZoneFeature } from '../../../../lib/zoneGeometry'
 
+// Zone outline greys, matched to the slate neutrals (Leaflet path options need literals, not CSS vars)
+const ZONE_BOUNDARY_COLOR = '#6f7b8a'
+const ZONE_OUTLINE = '#3a4655'            // --color-border-mid
+const ZONE_OUTLINE_EMPHASIZED = '#1f2833'
+
 const FILL = {
   closed: '#ede98a',       // Four Lakes — no camping in season
   campfiresOk: '#8fc7e8',  // west-of-Divide zones
@@ -46,11 +51,11 @@ export function ZonesOverlay({
   const style = (f?: ZoneFeature): PathOptions => {
     if (!f) return {}
     if (isBoundaryOnly(f)) {
-      return { color: '#7a7261', weight: 1, dashArray: '4 4', fillOpacity: 0 }
+      return { color: ZONE_BOUNDARY_COLOR, weight: 1, dashArray: '4 4', fillOpacity: 0 }
     }
     const emphasized = hot.has(f.properties.id)
     return {
-      color: emphasized ? '#2f2a1e' : '#4a4438',
+      color: emphasized ? ZONE_OUTLINE_EMPHASIZED : ZONE_OUTLINE,
       weight: emphasized ? 2.5 : 1.2,
       fillColor: fillFor(f),
       fillOpacity: emphasized ? Math.min(opacity + 0.25, 0.75) : opacity,

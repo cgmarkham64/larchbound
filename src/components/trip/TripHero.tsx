@@ -86,7 +86,7 @@ function StatBlock({ value, label }: { value: string; label: string }) {
   return (
     <div
       className="border border-border px-3.5 py-[9px] text-center"
-      style={{ background: 'rgba(15,13,11,0.82)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}
+      style={{ background: 'var(--color-overlay)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}
     >
       <div className="font-heading text-[17px] font-extrabold text-amber leading-none mb-[3px]">
         {value}

@@ -79,7 +79,7 @@ export const WAYPOINT_COLOR: Record<WaypointType, string> = {
   'some-water': '#d97706',
   'lots-of-water': '#0ea5e9',
   resupply: '#a855f7',
-  other: '#685646',
+  other: '#7f8b9c',  // matches --color-text-dim (Leaflet needs a literal)
 }
 
 export const WAYPOINT_LABEL: Record<WaypointType, string> = {

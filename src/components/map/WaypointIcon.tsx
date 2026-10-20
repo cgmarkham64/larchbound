@@ -6,7 +6,7 @@ const WAYPOINT_SVG_BODY: Record<WaypointType, (color: string) => ReactElement> =
   campsite: (color) => (
     <>
       <path d="M8 2L15 13H1L8 2Z" fill={color} opacity="0.9" />
-      <path d="M6.5 13L8 9.5L9.5 13" fill="#0f0d0b" />
+      <path d="M6.5 13L8 9.5L9.5 13" fill="var(--color-bg)" />
       <line x1="1" y1="13" x2="15" y2="13" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
     </>
   ),
@@ -22,7 +22,7 @@ const WAYPOINT_SVG_BODY: Record<WaypointType, (color: string) => ReactElement> =
     <>
       <rect x="1.5" y="5" width="13" height="9" rx="1.5" fill={color} opacity="0.9" />
       <path d="M6 5V3.5C6 3 6.5 2.5 7 2.5H9C9.5 2.5 10 3 10 3.5V5" fill={color} opacity="0.7" />
-      <circle cx="8" cy="9.5" r="2.8" fill="#0f0d0b" />
+      <circle cx="8" cy="9.5" r="2.8" fill="var(--color-bg)" />
       <circle cx="8" cy="9.5" r="1.6" fill={color} opacity="0.5" />
     </>
   ),
@@ -77,7 +77,7 @@ const WAYPOINT_SVG_BODY: Record<WaypointType, (color: string) => ReactElement> =
         fill={color}
         opacity="0.9"
       />
-      <circle cx="8" cy="6" r="2" fill="#0f0d0b" />
+      <circle cx="8" cy="6" r="2" fill="var(--color-bg)" />
     </>
   ),
 }

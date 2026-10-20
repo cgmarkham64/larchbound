@@ -85,7 +85,7 @@ export function ZoomControls({
           }}
           className="w-7.5 h-7.5 flex items-center justify-center border-0 text-text-dim hover:text-text transition-colors cursor-pointer"
           style={{
-            background: 'rgba(15,13,11,0.82)',
+            background: 'var(--color-overlay)',
             borderTop: i > 0 ? '1px solid var(--border)' : 'none',
             cursor: action === 'fit' && allPoints.length < 2 ? 'default' : 'pointer',
             opacity: action === 'fit' && allPoints.length < 2 ? 0.4 : 1,

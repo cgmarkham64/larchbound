@@ -19,7 +19,7 @@ function useHoveredTooltip(waypointMarkers: Geometry['waypointMarkers'], cw: num
     const tooltipY = y - TOOLTIP_H - 5
     tooltip = (
       <g style={{ pointerEvents: 'none' }}>
-        <rect x={tooltipX} y={tooltipY} width={tooltipW} height={TOOLTIP_H} rx="1.5" fill="#1a1814" stroke={color} strokeWidth="0.6" opacity="0.95" />
+        <rect x={tooltipX} y={tooltipY} width={tooltipW} height={TOOLTIP_H} rx="1.5" fill="var(--color-surface-2)" stroke={color} strokeWidth="0.6" opacity="0.95" />
         <text x={tooltipX + tooltipW / 2} y={tooltipY + TOOLTIP_H - 3} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: 9, fill: color, letterSpacing: '0.04em' }}>
           {label}
         </text>

@@ -18,7 +18,7 @@ import type { UnitSystem } from '../../../../lib/units'
 
 const MAP_HEIGHT = '44vh'
 const DROP_ICON_SIZE = 22
-const DROP_OVERLAY_BG = 'rgba(15,13,11,0.75)'
+const DROP_OVERLAY_BG = 'var(--color-scrim)'
 
 function GpxDropOverlay({ show }: { show: boolean }) {
   if (!show) return null

@@ -1,4 +1,9 @@
+import { isAxiosError } from 'axios'
 import type { CSSProperties } from 'react'
+
+export const HTTP_FORBIDDEN = 403
+const HTTP_CLIENT_ERROR_MIN = 400
+const HTTP_SERVER_ERROR_MIN = 500
 
 export function isOwnedBy(ownerSub: string | undefined, userId: string | undefined): boolean {
   return !!userId && ownerSub === userId
@@ -17,6 +22,17 @@ export function toggleChipStyle(active: boolean): CSSProperties {
 export function initials(name: string | undefined): string {
   if (!name) return '?'
   return name.split(' ').filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 2)
+}
+
+// HTTP status of a failed axios request, or undefined for network errors / non-axios errors.
+export function httpStatusOf(err: unknown): number | undefined {
+  return isAxiosError(err) ? err.response?.status : undefined
+}
+
+// 4xx responses (not found, forbidden, bad id…) won't change on retry.
+export function isClientError(err: unknown): boolean {
+  const status = httpStatusOf(err)
+  return status !== undefined && status >= HTTP_CLIENT_ERROR_MIN && status < HTTP_SERVER_ERROR_MIN
 }
 
 export function extractApiError(err: unknown): string | undefined {
