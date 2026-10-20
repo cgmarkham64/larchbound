@@ -1,0 +1,104 @@
+# Ships server/ to the Lightsail box and rebuilds the API container — the CI
+# equivalent of the manual rsync + `docker compose up --build -d` in CLAUDE.md.
+# Runs in the `production` environment (manual approval gate). Secrets stay on
+# the box in server/.env (regenerated from SSM by deploy/fetch-env.sh) and are
+# never touched or read by this workflow beyond the health check.
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'docker-compose.prod.yml'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch:
+
+# Queue deploys rather than cancelling one mid-rebuild.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 22
+  REMOTE_USER: ubuntu
+  REMOTE_DIR: larchbound # relative to the remote user's home
+  # Container startup waits on the Atlas connection before listening, so a
+  # passing /health also proves the DB connection.
+  HEALTH_RETRIES: 20
+  HEALTH_INTERVAL_SECONDS: 3
+
+jobs:
+  deploy:
+    name: Rsync + rebuild on Lightsail
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://larchbound.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      # Fail before touching the box if the server doesn't compile.
+      - run: npm ci && npx tsc --noEmit
+        working-directory: server
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
+        run: |
+          SSH_KEY_PATH="$HOME/.ssh/deploy_key"
+          echo "SSH_KEY_PATH=$SSH_KEY_PATH" >> "$GITHUB_ENV"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > "$SSH_KEY_PATH"
+          chmod 600 "$SSH_KEY_PATH"
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # --delete keeps the box in sync with the repo, but the excludes protect
+      # the box-only files: .env (secrets) and build/install output.
+      - name: Rsync server + compose file
+        env:
+          HOST: ${{ secrets.LIGHTSAIL_HOST }}
+        run: |
+          RSH="ssh -i $SSH_KEY_PATH"
+          rsync -az --delete -e "$RSH" \
+            --exclude '.env' --exclude 'node_modules' --exclude 'dist' \
+            server/ "$REMOTE_USER@$HOST:$REMOTE_DIR/server/"
+          rsync -az -e "$RSH" docker-compose.prod.yml "$REMOTE_USER@$HOST:$REMOTE_DIR/"
+
+      - name: Rebuild container
+        env:
+          HOST: ${{ secrets.LIGHTSAIL_HOST }}
+        run: |
+          ssh -i "$SSH_KEY_PATH" "$REMOTE_USER@$HOST" "
+            set -euo pipefail
+            cd $REMOTE_DIR
+            docker compose -f docker-compose.prod.yml up --build -d
+            docker image prune -f
+          "
+
+      # Hits /health on the box itself; requireOriginSecret guards every route,
+      # so the header value is read from the box's .env and never leaves it.
+      - name: Health check
+        env:
+          HOST: ${{ secrets.LIGHTSAIL_HOST }}
+        run: |
+          ssh -i "$SSH_KEY_PATH" "$REMOTE_USER@$HOST" "
+            set -euo pipefail
+            SECRET=\$(grep '^ORIGIN_VERIFY_SECRET=' $REMOTE_DIR/server/.env | cut -d= -f2-)
+            for i in \$(seq 1 $HEALTH_RETRIES); do
+              if curl -fsS -H \"X-Origin-Verify: \$SECRET\" http://localhost:8000/health; then
+                echo; echo 'API healthy'; exit 0
+              fi
+              sleep $HEALTH_INTERVAL_SECONDS
+            done
+            echo 'API failed health check'; docker compose -f $REMOTE_DIR/docker-compose.prod.yml logs --tail 50
+            exit 1
+          "
