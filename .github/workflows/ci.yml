@@ -32,10 +32,11 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run lint
-      # Same empty VITE_API_URL as the production build, so CI builds what ships.
+      # Same env as the production build, so CI builds what ships.
       - run: npm run build
         env:
           VITE_API_URL: ''
+          VITE_LOCAL_AUTH: 'true'
 
   server:
     name: Server (type-check)
