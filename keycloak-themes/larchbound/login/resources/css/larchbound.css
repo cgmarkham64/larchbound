@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600&family=Syne:wght@700;800&family=Bitter:wght@800&family=JetBrains+Mono:wght@400&display=swap');
 
 /* ── Design tokens ─────────────────────────────────────────────────────────── */
 :root {
@@ -20,6 +20,7 @@
   --pine-border:  rgba(61,122,86,0.35);
   --font-sans:    'Karla', sans-serif;
   --font-heading: 'Syne', sans-serif;
+  --font-brand:   'Bitter', Georgia, serif;
   --font-mono:    'JetBrains Mono', monospace;
 }
 
@@ -74,11 +75,40 @@ a:hover { text-decoration: underline; }
 }
 
 .auth-brand-text {
-  font-family: var(--font-heading);
+  font-family: var(--font-brand);
   font-size: clamp(26px, 4vw, 54px);
   font-weight: 800;
-  letter-spacing: 0.22em;
-  color: var(--amber);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Wordmark — mirrors src/components/ui/Wordmark.tsx */
+.wordmark-larch {
+  background-image: linear-gradient(to right, var(--pine), var(--amber));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.wordmark-bound {
+  position: relative;
+  display: inline-block;
+  color: var(--text);
+}
+
+.wordmark-ridge {
+  position: absolute;
+  left: 0;
+  top: calc(100% - 0.12em);
+  width: 100%;
+  height: 0.22em;
+  overflow: visible;
+  opacity: 0.6;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 
 /* Main content */

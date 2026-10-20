@@ -129,7 +129,9 @@ src/
                   #   ShareDialog.tsx (People with access + Invite someone + utilities; optimistic collaborator list),
                   #   ConfirmDialog.tsx (reusable confirm modal base),
                   #   DeleteConfirm.tsx, LeaveConfirm.tsx (use ConfirmDialog)
-    ui/           # HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts
+    ui/           # HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts,
+                  #   Wordmark.tsx (LarchBound brand text — Bitter via `font-brand`, pine→gold "Larch", ridge stroke
+                  #     under "Bound"; `variant="rail"` = vertical LRCHBND; mirrored in the Keycloak theme CSS)
   hooks/          # useTrips.ts (+ useUnshareTrip, useLeaveTrip), useJournalDays.ts,
                   #   useNotifications.ts (useNotifications polls 30s, useAcceptInvite, useDeclineInvite, useMarkAllRead, useDismissNotification),
                   #   useDebounce.ts (generic debounce hook used in search inputs),

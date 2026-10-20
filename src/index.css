@@ -11,6 +11,7 @@
 @import '@fontsource/syne/600.css';
 @import '@fontsource/syne/700.css';
 @import '@fontsource/syne/800.css';
+@import '@fontsource/bitter/800.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 
@@ -58,6 +59,7 @@
   /* Typography — fonts */
   --font-sans:          'Karla', sans-serif;
   --font-heading:       'Syne', sans-serif;
+  --font-brand:         'Bitter', Georgia, serif;   /* LarchBound wordmark only */
   --font-mono:          'JetBrains Mono', monospace;
 
   /* Typography — type scale */
@@ -497,11 +499,7 @@
     pointer-events: none;
   }
   .auth-brand-text {
-    font-family: var(--font-heading), sans-serif;
     font-size: clamp(28px, 4vw, 58px);
-    font-weight: 800;
-    letter-spacing: 0.22em;
-    color: var(--color-amber);
   }
   .auth-main {
     flex: 1;

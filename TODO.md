@@ -152,6 +152,7 @@ Full gear inventory system:
 - **Route stage** — Stop flood of requests for water info!! We will get flagged for this eventually and its generally not professional
 - **Route stage** Polish annotate checkbox step so it's clear that you must add that info to each segment on the trip. It's not clear right now.
 - **Backend lint cleanup (low priority)** — `max-lines-per-function`/`complexity` ESLint warnings remain, all in `server/` (route handlers/scripts, not yet touched by the frontend decomposition sweep — service functions/smaller helpers is the right pattern here, not hooks/subcomponents): `server/src/utils/crudFactory.ts` (`makeOwnerCrudRouter`, 39 lines, plus an unused `eslint-disable` directive to remove), `server/src/services/scanService.ts` (`scanJournalImage`, 43 lines), `server/src/services/permitService.ts` (`lookupPermit`, 39 lines), `server/scripts/migrate-to-keycloak.ts` (`main`, 42 lines). (`migratePlans.ts` and `remove-stale-route-checklist-items.ts` no longer exist — see Phase 2 note below.) Confirm current line numbers with `npm run lint` before starting, they may have drifted.
+- **Phone-width layout (low priority)** — The app has never been checked at phone widths (~375px). Start with the auth pages (the hero `Wordmark` in the auth header is sized with `clamp()` but untested narrow), then the `IconRail` + main layouts and the Plan wizard's fixed 280px `StageRail`. Check in real devtools device mode — headless Chrome clamps windows to ~500px, so screenshots from it below that width are misleading.
 
 ---
 

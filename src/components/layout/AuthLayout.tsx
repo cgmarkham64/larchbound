@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Wordmark } from '../ui/Wordmark'
 
 function MountainsSvg() {
   return (
@@ -125,7 +126,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <header className="auth-header">
         <MountainsSvg />
         <div className="auth-brand">
-          <span className="auth-brand-text">LarchBound</span>
+          <Wordmark className="auth-brand-text" />
         </div>
       </header>
       <main className="auth-main">{children}</main>

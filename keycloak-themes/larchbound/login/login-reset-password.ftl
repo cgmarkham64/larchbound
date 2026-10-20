@@ -14,7 +14,7 @@
     <svg class="auth-mountains" viewBox="0 0 1440 160" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
       <path fill="#f0a030" d="M0,160 L180,60 L300,110 L480,20 L620,90 L780,10 L920,80 L1080,30 L1220,100 L1440,40 L1440,160 Z"/>
     </svg>
-    <div class="auth-brand"><span class="auth-brand-text">LarchBound</span></div>
+    <div class="auth-brand"><span class="auth-brand-text" role="img" aria-label="LarchBound"><span class="wordmark-larch">Larch</span><span class="wordmark-bound">Bound<svg class="wordmark-ridge" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,8 12,5 20,7 34,1 46,6 56,3 70,8 82,2 100,7" vector-effect="non-scaling-stroke"/></svg></span></span></div>
   </div>
 
   <main class="auth-main">
