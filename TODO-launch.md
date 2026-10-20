@@ -141,12 +141,14 @@ Roughly the order that avoids backtracking:
 10. ✅ AWS Budgets alert + Anthropic Console spend limit, both confirmed active
 11. ✅ Hard cap on beta users — done 2026-10-19. `POST /api/auth/register` 403s once non-exempt `LocalUser` count reaches `MAX_BETA_USERS` (default 20); emails in `BETA_CAP_EXEMPT_EMAILS` (the owner's) don't count and can always register. Public `GET /api/auth/registration-status` → `{ open, remaining }` lets the register page show a "beta is full" notice instead of the form. Both values live in SSM (String) and are pulled by `deploy/fetch-env.sh`; raise the cap for round two by updating SSM + re-running the script, no deploy needed. Count-then-insert isn't atomic, so a race on the last spot could admit one extra user — accepted at this scale.
 12. ✅ Make branding match — done 2026-10-20 (branch `larchbound-branding`). No Ridgeline/RDGLN left outside `inspiration/` (slated for deletion). Shared `Wordmark` component (Bitter via `font-brand`, pine→gold "Larch" + snow "Bound"; vertical LRCH/BND rail variant). Login/register back on `AuthLayout` with redrawn scenery: snow-capped jagged peaks + larches in the header, alpine-lake footer, all colours as `--scene-*` tokens. Keycloak theme renamed to `larchbound` and visually matched via shared `larchbound.ftl` macros.
-13. Adjust theme to be more LarchBound (Green and Gold leaves, blue and white snow capped mountains, etc.) — scoped and ready to start, see §9 below
+13. ✅ Adjust theme to be more LarchBound — done 2026-10-20 (branch `larchbound-theme`). Slate palette (blue-slate neutrals, snow text, amber/pine accents unchanged) across the app and Keycloak; hard-coded warm colours swept onto tokens; lake footer reflects the header ranges. See §9 for details.
 14. Invite the first couple of friends, watch it for a few days before inviting the rest
 
 ---
 
 ## 9. Theme pass — handoff (rollout step 13)
+
+> **Status: ✅ done 2026-10-20.** Palette chosen from the preview (https://claude.ai/artifact/UicX7aB1enzVube6H4Cgis): **Slate** — bg `#0b0e13`, surface `#121720`/`#19202b`/`#212a37`, border `#29333f`/`#3a4655`, text `#e6ebf1`/`#95a2b3`/`#7f8b9c`. Contrast improved at every text tier (`text-dim` on surface 4.4 → 5.2:1). New tokens: `--color-amber-hover`, `--color-overlay`/`--color-scrim` (color-mix of `--color-bg`); `--scene-*` promoted to `:root`. Data/status colours and the printable resupply label kept as-is by design. Visual pass signed off by the owner. Known leftover: pine and red text on surfaces sit at ~4.0–4.2:1 (unchanged from before) — fine for pills/icons, borderline for small body text.
 
 **Goal:** bring the whole app into the palette the redesigned sign-in page set up. Today the login scenery is cool night blue and snow, but every surface in the app (including the sign-in card sitting in that scene) is warm brown-black, so the login page reads as a different product from the screens behind it. Do this on a fresh branch off `main` (e.g. `larchbound-theme`), as its own PR, separate from the branding work.
 
