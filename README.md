@@ -183,6 +183,8 @@ Production config lives in **AWS SSM Parameter Store** (us-east-1) under `/larch
 | `AI_FEATURES_ENABLED` | String | — (kill switch: `true` / `false`) |
 | `ANTHROPIC_API_KEY` | SecureString | Anthropic Console → `larchbound-prod` workspace → API Keys |
 | `USDA_FDC_API_KEY` | SecureString | api.data.gov/signup |
+| `MAX_BETA_USERS` | String | — (beta signup cap, e.g. `20`) |
+| `BETA_CAP_EXEMPT_EMAILS` | String | — (comma-separated emails that don't count toward the cap) |
 
 `fetch-env.sh` stops on the first missing parameter, so a new parameter must exist in SSM before you add it to the script.
 
