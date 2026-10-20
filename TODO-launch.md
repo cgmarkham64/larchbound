@@ -140,6 +140,34 @@ Roughly the order that avoids backtracking:
 9. ✅ GitHub CI/CD pipeline configuration — done 2026-10-19. `ci.yml` (lint/build/type-check on every PR + push), `deploy-frontend.yml` (OIDC → S3 sync + CloudFront invalidation) and `deploy-api.yml` (SSH deploy key → rsync + `docker compose up --build` + `/health` check), both deploys gated by a required-reviewer `production` environment. First runs of both verified green. Details in `CLAUDE.md` → Production (AWS).
 10. ✅ AWS Budgets alert + Anthropic Console spend limit, both confirmed active
 11. ✅ Hard cap on beta users — done 2026-10-19. `POST /api/auth/register` 403s once non-exempt `LocalUser` count reaches `MAX_BETA_USERS` (default 20); emails in `BETA_CAP_EXEMPT_EMAILS` (the owner's) don't count and can always register. Public `GET /api/auth/registration-status` → `{ open, remaining }` lets the register page show a "beta is full" notice instead of the form. Both values live in SSM (String) and are pulled by `deploy/fetch-env.sh`; raise the cap for round two by updating SSM + re-running the script, no deploy needed. Count-then-insert isn't atomic, so a race on the last spot could admit one extra user — accepted at this scale.
-12. Make branding match. There's still "RIDGELINE" references all over this thing
-13. Adjust theme to be more LarchBound (Green and Gold leaves, blue and white snow capped mountains, etc.)
+12. ✅ Make branding match — done 2026-10-20 (branch `larchbound-branding`). No Ridgeline/RDGLN left outside `inspiration/` (slated for deletion). Shared `Wordmark` component (Bitter via `font-brand`, pine→gold "Larch" + snow "Bound"; vertical LRCH/BND rail variant). Login/register back on `AuthLayout` with redrawn scenery: snow-capped jagged peaks + larches in the header, alpine-lake footer, all colours as `--scene-*` tokens. Keycloak theme renamed to `larchbound` and visually matched via shared `larchbound.ftl` macros.
+13. Adjust theme to be more LarchBound (Green and Gold leaves, blue and white snow capped mountains, etc.) — scoped and ready to start, see §9 below
 14. Invite the first couple of friends, watch it for a few days before inviting the rest
+
+---
+
+## 9. Theme pass — handoff (rollout step 13)
+
+**Goal:** bring the whole app into the palette the redesigned sign-in page set up. Today the login scenery is cool night blue and snow, but every surface in the app (including the sign-in card sitting in that scene) is warm brown-black, so the login page reads as a different product from the screens behind it. Do this on a fresh branch off `main` (e.g. `larchbound-theme`), as its own PR, separate from the branding work.
+
+**Direction (agreed 2026-10-20): cool the neutrals, keep the accents.**
+- **Neutrals → blue-slate.** `--color-bg`, `--color-surface`, `-surface-2`, `-surface-3`, `--color-border`, `-border-mid` move from warm brown (`#0f0d0b`, `#181410`, `#352e28`…) to a deep blue-slate family related to the scene tokens (`--scene-sky-top #0a0d16`, `--scene-near #111817`, `--scene-mid #1f2b3e`). Stay dark and quiet; tinted, not saturated.
+- **Text → snow.** `--color-text` from cream `#ede5db` toward the scene snow (`#e4ebf2`); `-text-mid` / `-text-dim` from tan to cool greys. Recheck contrast; `text-dim` is used for small labels.
+- **Accents stay.** Amber (= larch gold) stays the primary accent, pine the secondary, sky/red keep their meanings. Check how amber/pine read on blue vs brown; `-dim`/`-glow`/`-border` rgba variants may need alpha tweaks.
+- **Don't warm the scenery to match the app** — the snowy blue is the part we like.
+- **Tie the scene to the app.** Where a `--scene-*` value equals an app token, point it at the token (`--scene-ground` already uses `--color-bg`). Remember the Keycloak CSS (`keycloak-themes/larchbound/login/resources/css/larchbound.css`) keeps its own copy of the base tokens + scene tokens — update it to match.
+
+**Step 1 — preview before touching tokens.** Build an artifact (like the wordmark font preview, https://claude.ai/artifact/Exv1miJMAwKBwMNoSBWv4A) showing current vs proposed palettes side by side on real app components: trip list item + `TripHero`, a plan-wizard stage card with `Pill`/`Ring`/`CheckItem`, a modal/`ConfirmDialog`, buttons (amber primary, ghost), form inputs, a badge/chip row, and the sign-in card in front of the scenery. Pick a palette there, then implement.
+
+**Step 2 — swap the tokens.** Core palette is the `@theme` block at the top of `src/index.css`; the `:root` backwards-compat aliases (`--bg`, `--surface`…) already point at it, so changing ~12 values repaints most of the app.
+
+**Step 3 — sweep hard-coded colours.** ~145 hex literals in 17 files bypass the tokens (counts as of 2026-10-20; rerun `grep -rEc "#[0-9a-fA-F]{6}" src --exclude=index.css | grep -v ":0$"`):
+- *Warm-brown leftovers that will clash — move onto tokens:* the most common is `#0f0d0b` (= old `--color-bg`, 10 uses), plus browns like `#7a4820`, `#2a1008`. Also `TripHeroBackground.tsx`, `MoonLoader.tsx`, `HikerOverlay.tsx`, `ElevationChartSvg.tsx`.
+- *Illustrations — retint deliberately:* `plan/BearJailIllustration.tsx` (30), `WmoConditionIcon.tsx`.
+- *Map styling — review, probably keep with tweaks:* `map/constants.ts` (17), `map/leafletIcons.ts` (10), `trip/gpxMapSection.helpers.ts` (9), `WaypointIcon.tsx`, route-stage `ZonesOverlay.tsx`, `routeStage.helpers.ts`, `routeStage.hooks.ts`, `DrawPreviewLayer.tsx`, `TrailheadRow.tsx`, `CampRowStats.tsx`. Map lines sit on CARTO dark tiles, which won't change.
+- *Semantic/status colours — keep:* Tailwind-palette greens/reds/violets (`#4ade80`, `#f87171`, `#a78bfa`, `#60a5fa`, `#f472b6`, `#fb923c`), e.g. `food/resupplyLabel.tsx`. They signal state, not theme.
+- `src/index.css` itself has ~22 literals below the token block (e.g. the `#fbb040` amber hover) — fold into tokens where they're theme colours.
+
+**Step 4 — visual pass on every screen.** Trips list + detail, all seven plan-wizard stages, map page, gear, account/notification popovers, modals, login/register, plus the Keycloak templates (render approximation: expand `larchbound.ftl` macros into `login.ftl` with sample values — Docker isn't installed on the dev machine). Watch contrast on `text-dim`, amber-on-surface, and pine-on-surface.
+
+**Out of scope:** the app icon/favicon (separate design task, next up after this per the branding discussion) and phone-width layout (low-priority item in `TODO.md`).
