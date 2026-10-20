@@ -137,7 +137,7 @@ Roughly the order that avoids backtracking:
 6. ✅ AI usage caps + kill switch — implemented and verified (quota logic + 429s + kill switch tested against local DB/server, zero real Claude calls spent beyond one incidental macro lookup during verification) 2026-10-12. Prod SSM param created 2026-10-17 (see step 8).
 7. ✅ ACM cert + CloudFront (frontend + API behaviors) + Route 53 ALIAS records
 8. ✅ Anthropic API secrets configuration in cloud — done 2026-10-17. `ANTHROPIC_API_KEY`, `USDA_FDC_API_KEY` (real api.data.gov key, not `DEMO_KEY`) and `AI_FEATURES_ENABLED` added to SSM and pulled by `deploy/fetch-env.sh`. Rotation procedure documented in the README under "Production Secrets & Key Rotation".
-9. GitHub CI/CD pipeline configuration
+9. ✅ GitHub CI/CD pipeline configuration — done 2026-10-19. `ci.yml` (lint/build/type-check on every PR + push), `deploy-frontend.yml` (OIDC → S3 sync + CloudFront invalidation) and `deploy-api.yml` (SSH deploy key → rsync + `docker compose up --build` + `/health` check), both deploys gated by a required-reviewer `production` environment. First runs of both verified green. Details in `CLAUDE.md` → Production (AWS).
 10. ✅ AWS Budgets alert + Anthropic Console spend limit, both confirmed active
 11. Add hard cap to number of beta users. I don't want more than 20 for this first round
 12. Make branding match. There's still "RIDGELINE" references all over this thing
