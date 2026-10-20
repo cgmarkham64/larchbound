@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken'
 import rateLimit from 'express-rate-limit'
 import { LocalUser } from '../models/LocalUser'
 import { UserProfile } from '../models/UserProfile'
+import { getRegistrationStatus, requireRegistrationOpen } from '../services/betaCapService'
 import { asyncRoute, HttpError, formatUserResponse } from '../utils/routeHelpers'
 
 const router = Router()
@@ -39,12 +40,18 @@ function signToken(sub: string, email: string, name: string): string {
   return jwt.sign({ sub, email, name }, process.env.JWT_SECRET!, { expiresIn: '7d' })
 }
 
+router.get('/registration-status', asyncRoute(async (_req, res) => {
+  res.json(await getRegistrationStatus())
+}))
+
 router.post('/register', registerLimiter, asyncRoute(async (req, res) => {
   const { name, email, password } = req.body
   if (!name || !email || !password) throw new HttpError(400, 'name, email, and password are required')
   if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
     throw new HttpError(400, `password must be at least ${MIN_PASSWORD_LENGTH} characters`)
   }
+
+  await requireRegistrationOpen(email)
 
   const existing = await LocalUser.findOne({ email: email.toLowerCase() })
   if (existing) throw new HttpError(409, 'Email already registered')

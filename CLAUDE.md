@@ -176,7 +176,8 @@ docker compose.yml  # Four services on larchbound-net:
 **Auth (public)**
 | Method     | Path                    | Description                                                                                  |
 |------------|-------------------------|----------------------------------------------------------------------------------------------|
-| POST       | `/api/auth/register`    | **Local dev only.** Create account — hashes password, stores UserProfile, returns signed 7-day JWT |
+| POST       | `/api/auth/register`    | **Local dev only.** Create account — hashes password, stores UserProfile, returns signed 7-day JWT. 403 once the beta cap (`MAX_BETA_USERS`, default 20, excluding `BETA_CAP_EXEMPT_EMAILS`) is reached |
+| GET        | `/api/auth/registration-status` | **Local dev only.** Public — `{ open, remaining }` for the beta cap; RegisterPage shows `BetaFullNotice` when closed |
 | POST       | `/api/auth/login`       | **Local dev only.** Verify credentials, return JWT + user (including `avatarUrl`)            |
 | GET        | `/api/auth/me`          | Return current UserProfile (requires JWT); upserts name/email from token on each call        |
 | PUT        | `/api/auth/me/avatar`       | Upload avatar as base64 data URL (max 5 MB); stores on UserProfile (requires JWT)        |
@@ -284,7 +285,7 @@ Subsequent `docker compose up` calls don't need the realm re-created if the `key
 | API      | Lightsail `larchbound-api` ($7/mo, static IP) | `docker-compose.prod.yml` (API container only — no local mongo/keycloak/nginx)                         |
 | Database | MongoDB Atlas M0 (`larchbound-cluster`, us-east-1) | free tier, 512MB cap                                                                                  |
 | DNS/certs| Route 53 + ACM (us-east-1)        | apex + `www` ALIAS → CloudFront; `api.larchbound.com` A record → Lightsail static IP (CloudFront's origin-domain field rejects a bare IP, needs a hostname) |
-| Secrets  | SSM Parameter Store, `/larchbound/prod/*` | `JWT_SECRET`, `MONGODB_URI`, `CORS_ORIGIN`, `ORIGIN_VERIFY_SECRET` — pulled onto the box by `deploy/fetch-env.sh` |
+| Secrets  | SSM Parameter Store, `/larchbound/prod/*` | `JWT_SECRET`, `MONGODB_URI`, `CORS_ORIGIN`, `ORIGIN_VERIFY_SECRET`, `MAX_BETA_USERS`, `BETA_CAP_EXEMPT_EMAILS` (+ AI keys) — pulled onto the box by `deploy/fetch-env.sh` |
 
 - **Origin security**: Lightsail firewalls can't reference CloudFront's managed prefix list (that's an EC2/VPC Security Group feature). Port 8000 is open to the internet instead, gated by a shared-secret header: CloudFront attaches `X-Origin-Verify: <secret>` to every request it forwards; `requireOriginSecret` (`server/src/middleware/originVerify.ts`, wired in first in `server/src/index.ts`) 403s anything missing/mismatching it. No-ops when `ORIGIN_VERIFY_SECRET` is unset, so local dev and Docker Compose dev are unaffected.
 - **CI** (`ci.yml`): every PR and push to `main` — frontend `lint` + `build`, server `tsc --noEmit`. No secrets.
