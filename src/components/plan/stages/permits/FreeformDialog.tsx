@@ -23,7 +23,7 @@ export function FreeformDialog({ onClose, onSave, partySize, initialPermit, aiPr
 
   return (
     <Modal
-      backdropClassName="p-6 bg-[rgba(10,9,8,0.78)]"
+      backdropClassName="p-6 bg-(--color-scrim)"
       panelClassName="bg-surface border border-border rounded-xl w-full max-w-160 shadow-2xl flex flex-col max-h-[90vh]"
     >
       <FreeformDialogHeader isEditing={d.isEditing} step={d.step} onClose={onClose} />

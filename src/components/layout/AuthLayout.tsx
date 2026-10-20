@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Wordmark } from '../ui/Wordmark'
 
-// Scenery colours live in the --scene-* tokens on .auth-shell (src/index.css) and are applied
+// Scenery colours live in the --scene-* tokens on :root (src/index.css) and are applied
 // via scene-* classes, so the SVG markup carries no colours. The Keycloak theme
 // (keycloak-themes/larchbound/login/larchbound.ftl) holds a copy of this markup — keep them in step.
 

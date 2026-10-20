@@ -36,6 +36,7 @@
 
   /* Amber accent */
   --color-amber:        #f0a030;
+  --color-amber-hover:  #fbb040;
   --color-amber-dim:    rgba(240, 160, 48, 0.08);
   --color-amber-glow:   rgba(240, 160, 48, 0.13);
   --color-amber-border: rgba(240, 160, 48, 0.22);
@@ -111,6 +112,26 @@
   --r-sm:         var(--radius-sm);
   --r-md:         var(--radius-md);
   --r-lg:         var(--radius-lg);
+
+  /* Translucent page-background layers: floating controls over maps/heroes, and modal/drop backdrops */
+  --color-overlay: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  --color-scrim:   color-mix(in srgb, var(--color-bg) 78%, transparent);
+
+  /* Mountain + lake scenery palette — AuthLayout, TripHero and the loader illustrations.
+     Mirrored in the Keycloak theme CSS. */
+  --scene-sky-top:     #0a0d16;
+  --scene-sky-horizon: #1a2232;
+  --scene-glow:        var(--color-amber);
+  --scene-far:         #34465f;
+  --scene-snow:        #e4ebf2;
+  --scene-mid:         #1f2b3e;
+  --scene-near:        #111817;
+  --scene-larch-gold:  #c8892a;
+  --scene-larch-green: #3b7655;
+  --scene-ground:      var(--color-bg);
+  --scene-lake-top:    var(--scene-mid);
+  --scene-lake-deep:   var(--scene-ground);
+  --scene-shimmer:     var(--scene-snow);
 }
 
 /* ─── Base ───────────────────────────────────────────────── */
@@ -170,10 +191,10 @@
 
   .btn-primary {
     background: var(--color-amber);
-    color: #0f0d0b;
+    color: var(--color-bg);
     border-color: var(--color-amber);
   }
-  .btn-primary:hover { background: #fbb040; border-color: #fbb040; }
+  .btn-primary:hover { background: var(--color-amber-hover); border-color: var(--color-amber-hover); }
 
   .btn-ghost {
     background: transparent;
@@ -481,24 +502,7 @@
   .trip-item .trip-actions      { opacity: 0; transition: opacity 0.14s; }
 
   /* Auth layout */
-  .auth-shell  {
-    display: flex; flex-direction: column; min-height: 100vh;
-
-    /* Mountain + lake scenery palette (AuthLayout SVGs; mirrored in the Keycloak theme CSS) */
-    --scene-sky-top:     #0a0d16;
-    --scene-sky-horizon: #1a2232;
-    --scene-glow:        var(--color-amber);
-    --scene-far:         #34465f;
-    --scene-snow:        #e4ebf2;
-    --scene-mid:         #1f2b3e;
-    --scene-near:        #111817;
-    --scene-larch-gold:  #c8892a;
-    --scene-larch-green: #3b7655;
-    --scene-ground:      var(--color-bg);
-    --scene-lake-top:    var(--scene-mid);
-    --scene-lake-deep:   var(--scene-ground);
-    --scene-shimmer:     var(--scene-snow);
-  }
+  .auth-shell  { display: flex; flex-direction: column; min-height: 100vh; }
   .auth-scene { display: block; width: 100%; height: 100%; }
   .scene-sky-top       { stop-color: var(--scene-sky-top); }
   .scene-sky-horizon   { stop-color: var(--scene-sky-horizon); }
@@ -582,7 +586,7 @@
   .auth-form button[type='submit'] {
     padding: 10px;
     background: var(--color-amber);
-    color: #0f0d0b;
+    color: var(--color-bg);
     border: none;
     border-radius: var(--radius-sm);
     font-family: var(--font-heading), sans-serif;
@@ -593,7 +597,7 @@
     cursor: pointer;
     transition: background 0.14s;
   }
-  .auth-form button[type='submit']:hover    { background: #fbb040; }
+  .auth-form button[type='submit']:hover    { background: var(--color-amber-hover); }
   .auth-form button[type='submit']:disabled { opacity: 0.6; cursor: not-allowed; }
   .auth-form .error { font-size: var(--text-fine); color: var(--color-red); }
   .auth-form p      { font-size: var(--text-body); color: var(--color-text-mid); text-align: center; }
@@ -605,7 +609,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: rgba(15, 13, 11, 0.92);
+    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
     border: 1.5px solid var(--wp-border-color);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
   }
@@ -624,7 +628,7 @@
     position: fixed;
     inset: 0;
     z-index: 9999;
-    background: rgba(15, 13, 11, 0.93);
+    background: color-mix(in srgb, var(--color-bg) 93%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;

@@ -104,7 +104,7 @@ src/
                   #   AccountDialog.tsx (edit name, change password, upload/remove avatar),
                   #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read),
                   #   AuthLayout.tsx (login/register shell — snow-capped mountain + larch header with hero Wordmark,
-                  #     alpine-lake footer; colours via `--scene-*` tokens on `.auth-shell`; markup mirrored in Keycloak `larchbound.ftl`)
+                  #     alpine-lake footer; colours via global `--scene-*` tokens (also used by TripHeroBackground); markup mirrored in Keycloak `larchbound.ftl`)
     map/          # MapTab.tsx, MapHelpers.tsx, MapEmptyState.tsx, WaypointIcon.tsx, leafletIcons.ts,
                   #   WaypointForm.tsx, WaypointChip.tsx, constants.ts
     plan/         # PlanWizard.tsx (loads plan from API, debounced autosave, saveState indicator;

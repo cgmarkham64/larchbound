@@ -32,15 +32,15 @@ export function MoonLoader({ label }: Props) {
           <g className="scene-moon">
             <circle cx="14" cy="72" r="20" fill="rgba(240,160,48,0.07)" />
             <circle cx="14" cy="72" r="12" fill="var(--amber)" />
-            <circle cx="19" cy="68" r="10" fill="#181410" />
+            <circle cx="19" cy="68" r="10" fill="var(--color-surface)" />
           </g>
           <path
             d="M0,105 L38,52 L58,66 L88,38 L118,58 L148,44 L175,60 L200,48 L220,105 Z"
-            fill="#161210"
+            fill="var(--color-bg)"
           />
           <path
             d="M0,105 L18,82 L38,88 L62,70 L85,78 L108,64 L132,74 L158,68 L182,78 L205,84 L220,105 Z"
-            fill="#1e1a15"
+            fill="var(--color-surface-2)"
           />
         </svg>
       </div>

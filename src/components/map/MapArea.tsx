@@ -29,7 +29,7 @@ function ZoomControls({
           }}
           className="w-7.5 h-7.5 flex items-center justify-center border-0 text-text-dim"
           style={{
-            background: 'rgba(15,13,11,0.82)',
+            background: 'var(--color-overlay)',
             borderTop: i > 0 ? '1px solid var(--border)' : 'none',
             cursor: action === 'fit' && allPoints.length < 2 ? 'default' : 'pointer',
             opacity: action === 'fit' && allPoints.length < 2 ? 0.4 : 1,
@@ -61,7 +61,7 @@ function AddModeHint() {
   return (
     <div
       className="absolute bottom-4 z-1000 border border-amber-border rounded-sm px-3.5 py-1.5 font-mono text-caption tracking-[0.12em] uppercase text-amber pointer-events-none whitespace-nowrap"
-      style={{ left: '50%', transform: 'translateX(-50%)', background: 'rgba(15,13,11,0.85)' }}
+      style={{ left: '50%', transform: 'translateX(-50%)', background: 'var(--color-overlay)' }}
     >
       Click to place waypoint · Esc to cancel
     </div>
@@ -81,7 +81,7 @@ function TrackLegend({
   return (
     <div
       className="absolute bottom-3 right-3 z-1000 border border-border rounded-md px-3 py-2 flex flex-col gap-1.25"
-      style={{ background: 'rgba(15,13,11,0.82)' }}
+      style={{ background: 'var(--color-overlay)' }}
     >
       {plannedLatLngs.length > 1 && (
         <div className="flex items-center gap-1.75">
