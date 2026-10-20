@@ -17,7 +17,7 @@ export function OnePagerPreview({ days, contacts }: { days: { n: number; name: s
         SIERRA HIGH ROUTE · AUG 11–19
       </div>
       <div className="text-amber tracking-[0.16em] mb-2" style={{ fontSize: 7 }}>
-        RIDGELINE TRIP CARD
+        LarchBound trip card
       </div>
 
       <div className="grid grid-cols-2 gap-1.5 mb-2" style={{ fontSize: 6 }}>

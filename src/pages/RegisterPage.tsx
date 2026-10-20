@@ -113,7 +113,7 @@ function LocalRegister() {
     <div className="min-h-screen bg-bg flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <span className="font-heading text-2xl font-extrabold tracking-[0.18em] text-amber">RIDGELINE</span>
+          <span className="font-heading text-2xl font-extrabold tracking-[0.18em] text-amber">LarchBound</span>
         </div>
         {status?.open === false ? <BetaFullNotice /> : <LocalRegisterForm />}
       </div>

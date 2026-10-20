@@ -62,7 +62,7 @@ export function IconRail() {
           className="font-heading text-fine font-extrabold tracking-[0.22em] text-amber mb-5 select-none"
           style={{ writingMode: 'vertical-lr', transform: 'rotate(180deg)' }}
         >
-          RDGLN
+          LRCHBND
         </div>
 
         <NavLink to="/" title="Trips">

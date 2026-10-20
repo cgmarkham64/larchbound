@@ -125,7 +125,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <header className="auth-header">
         <MountainsSvg />
         <div className="auth-brand">
-          <span className="auth-brand-text">RIDGELINE</span>
+          <span className="auth-brand-text">LarchBound</span>
         </div>
       </header>
       <main className="auth-main">{children}</main>

@@ -1,5 +1,5 @@
 /**
- * ZonesOverlay — permit-zone layer for RIDGELINE's react-leaflet maps.
+ * ZonesOverlay — permit-zone layer for LarchBound's react-leaflet maps.
  * Drop inside any <MapContainer> (e.g. RouteMapCard). Works with any wilderness
  * area's ZoneCollection (Indian Peaks, Enchantments, ...).
  */

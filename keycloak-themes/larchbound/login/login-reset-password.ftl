@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reset Password — Ridgeline</title>
-  <link rel="stylesheet" href="${url.resourcesPath}/css/ridgeline.css">
+  <title>Reset Password — LarchBound</title>
+  <link rel="stylesheet" href="${url.resourcesPath}/css/larchbound.css">
 </head>
 <body>
 <div class="auth-shell">
@@ -14,7 +14,7 @@
     <svg class="auth-mountains" viewBox="0 0 1440 160" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
       <path fill="#f0a030" d="M0,160 L180,60 L300,110 L480,20 L620,90 L780,10 L920,80 L1080,30 L1220,100 L1440,40 L1440,160 Z"/>
     </svg>
-    <div class="auth-brand"><span class="auth-brand-text">RIDGELINE</span></div>
+    <div class="auth-brand"><span class="auth-brand-text">LarchBound</span></div>
   </div>
 
   <main class="auth-main">
