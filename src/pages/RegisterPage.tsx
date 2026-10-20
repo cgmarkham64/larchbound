@@ -11,7 +11,7 @@ import { MoonLoader } from '../components/ui/MoonLoader'
 import { AuthFormField } from '../components/ui/AuthFormField'
 import { BetaFullNotice } from '../components/ui/BetaFullNotice'
 import { extractApiError } from '../lib/utils'
-import { Wordmark } from '../components/ui/Wordmark'
+import { AuthLayout } from '../components/layout/AuthLayout'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -111,14 +111,11 @@ function LocalRegister() {
   if (isPending) return <MoonLoader />
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
+    <AuthLayout>
       <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Wordmark className="text-2xl" />
-        </div>
         {status?.open === false ? <BetaFullNotice /> : <LocalRegisterForm />}
       </div>
-    </div>
+    </AuthLayout>
   )
 }
 

@@ -9,7 +9,7 @@ import { useAuthStore } from '../store/auth'
 import { MoonLoader } from '../components/ui/MoonLoader'
 import { AuthFormField } from '../components/ui/AuthFormField'
 import { extractApiError } from '../lib/utils'
-import { Wordmark } from '../components/ui/Wordmark'
+import { AuthLayout } from '../components/layout/AuthLayout'
 
 const schema = z.object({
   email: z.string().email('Valid email required'),
@@ -46,11 +46,8 @@ function LocalLoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
+    <AuthLayout>
       <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Wordmark className="text-2xl" />
-        </div>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
@@ -94,7 +91,7 @@ function LocalLoginForm() {
           </p>
         </form>
       </div>
-    </div>
+    </AuthLayout>
   )
 }
 
