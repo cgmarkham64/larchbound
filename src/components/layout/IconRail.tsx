@@ -5,6 +5,7 @@ import { AccountDialog } from './AccountDialog'
 import { NotificationBell } from './NotificationBell'
 import { RailAccountButton } from './RailAccountButton'
 import { keycloak, LOCAL_AUTH } from '../../lib/keycloak'
+import { Wordmark } from '../ui/Wordmark'
 
 function NavLink({
   to,
@@ -58,12 +59,7 @@ export function IconRail() {
   return (
     <>
       <nav className="w-16 shrink-0 bg-surface border-r border-border flex flex-col items-center py-4 pb-5 gap-0.5 h-full">
-        <div
-          className="font-heading text-fine font-extrabold tracking-[0.22em] text-amber mb-5 select-none"
-          style={{ writingMode: 'vertical-lr', transform: 'rotate(180deg)' }}
-        >
-          RDGLN
-        </div>
+        <Wordmark variant="rail" className="text-fine mb-5" />
 
         <NavLink to="/" title="Trips">
           <polyline points="2 21 8 6 13 14 17 9 22 21" />

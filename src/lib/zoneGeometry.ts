@@ -1,5 +1,5 @@
 /**
- * zoneGeometry.ts — permit-zone spatial analysis for RIDGELINE.
+ * zoneGeometry.ts — permit-zone spatial analysis for LarchBound.
  * Dependency-free (no turf). Works with the zone GeoJSON in src/data/.
  *
  * Coordinate conventions:
