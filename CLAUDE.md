@@ -102,7 +102,9 @@ src/
                   #   companions always searches LarchBound users as you type; amber chip = user; auto-shares on save)
     layout/       # IconRail.tsx (nav rail + notification bell + account avatar + sign-out),
                   #   AccountDialog.tsx (edit name, change password, upload/remove avatar),
-                  #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read)
+                  #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read),
+                  #   AuthLayout.tsx (login/register shell — snow-capped mountain + larch header with hero Wordmark,
+                  #     alpine-lake footer; colours via `--scene-*` tokens on `.auth-shell`; markup mirrored in Keycloak `larchbound.ftl`)
     map/          # MapTab.tsx, MapHelpers.tsx, MapEmptyState.tsx, WaypointIcon.tsx, leafletIcons.ts,
                   #   WaypointForm.tsx, WaypointChip.tsx, constants.ts
     plan/         # PlanWizard.tsx (loads plan from API, debounced autosave, saveState indicator;
@@ -130,8 +132,8 @@ src/
                   #   ConfirmDialog.tsx (reusable confirm modal base),
                   #   DeleteConfirm.tsx, LeaveConfirm.tsx (use ConfirmDialog)
     ui/           # HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts,
-                  #   Wordmark.tsx (LarchBound brand text — Bitter via `font-brand`, pine→gold "Larch", ridge stroke
-                  #     under "Bound"; `variant="rail"` = vertical LRCHBND; mirrored in the Keycloak theme CSS)
+                  #   Wordmark.tsx (LarchBound brand text — Bitter via `font-brand`, pine→gold "Larch", snow "Bound";
+                  #     `variant="rail"` = vertical LRCHBND; mirrored in the Keycloak theme CSS)
   hooks/          # useTrips.ts (+ useUnshareTrip, useLeaveTrip), useJournalDays.ts,
                   #   useNotifications.ts (useNotifications polls 30s, useAcceptInvite, useDeclineInvite, useMarkAllRead, useDismissNotification),
                   #   useDebounce.ts (generic debounce hook used in search inputs),

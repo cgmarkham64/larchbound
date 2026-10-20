@@ -481,7 +481,39 @@
   .trip-item .trip-actions      { opacity: 0; transition: opacity 0.14s; }
 
   /* Auth layout */
-  .auth-shell  { display: flex; flex-direction: column; min-height: 100vh; }
+  .auth-shell  {
+    display: flex; flex-direction: column; min-height: 100vh;
+
+    /* Mountain + lake scenery palette (AuthLayout SVGs; mirrored in the Keycloak theme CSS) */
+    --scene-sky-top:     #0a0d16;
+    --scene-sky-horizon: #1a2232;
+    --scene-glow:        var(--color-amber);
+    --scene-far:         #34465f;
+    --scene-snow:        #e4ebf2;
+    --scene-mid:         #1f2b3e;
+    --scene-near:        #111817;
+    --scene-larch-gold:  #c8892a;
+    --scene-larch-green: #3b7655;
+    --scene-ground:      var(--color-bg);
+    --scene-lake-top:    var(--scene-mid);
+    --scene-lake-deep:   var(--scene-ground);
+    --scene-shimmer:     var(--scene-snow);
+  }
+  .auth-scene { display: block; width: 100%; height: 100%; }
+  .scene-sky-top       { stop-color: var(--scene-sky-top); }
+  .scene-sky-horizon   { stop-color: var(--scene-sky-horizon); }
+  .scene-glow          { stop-color: var(--scene-glow); }
+  .scene-far           { fill: var(--scene-far); }
+  .scene-snow          { fill: var(--scene-snow); opacity: 0.85; }
+  .scene-mid           { fill: var(--scene-mid); }
+  .scene-near          { fill: var(--scene-near); }
+  .scene-larch-gold    { fill: var(--scene-larch-gold); }
+  .scene-larch-green   { fill: var(--scene-larch-green); }
+  .scene-ground        { fill: var(--scene-ground); }
+  .scene-lake-top      { stop-color: var(--scene-lake-top); }
+  .scene-lake-deep     { stop-color: var(--scene-lake-deep); }
+  .scene-reflection    { opacity: 0.3; }
+  .scene-shimmer       { stroke: var(--scene-shimmer); stroke-width: 1; opacity: 0.18; fill: none; }
   .auth-header {
     position: relative;
     width: 100%;
@@ -509,7 +541,7 @@
     padding: 2rem;
     background: var(--color-bg);
   }
-  .auth-footer { width: 100%; height: clamp(72px, 9vw, 120px); overflow: hidden; flex-shrink: 0; }
+  .auth-footer { width: 100%; height: clamp(96px, 12vw, 160px); overflow: hidden; flex-shrink: 0; }
 
   /* Auth form */
   .auth-form {
