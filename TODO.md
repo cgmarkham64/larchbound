@@ -8,6 +8,12 @@ The closed-beta launch is complete (production setup in `CLAUDE.md` → Producti
 
 - [ ] **Invite the beta**: start with a couple of friends, watch logs/alarms for a few days, then invite the rest (cap: `MAX_BETA_USERS` in SSM)
 - [ ] **Scope your IAM user**: replace `AdministratorAccess` with a policy for what's actually used (Lightsail, S3, CloudFront, Route 53, ACM, Budgets, SSM, CloudWatch Logs/alarms, SNS, IAM for the service users). MFA is already on.
+- [ ] **Validate GPX geometry server-side**: `PUT /api/trips/:id` stores `gpxPlanned` (and `gpxTracks`, written raw via `Trip.collection.updateOne`) as `Mixed` with no shape check, so any JSON a client sends is persisted, bounded only by the 10 MB body limit. Add a Zod schema in a service (LineString `type`, `[lon, lat, ele]` tuples with lon ∈ [-180, 180], lat ∈ [-90, 90], finite ele, ≥ 2 points, a max point count), 400 on failure, `null` still allowed for removal
+- [ ] **Cap GPX file size client-side**: `runGpxImport` (`routeMapCard.hooks.ts`) reads and parses any `.gpx` with no `file.size` check, so a huge file can hang the tab in `DOMParser` before the server ever sees it. Reject above a named `MAX_GPX_FILE_BYTES` constant with a friendly `uploadError`, before `file.text()`. Note the 10 MB Express cap applies to the parsed JSON body, not the file (and Docker's nginx has no `client_max_body_size`, so it's 1 MB there)
+- [ ] **Drop malformed GPX points**: `parseGpx` (`src/lib/gpx.ts`) defaults a missing `lat`/`lon` to `0` (Null Island) and lets unparseable values through as `NaN` (serialized as `null`). Skip points with non-finite or out-of-range coords; throw if fewer than 2 valid points remain
+- [ ] **Stop merging multiple tracks/routes**: `querySelectorAll('trkpt, rtept')` concatenates every `<trk>`, `<trkseg>` and `<rte>` into one LineString, so CalTopo/Gaia exports with a route + track (or several segments) produce a doubled-back line with straight-line jumps and inflated mileage. At minimum prefer `trkpt` over `rtept`; better, take the first track or let the user pick
+- [ ] **Fill partial elevation gaps**: `enrichWithElevation` only runs when *every* point has `ele === 0`; a file where some points lack `<ele>` keeps those at 0 ft, which shows as cliffs in the elevation profile. Interpolate missing values from neighbours (reuse `interpolateElevations`)
+- [ ] **Simplify dense tracks before saving**: a 1 Hz watch recording is tens of thousands of points, all stored and rendered. Run Douglas–Peucker (e.g. `simplify-js`, a few metres tolerance) in `runGpxImport` to stay well clear of the 16 MB BSON document limit and the Atlas M0 512 MB cap. Pairs with the max point count in server-side validation
 - [ ] **Contrast leftover from the theme pass**: pine and red text on surfaces sit at ~4.0–4.2:1, fine for pills/icons but borderline for small body text
 
 ### Supporter tracking (Venmo)
@@ -44,6 +50,9 @@ All seven stages render with internal state. The items below are UI stubs, disco
 
 **Stage 1 - Route** 
 - On an out and back trip, the list of waypoints and water sources is a little off. I'd expect the water sources to appear twice in this case, in the order of encounter.
+- ⚠ GPX drag-and-drop check `f.name.endsWith('.gpx')` is case-sensitive — rejects `ROUTE.GPX` from some GPS units / Windows exports. Lowercase before comparing.
+- ⚠ Dropping a file while an import is in flight isn't blocked (only the Import button disables on `uploadLabel`), so two imports can race and the last PUT wins. Ignore drops while `uploadLabel !== null`.
+- ⚠ GPX import errors surface axios's raw "Request failed with status code 413". Route through `extractApiError` and give 413 a specific "route too large" message.
 
 **Stage 2 — Weather** *(replaces Days; full stage to be built)*
 - ℹ Sunrise/sunset times computed here should eventually feed the Depart one-pager's per-day schedule column.
