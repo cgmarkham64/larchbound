@@ -244,12 +244,13 @@ Rotate it immediately (skip the overlap period), check the source's usage/billin
 
 The API logs one JSON line per request (`pino-http`: request id, method, url, status, duration, client IP, `userSub`) plus anything unexpected (500s with stack traces, unhandled rejections, MongoDB disconnects). Browser crashes are POSTed to `/api/client-errors` and logged at error level with `"source":"client"`. Every response carries an `X-Request-Id` header that matches its log line. Request bodies and auth headers are never logged.
 
-Docker's `awslogs` driver ships the container's stdout to the CloudWatch Logs group `/larchbound/prod/api`. A metric filter counts lines at `level >= 50` (error/fatal) and an alarm emails you. A separate Route 53 health check pings `https://larchbound.com/api/health`, which returns 503 if MongoDB is disconnected, and a second alarm emails you if it fails.
+Docker's `awslogs` driver ships the container's stdout to the CloudWatch Logs group `/larchbound/prod/api`. Two metric filters split errors by source: any server error (`level >= 50`, no `source` field) triggers an alarm immediately, while browser errors (`source: "client"`) only alarm at 3+ in 15 minutes, so one flaky browser extension doesn't page you. `/api/client-errors` is public so login-page crashes still get logged, but only **signed-in** reports log at error level. Anonymous ones log at warn, so a stranger with curl can't trip the alarm. A separate Route 53 health check pings `https://larchbound.com/api/health`, which returns 503 if MongoDB is disconnected, and a second alarm emails you if it fails.
 
 | Signal | Where it lands | Alert |
 |---|---|---|
-| Server 500s, crashes, Mongo errors | CloudWatch Logs, `level` 50/60 | `larchbound-api-errors` alarm → email |
-| Browser crashes (render errors, uncaught, unhandled rejections) | CloudWatch Logs, `source: "client"`, level 50 | same alarm |
+| Server 500s, crashes, Mongo errors | CloudWatch Logs, `level` 50/60 | `larchbound-api-errors`: any 1 in 5 min → email |
+| Browser crashes from signed-in users | CloudWatch Logs, `source: "client"`, level 50 | `larchbound-client-errors`: 3+ in 15 min → email |
+| Browser crashes from anonymous visitors (login/register) | CloudWatch Logs, `source: "client"`, level 40 | none, query when needed |
 | API down / DB unreachable | Route 53 health check | `larchbound-api-down` alarm → email |
 | 4xx (expired tokens, validation) | CloudWatch Logs, level 40 | none, query when needed |
 
@@ -300,14 +301,32 @@ aws logs tail /larchbound/prod/api --follow --region us-east-1
 TOPIC=$(aws sns create-topic --name larchbound-alerts --region us-east-1 --query TopicArn --output text)
 aws sns subscribe --topic-arn "$TOPIC" --protocol email --notification-endpoint <you@example.com> --region us-east-1
 
-# Errors: count log lines at level >= 50, alarm on any in a 5-minute window
+# Server errors: level >= 50 with no `source` field. Alarm on any in a 5-minute window.
+# (Re-running put-metric-filter / put-metric-alarm with the same name overwrites, so this is safe to repeat.)
 aws logs put-metric-filter --region us-east-1 --log-group-name /larchbound/prod/api \
-  --filter-name api-errors --filter-pattern '{ $.level >= 50 }' \
+  --filter-name api-errors --filter-pattern '{ $.level >= 50 && $.source NOT EXISTS }' \
   --metric-transformations metricName=ApiErrors,metricNamespace=LarchBound,metricValue=1,defaultValue=0
 aws cloudwatch put-metric-alarm --region us-east-1 --alarm-name larchbound-api-errors \
   --namespace LarchBound --metric-name ApiErrors --statistic Sum --period 300 \
   --evaluation-periods 1 --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold \
   --treat-missing-data notBreaching --alarm-actions "$TOPIC" --ok-actions "$TOPIC"
+
+# Browser errors from signed-in users: alarm at 3+ in a 15-minute window
+aws logs put-metric-filter --region us-east-1 --log-group-name /larchbound/prod/api \
+  --filter-name client-errors --filter-pattern '{ $.level >= 50 && $.source = "client" }' \
+  --metric-transformations metricName=ClientErrors,metricNamespace=LarchBound,metricValue=1,defaultValue=0
+aws cloudwatch put-metric-alarm --region us-east-1 --alarm-name larchbound-client-errors \
+  --namespace LarchBound --metric-name ClientErrors --statistic Sum --period 900 \
+  --evaluation-periods 1 --threshold 3 --comparison-operator GreaterThanOrEqualToThreshold \
+  --treat-missing-data notBreaching --alarm-actions "$TOPIC" --ok-actions "$TOPIC"
+
+# Sanity-check the patterns: expect the server filter to match only line 1 and the client filter only line 2
+for P in '{ $.level >= 50 && $.source NOT EXISTS }' '{ $.level >= 50 && $.source = "client" }'; do
+  aws logs test-metric-filter --region us-east-1 --filter-pattern "$P" --log-event-messages \
+    '{"level":50,"msg":"request errored"}' '{"level":50,"source":"client","msg":"Client error: x"}' \
+    '{"level":40,"source":"client","msg":"Client error: anon"}' '{"level":30,"msg":"request completed"}' \
+    --query 'matches[].eventNumber' --output text
+done
 
 # Uptime: Route 53 checks /api/health through CloudFront from 3 regions every 30s
 HC=$(aws route53 create-health-check --caller-reference "larchbound-api-$(date +%s)" \
@@ -322,7 +341,18 @@ aws cloudwatch put-metric-alarm --region us-east-1 --alarm-name larchbound-api-d
 
 After a few minutes, check that the health check reports *Healthy* in the Route 53 console. If it doesn't, check two things: that the CloudFront `/api/*` behavior isn't caching `/api/health`, and that the WAF isn't blocking the Route 53 checkers.
 
-**6. Test the alarm end to end:** `curl -X POST https://larchbound.com/api/client-errors -H 'Content-Type: application/json' -d '{"kind":"uncaught","message":"alarm test","url":"/"}'`. An email should arrive within about 5 minutes, followed by an OK email.
+**6. Test the alarm end to end.** Anonymous reports don't alarm, so send this one signed in. Sign in at larchbound.com, open DevTools → Console, and run `JSON.parse(localStorage['larchbound-auth']).state.token` to copy your token. Then send 3 reports to cross the client-error threshold:
+
+```bash
+TOKEN='<paste token>'
+for i in 1 2 3; do
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST https://larchbound.com/api/client-errors \
+    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    -d "{\"kind\":\"uncaught\",\"message\":\"alarm test $i\",\"url\":\"/\"}"
+done
+```
+
+Each should print `204`. A `larchbound-client-errors` ALARM email should arrive within about 15 minutes, and an OK email after the next quiet 15-minute window. This exercises the log pipeline, the SNS topic and the email subscription. The server-error alarm shares all of those, and the step 5 sanity check covers its filter pattern.
 
 ### Reading logs
 
