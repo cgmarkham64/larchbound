@@ -6,12 +6,14 @@ import { DeleteConfirm } from '../components/trip/DeleteConfirm'
 import { LeaveConfirm } from '../components/trip/LeaveConfirm'
 import { TripDetail } from '../components/trip/TripDetail'
 import { TripEmptyState } from '../components/trip/TripEmptyState'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export function HomePage() {
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Trip | null>(null)
   const [leaveTarget, setLeaveTarget] = useState<Trip | null>(null)
   const navigate = useNavigate()
+  useDocumentTitle(selectedTrip?.title, 'Trips')
 
   function handleSelect(trip: Trip) {
     // planning/ready trips open in the wizard; everything else shows TripDetail

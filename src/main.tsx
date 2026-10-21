@@ -7,11 +7,12 @@ import { router } from './router'
 import { keycloak, LOCAL_AUTH } from './lib/keycloak'
 import { useAuthStore } from './store/auth'
 import { getMe } from './lib/auth'
+import { BootError } from './components/ui/BootError'
 
 const queryClient = new QueryClient()
 const TOKEN_REFRESH_MIN_VALIDITY_SEC = 30
 
-async function bootstrap() {
+async function initAuth() {
   if (LOCAL_AUTH) {
     // Validate persisted token against the API; clear if expired
     const { token } = useAuthStore.getState()
@@ -62,8 +63,20 @@ async function bootstrap() {
       }
     }
   }
+}
 
-  createRoot(document.getElementById('root')!).render(
+async function bootstrap() {
+  const root = createRoot(document.getElementById('root')!)
+  try {
+    await initAuth()
+  } catch (err) {
+    // Without this the boot splash would pulse forever (e.g. Keycloak unreachable).
+    console.error('LarchBound failed to start', err)
+    root.render(<BootError />)
+    return
+  }
+
+  root.render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />

@@ -45,6 +45,7 @@ a:hover { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  --auth-header-h: clamp(160px, 18vw, 240px);
 
   /* Mountain + lake scenery palette — mirrors the --scene-* tokens in src/index.css */
   --scene-sky-top:     #0a0d16;
@@ -66,7 +67,7 @@ a:hover { text-decoration: underline; }
 .auth-header {
   position: relative;
   width: 100%;
-  height: clamp(160px, 18vw, 240px);
+  height: var(--auth-header-h);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -122,6 +123,14 @@ a:hover { text-decoration: underline; }
   color: var(--text);
 }
 
+/* Glyph L — the BrandMark standing in for the first letter (Wordmark variant="hero") */
+.wordmark-glyph {
+  display: inline-block;
+  height: 0.9em;
+  width: auto;
+  vertical-align: baseline;
+}
+
 /* Main content */
 .auth-main {
   flex: 1;
@@ -132,10 +141,10 @@ a:hover { text-decoration: underline; }
   background: var(--bg);
 }
 
-/* Footer */
+/* Footer — ⅔ of the header, matching the lake viewBox (146.667 = 220 × ⅔) so the reflection lines up */
 .auth-footer {
   width: 100%;
-  height: clamp(96px, 12vw, 160px);
+  height: calc(var(--auth-header-h) * 2 / 3);
   overflow: hidden;
   flex-shrink: 0;
 }

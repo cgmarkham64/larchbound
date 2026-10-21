@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Create Account — LarchBound</title>
+  <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/favicon.svg">
   <link rel="stylesheet" href="${url.resourcesPath}/css/larchbound.css">
 </head>
 <body>

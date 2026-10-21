@@ -3,11 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#0b0e13" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LarchBound</title>
+    <meta name="description" content="Plan, track and journal your backcountry trips — route, weather, permits, food, gear and the trip journal in one place." />
+
+    <!-- Link previews (iMessage, Slack, etc.). Crawlers need absolute URLs. og-image.png comes from `npm run icons`. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LarchBound" />
+    <meta property="og:title" content="LarchBound" />
+    <meta property="og:description" content="Plan, track and journal your backcountry trips." />
+    <meta property="og:url" content="https://larchbound.com/" />
+    <meta property="og:image" content="https://larchbound.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The LarchBound logo above a snow-capped mountain range at dusk" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- First-load splash: shown while main.tsx boots auth, replaced when React mounts. -->
+    <style>
+      html, body { background: #0b0e13; margin: 0; }
+      .boot-splash { position: fixed; inset: 0; display: grid; place-items: center; }
+      .boot-splash img { width: 56px; height: 56px; animation: boot-pulse 1.6s ease-in-out infinite; }
+      @keyframes boot-pulse { 50% { opacity: 0.55; transform: scale(0.96); } }
+      @media (prefers-reduced-motion: reduce) { .boot-splash img { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash"><img src="/favicon.svg" alt="LarchBound is loading" /></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

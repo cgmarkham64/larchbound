@@ -1,6 +1,7 @@
 <#-- Shared LarchBound chrome for the login theme.
      Mirrors src/components/layout/AuthLayout.tsx and src/components/ui/Wordmark.tsx —
-     keep the SVGs and wordmark markup in step with those components. -->
+     keep the SVGs and wordmark markup in step with those components. The wordmark's
+     glyph L is a hand copy of src/components/ui/brandMark.geometry.ts. -->
 
 <#macro header>
   <header class="auth-header">
@@ -73,7 +74,7 @@
       points="0,186 200,178 400,184 600,176 800,182 1000,174 1200,182 1440,176 1440,220 0,220"
     />
   </svg>
-    <div class="auth-brand"><span class="auth-brand-text" role="img" aria-label="LarchBound"><span class="wordmark-larch">Larch</span><span class="wordmark-bound">Bound</span></span></div>
+    <div class="auth-brand"><span class="auth-brand-text" role="img" aria-label="LarchBound"><svg class="wordmark-glyph" viewBox="0 0 41 50" aria-hidden="true"><defs><linearGradient id="lb-crown" x1="0" y1="0" x2="0" y2="37.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0a030"/><stop offset="1" stop-color="#448860"/></linearGradient></defs><path d="M12.25,8 H21.75 V43 H34.5 V37.5 H40 V50 H8.5 V45.2 L12.25,43.9 Z" fill="#448860"/><g fill="url(#lb-crown)"><path d="M17,27.5 L33,37.5 L17,33.7 L1,37.5 Z"/><path d="M17,19.5 L30.5,29.5 L17,25.7 L3.5,29.5 Z"/><path d="M17,12 L28,22 L17,18.2 L6,22 Z"/><path d="M17,5.5 L25.5,15 L17,11.4 L8.5,15 Z"/><path d="M17,0 L23,8.5 L17,5.3 L11,8.5 Z"/></g></svg><span class="wordmark-larch">arch</span><span class="wordmark-bound">Bound</span></span></div>
   </header>
 </#macro>
 
@@ -81,7 +82,7 @@
   <footer class="auth-footer">
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 1440 110"
+    viewBox="0 0 1440 146.667"
     preserveAspectRatio="xMidYMid slice"
     aria-hidden="true"
     class="auth-scene"
@@ -96,7 +97,7 @@
         <stop offset="100%" class="scene-lake-deep" stop-opacity="1" />
       </linearGradient>
       <clipPath id="auth-water">
-        <rect y="34" width="1440" height="76" />
+        <rect y="34" width="1440" height="112.667" />
       </clipPath>
       <g id="auth-lake-shore">
         <polygon
@@ -119,13 +120,13 @@
       </g>
     </defs>
 
-    <rect width="1440" height="110" class="scene-ground" />
-    <rect y="34" width="1440" height="76" fill="url(#auth-lake)" />
+    <rect width="1440" height="146.667" class="scene-ground" />
+    <rect y="34" width="1440" height="112.667" fill="url(#auth-lake)" />
     <g clip-path="url(#auth-water)" class="scene-reflection">
       <use href="#auth-ranges" transform="matrix(1 0 0 -0.5 0 121.5)" />
       <use href="#auth-lake-shore" transform="matrix(1 0 0 -1 0 68)" />
     </g>
-    <rect y="34" width="1440" height="76" fill="url(#auth-lake-fade)" />
+    <rect y="34" width="1440" height="112.667" fill="url(#auth-lake-fade)" />
 
     <use href="#auth-lake-shore" />
     <path

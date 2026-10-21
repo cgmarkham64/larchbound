@@ -18,6 +18,7 @@ import { PlanAccessError } from './PlanAccessError'
 import { buildMeta, planFrom, deriveAccess, isForbiddenError } from './planWizard.helpers'
 import { useAutosave, useStageProgress, useCompletionGate } from './planWizard.hooks'
 import type { StageBodyProps } from './types'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 
 export type { SaveState } from './planWizard.hooks'
 
@@ -38,6 +39,7 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
   const { mutateAsync: doUpdate } = useUpdatePlan()
   const { data: journalEntries = [] } = useJournalDays(planId)
   const userId = useAuthStore((s) => s.user?.id)
+  useDocumentTitle(savedPlan?.title, 'Plan')
 
   const [showEditDetails, setShowEditDetails] = useState(false)
 

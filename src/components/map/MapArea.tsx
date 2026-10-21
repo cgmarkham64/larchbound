@@ -1,61 +1,10 @@
 import type L from 'leaflet'
-import type { LatLngBoundsExpression } from 'leaflet'
 import type { GpxTrackEntry, Waypoint, WaypointType } from '../../types'
 import { mono, PLANNED_COLOR, type TileLayerKey } from './constants'
 import { MapTileToggle } from './MapTileToggle'
 import { MapCanvas } from './MapCanvas'
 import { MapContextMenus } from './MapContextMenus'
-
-function ZoomControls({
-  mapRef,
-  allPoints,
-}: {
-  mapRef: React.RefObject<L.Map | null>
-  allPoints: [number, number][]
-}) {
-  return (
-    <div className="absolute top-3 left-3 z-1000 flex flex-col border border-border rounded-sm overflow-hidden">
-      {(['in', 'out', 'fit'] as const).map((action, i) => (
-        <button
-          key={action}
-          type="button"
-          title={action === 'in' ? 'Zoom in' : action === 'out' ? 'Zoom out' : 'Zoom to fit'}
-          disabled={action === 'fit' && allPoints.length < 2}
-          onClick={() => {
-            if (action === 'in') mapRef.current?.zoomIn()
-            else if (action === 'out') mapRef.current?.zoomOut()
-            else if (allPoints.length > 1)
-              mapRef.current?.fitBounds(allPoints as LatLngBoundsExpression, { padding: [32, 32], animate: true })
-          }}
-          className="w-7.5 h-7.5 flex items-center justify-center border-0 text-text-dim"
-          style={{
-            background: 'var(--color-overlay)',
-            borderTop: i > 0 ? '1px solid var(--border)' : 'none',
-            cursor: action === 'fit' && allPoints.length < 2 ? 'default' : 'pointer',
-            opacity: action === 'fit' && allPoints.length < 2 ? 0.4 : 1,
-          }}
-        >
-          {action === 'in' && (
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <line x1="8" y1="3" x2="8" y2="13" />
-              <line x1="3" y1="8" x2="13" y2="8" />
-            </svg>
-          )}
-          {action === 'out' && (
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <line x1="3" y1="8" x2="13" y2="8" />
-            </svg>
-          )}
-          {action === 'fit' && (
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4" />
-            </svg>
-          )}
-        </button>
-      ))}
-    </div>
-  )
-}
+import { ZoomControls } from './MapHelpers'
 
 function AddModeHint() {
   return (

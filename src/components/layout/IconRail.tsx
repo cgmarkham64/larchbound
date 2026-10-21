@@ -5,7 +5,7 @@ import { AccountDialog } from './AccountDialog'
 import { NotificationBell } from './NotificationBell'
 import { RailAccountButton } from './RailAccountButton'
 import { keycloak, LOCAL_AUTH } from '../../lib/keycloak'
-import { Wordmark } from '../ui/Wordmark'
+import { BrandMark } from '../ui/BrandMark'
 
 function NavLink({
   to,
@@ -59,7 +59,13 @@ export function IconRail() {
   return (
     <>
       <nav className="w-16 shrink-0 bg-surface border-r border-border flex flex-col items-center py-4 pb-5 gap-0.5 h-full">
-        <Wordmark variant="rail" className="text-fine mb-5" />
+        <Link
+          to="/"
+          aria-label="LarchBound — Trips"
+          className="mb-5 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+        >
+          <BrandMark className="block size-8" />
+        </Link>
 
         <NavLink to="/" title="Trips">
           <polyline points="2 21 8 6 13 14 17 9 22 21" />

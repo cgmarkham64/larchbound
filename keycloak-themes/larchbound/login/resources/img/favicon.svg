@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f2836"/><stop offset="1" stop-color="#0b0e13"/></linearGradient>
+<radialGradient id="glow" cx="82" cy="10" r="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0a030" stop-opacity="0.16"/><stop offset="1" stop-color="#f0a030" stop-opacity="0"/></radialGradient>
+<linearGradient id="crown" x1="0" y1="0" x2="0" y2="37.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0a030"/><stop offset="1" stop-color="#448860"/></linearGradient>
+</defs>
+<rect width="100" height="100" rx="22" fill="url(#tile)"/>
+<rect width="100" height="100" rx="22" fill="url(#glow)"/>
+<svg viewBox="0 0 41 50" x="20.48" y="12" width="59.04" height="72">
+<path d="M12.25,8 H21.75 V43 H34.5 V37.5 H40 V50 H8.5 V45.2 L12.25,43.9 Z" fill="#e4ebf2"/><g fill="url(#crown)"><path d="M17,27.5 L33,37.5 L17,33.7 L1,37.5 Z"/><path d="M17,19.5 L30.5,29.5 L17,25.7 L3.5,29.5 Z"/><path d="M17,12 L28,22 L17,18.2 L6,22 Z"/><path d="M17,5.5 L25.5,15 L17,11.4 L8.5,15 Z"/><path d="M17,0 L23,8.5 L17,5.3 L11,8.5 Z"/></g>
+</svg>
+</svg>

@@ -12,6 +12,7 @@ import { AuthFormField } from '../components/ui/AuthFormField'
 import { BetaFullNotice } from '../components/ui/BetaFullNotice'
 import { extractApiError } from '../lib/utils'
 import { AuthLayout } from '../components/layout/AuthLayout'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -120,6 +121,7 @@ function LocalRegister() {
 }
 
 export function RegisterPage() {
+  useDocumentTitle('Create account')
   if (!LOCAL_AUTH) return <KeycloakRedirect />
   return <LocalRegister />
 }

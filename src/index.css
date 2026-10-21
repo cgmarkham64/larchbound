@@ -502,7 +502,7 @@
   .trip-item .trip-actions      { opacity: 0; transition: opacity 0.14s; }
 
   /* Auth layout */
-  .auth-shell  { display: flex; flex-direction: column; min-height: 100vh; }
+  .auth-shell  { display: flex; flex-direction: column; min-height: 100vh; --auth-header-h: clamp(160px, 18vw, 240px); }
   .auth-scene { display: block; width: 100%; height: 100%; }
   .scene-sky-top       { stop-color: var(--scene-sky-top); }
   .scene-sky-horizon   { stop-color: var(--scene-sky-horizon); }
@@ -521,7 +521,7 @@
   .auth-header {
     position: relative;
     width: 100%;
-    height: clamp(160px, 18vw, 240px);
+    height: var(--auth-header-h);
     overflow: hidden;
     flex-shrink: 0;
   }
@@ -545,7 +545,8 @@
     padding: 2rem;
     background: var(--color-bg);
   }
-  .auth-footer { width: 100%; height: clamp(96px, 12vw, 160px); overflow: hidden; flex-shrink: 0; }
+    /* ⅔ of the header — must match LAKE_VIEWBOX_H in AuthLayout.tsx so the lake reflection lines up */
+  .auth-footer { width: 100%; height: calc(var(--auth-header-h) * 2 / 3); overflow: hidden; flex-shrink: 0; }
 
   /* Auth form */
   .auth-form {

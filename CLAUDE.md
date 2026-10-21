@@ -59,6 +59,7 @@ npm run dev      # Start Vite dev server (frontend only)
 npm run build    # Type-check + build
 npm run lint     # Run ESLint
 npm run preview  # Preview production build
+npm run icons    # Regenerate favicon, PNG app icons + og-image.png from brandMark.geometry.ts (commit the output)
 npm run api:dev  # Start Express API only
 npm run dev:all  # Frontend + backend concurrently (localhost:5173 / :8000)
 npm run mongodb:start  # Start mongodb-community@8.0 via Homebrew
@@ -86,7 +87,8 @@ src/
                   #   map.tsx, photos.tsx, gear.tsx,
                   #   plan.tsx (validateSearch for ?id= param)
   pages/          # LoginPage, RegisterPage, HomePage, MapPage, PhotosPage, GearPage,
-                  #   PlanPage (auto-creates a plan if no ?id= then renders PlanWizard)
+                  #   PlanPage (auto-creates a plan if no ?id= then renders PlanWizard),
+                  #   NotFoundPage (router `defaultNotFoundComponent`; "Off trail" card in AuthLayout)
   store/          # auth.ts (Zustand — token, user {id, email, name, avatarUrl}, updateUser, clearAuth)
   types/          # index.ts (Trip [+ ownerSub, sharedWith: {sub,name}[]], JournalDay [+ wildlife?, companions?],
                   #            AppNotification, Photo, GearItem, GearCategory, Loadout,
@@ -100,7 +102,7 @@ src/
                   #   Waypoint/contextual (amber-colored): IconTent, IconMountain, IconWater, IconSun.
     journal/      # DaySelector.tsx, JournalSection.tsx (wildlife + companions panels;
                   #   companions always searches LarchBound users as you type; amber chip = user; auto-shares on save)
-    layout/       # IconRail.tsx (nav rail + notification bell + account avatar + sign-out),
+    layout/       # IconRail.tsx (nav rail — BrandMark tile header + notification bell + account avatar + sign-out),
                   #   AccountDialog.tsx (edit name, change password, upload/remove avatar),
                   #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read),
                   #   AuthLayout.tsx (login/register shell — snow-capped mountain + larch header with hero Wordmark,
@@ -133,10 +135,14 @@ src/
                   #   DeleteConfirm.tsx, LeaveConfirm.tsx (use ConfirmDialog)
     ui/           # HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts,
                   #   Wordmark.tsx (LarchBound brand text — Bitter via `font-brand`, pine→gold "Larch", snow "Bound";
-                  #     `variant="rail"` = vertical LRCHBND; mirrored in the Keycloak theme CSS)
+                  #     `variant="hero"` swaps the L for the BrandMark glyph;
+                  #     mirrored in the Keycloak theme CSS),
+                  #   BrandMark.tsx (the "Larch L" app mark — `tile` = nav-rail header (links to Trips), `glyph` inside the hero
+                  #     Wordmark; geometry in brandMark.geometry.ts, shared with `npm run icons`)
   hooks/          # useTrips.ts (+ useUnshareTrip, useLeaveTrip), useJournalDays.ts,
                   #   useNotifications.ts (useNotifications polls 30s, useAcceptInvite, useDeclineInvite, useMarkAllRead, useDismissNotification),
                   #   useDebounce.ts (generic debounce hook used in search inputs),
+                  #   useDocumentTitle.ts (tab title, most specific first: "Enchantments · Plan · LarchBound"; call in every page),
                   #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips)
   router.tsx      # TanStack Router instance
 ```

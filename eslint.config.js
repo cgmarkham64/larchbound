@@ -39,6 +39,9 @@ const VISUAL_RENDERING_FILES = [
   'src/components/plan/stages/route/RouteMapCard.tsx',
   'src/components/plan/BearJailIllustration.tsx',
   'src/components/plan/stages/route/ZonesOverlay.tsx',
+  'src/components/ui/brandMark.geometry.ts',
+  'scripts/generate-icons.ts',
+  'scripts/ogImage.ts',
 ]
 
 // Files whose numeric literals are coefficients of a transcribed reference
@@ -48,6 +51,7 @@ const VISUAL_RENDERING_FILES = [
 const TRANSCRIBED_FORMULA_FILES = [
   'src/lib/sun.ts',
   'src/lib/units.ts',
+  'scripts/woffToTtf.ts', // byte offsets from the WOFF 1.0 / sfnt specs
 ]
 
 export default defineConfig([
