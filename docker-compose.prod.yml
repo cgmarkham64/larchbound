@@ -11,3 +11,17 @@ services:
     ports:
       - "8000:8000"
     restart: unless-stopped
+    # Ships stdout (pino JSON, one line per request) to CloudWatch Logs. The Docker
+    # daemon — not the container — needs AWS credentials for this; see README →
+    # "Production Logging & Alerts" for the one-time box setup, which must be done
+    # BEFORE this file deploys or the container won't start. `docker compose logs`
+    # still works via Docker's local dual-logging cache.
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: us-east-1
+        awslogs-group: /larchbound/prod/api
+        awslogs-stream: larchbound-api
+        # Never block the API on CloudWatch: buffer in memory and drop if it's unreachable.
+        mode: non-blocking
+        max-buffer-size: 4m

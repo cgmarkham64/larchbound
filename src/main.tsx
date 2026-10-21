@@ -8,6 +8,7 @@ import { keycloak, LOCAL_AUTH } from './lib/keycloak'
 import { useAuthStore } from './store/auth'
 import { getMe } from './lib/auth'
 import { BootError } from './components/ui/BootError'
+import { installGlobalErrorHandlers, reactRootErrorOptions } from './lib/errorReporting'
 
 const queryClient = new QueryClient()
 const TOKEN_REFRESH_MIN_VALIDITY_SEC = 30
@@ -66,7 +67,8 @@ async function initAuth() {
 }
 
 async function bootstrap() {
-  const root = createRoot(document.getElementById('root')!)
+  installGlobalErrorHandlers()
+  const root = createRoot(document.getElementById('root')!, reactRootErrorOptions)
   try {
     await initAuth()
   } catch (err) {
