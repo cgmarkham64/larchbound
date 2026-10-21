@@ -4,20 +4,18 @@
  * AuthLayout palette, with a one-line tagline.
  */
 
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 import {
   BRAND_COLORS,
-  CROWN_BOTTOM_Y,
-  CROWN_TOP_Y,
-  GLYPH_CROWN_PATHS,
   GLYPH_HEIGHT,
-  GLYPH_STEM_PATH,
   GLYPH_VIEWBOX,
   GLYPH_WIDTH,
+  SCENE_COLORS as SCENE,
 } from '../src/components/ui/brandMark.geometry.ts'
+import { crownGradientSvg, glyphPathsSvg } from './brandSvg.ts'
 import { woffToTtf } from './woffToTtf.ts'
 
 const WIDTH = 1200
@@ -30,22 +28,13 @@ const FONTS = {
 }
 
 const WORDMARK = { size: 128, baseline: 300, rest: 'arch', second: 'Bound' }
+/** Matches `tracking-[0.02em]` in Wordmark.tsx */
+const LETTER_SPACING_EM = 0.02
+/** Appended when measuring a run's advance so its right side bearing + trailing letter-spacing are counted */
+const MEASURE_SENTINEL = 'I'
 /** Glyph height relative to font size — matches `h-[0.9em]` in Wordmark.tsx */
 const GLYPH_EM = 0.9
 const TAGLINE = { text: 'Plan, track and journal your backcountry trips.', size: 34, y: 372 }
-
-/** Scene colours — mirror the --scene-* tokens in src/index.css */
-const SCENE = {
-  skyTop: '#0a0d16',
-  skyHorizon: '#1a2232',
-  far: '#34465f',
-  mid: '#1f2b3e',
-  near: '#111817',
-  larchGold: '#c8892a',
-  larchGreen: '#3b7655',
-  textMid: '#95a2b3',
-  text: '#e6ebf1',
-}
 
 const FAR_RANGE = '0,520 90,470 160,500 250,440 330,485 420,425 500,470 600,410 690,465 770,430 860,480 950,420 1040,470 1120,445 1200,480 1200,630 0,630'
 /** Snowline zig-zags between these depths so the caps don't end in a ruler-straight edge */
@@ -91,41 +80,57 @@ ${larchesSvg()}`
 
 function textRun(x: number, text: string, fill: string): string {
   const { size, baseline } = WORDMARK
-  return `<text x="${x}" y="${baseline}" font-family="${FONTS.brand.family}" font-weight="800" font-size="${size}" letter-spacing="${size * 0.02}" fill="${fill}">${text}</text>`
+  return `<text x="${x}" y="${baseline}" font-family="${FONTS.brand.family}" font-weight="800" font-size="${size}" letter-spacing="${size * LETTER_SPACING_EM}" fill="${fill}">${text}</text>`
 }
 
-/** Advance width of a wordmark run, measured by rendering it alone. */
-function measure(text: string, fontFiles: string[]): number {
+/** Right edge of a run's ink when rendered alone from x = 0. */
+function inkRight(text: string, fontFiles: string[]): number {
   const probe = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">${textRun(0, text, '#000')}</svg>`
   const bbox = new Resvg(probe, { font: { fontFiles, loadSystemFonts: false } }).getBBox()
   if (!bbox) throw new Error(`Could not measure "${text}" — font failed to load`)
   return bbox.x + bbox.width
 }
 
+/**
+ * Advance width of a run (where the next run starts), including the last
+ * letter's side bearing and trailing letter-spacing — resvg only reports ink
+ * bounds, so measure with a sentinel letter appended and subtract its own extent.
+ */
+function advance(text: string, fontFiles: string[]): number {
+  return inkRight(text + MEASURE_SENTINEL, fontFiles) - inkRight(MEASURE_SENTINEL, fontFiles)
+}
+
 function wordmarkSvg(fontFiles: string[]): string {
   const glyphH = WORDMARK.size * GLYPH_EM
   const glyphW = (glyphH * GLYPH_WIDTH) / GLYPH_HEIGHT
-  const restW = measure(WORDMARK.rest, fontFiles)
-  const startX = (WIDTH - glyphW - restW - measure(WORDMARK.second, fontFiles)) / 2
-  const crown = GLYPH_CROWN_PATHS.map((d) => `<path d="${d}"/>`).join('')
+  const restW = advance(WORDMARK.rest, fontFiles)
+  // Centre on visible ink, so the last run's trailing spacing doesn't count
+  const startX = (WIDTH - glyphW - restW - inkRight(WORDMARK.second, fontFiles)) / 2
   return `
 <svg x="${startX}" y="${WORDMARK.baseline - glyphH}" width="${glyphW}" height="${glyphH}" viewBox="${GLYPH_VIEWBOX}">
-<path d="${GLYPH_STEM_PATH}" fill="${BRAND_COLORS.pine}"/><g fill="url(#crown)">${crown}</g>
+${glyphPathsSvg(BRAND_COLORS.pine, 'crown')}
 </svg>
 ${textRun(startX + glyphW, WORDMARK.rest, 'url(#larch)')}
-${textRun(startX + glyphW + restW, WORDMARK.second, SCENE.text)}
-<text x="${WIDTH / 2}" y="${TAGLINE.y}" text-anchor="middle" font-family="${FONTS.body.family}" font-size="${TAGLINE.size}" fill="${SCENE.textMid}">${TAGLINE.text}</text>`
+${textRun(startX + glyphW + restW, WORDMARK.second, BRAND_COLORS.text)}
+<text x="${WIDTH / 2}" y="${TAGLINE.y}" text-anchor="middle" font-family="${FONTS.body.family}" font-size="${TAGLINE.size}" fill="${BRAND_COLORS.textMid}">${TAGLINE.text}</text>`
 }
 
 export function renderOgImage(): Buffer {
   const dir = mkdtempSync(join(tmpdir(), 'larchbound-og-'))
-  const fontFiles = [fontFile(FONTS.brand.woff, dir), fontFile(FONTS.body.woff, dir)]
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
+  try {
+    const fontFiles = [fontFile(FONTS.brand.woff, dir), fontFile(FONTS.body.woff, dir)]
+    return new Resvg(ogSvg(fontFiles), { font: { fontFiles, loadSystemFonts: false } }).render().asPng()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+function ogSvg(fontFiles: string[]): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
 <defs>
-<linearGradient id="crown" x1="0" y1="${CROWN_TOP_Y}" x2="0" y2="${CROWN_BOTTOM_Y}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${BRAND_COLORS.amber}"/><stop offset="1" stop-color="${BRAND_COLORS.pine}"/></linearGradient>
+${crownGradientSvg('crown')}
 <linearGradient id="larch" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${BRAND_COLORS.pine}"/><stop offset="1" stop-color="${BRAND_COLORS.amber}"/></linearGradient>
 ${sceneSvg()}
 ${wordmarkSvg(fontFiles)}
 </svg>`
-  return new Resvg(svg, { font: { fontFiles, loadSystemFonts: false } }).render().asPng()
 }

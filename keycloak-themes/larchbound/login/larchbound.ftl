@@ -82,7 +82,7 @@
   <footer class="auth-footer">
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 1440 110"
+    viewBox="0 0 1440 146.667"
     preserveAspectRatio="xMidYMid slice"
     aria-hidden="true"
     class="auth-scene"
@@ -97,7 +97,7 @@
         <stop offset="100%" class="scene-lake-deep" stop-opacity="1" />
       </linearGradient>
       <clipPath id="auth-water">
-        <rect y="34" width="1440" height="76" />
+        <rect y="34" width="1440" height="112.667" />
       </clipPath>
       <g id="auth-lake-shore">
         <polygon
@@ -120,13 +120,13 @@
       </g>
     </defs>
 
-    <rect width="1440" height="110" class="scene-ground" />
-    <rect y="34" width="1440" height="76" fill="url(#auth-lake)" />
+    <rect width="1440" height="146.667" class="scene-ground" />
+    <rect y="34" width="1440" height="112.667" fill="url(#auth-lake)" />
     <g clip-path="url(#auth-water)" class="scene-reflection">
       <use href="#auth-ranges" transform="matrix(1 0 0 -0.5 0 121.5)" />
       <use href="#auth-lake-shore" transform="matrix(1 0 0 -1 0 68)" />
     </g>
-    <rect y="34" width="1440" height="76" fill="url(#auth-lake-fade)" />
+    <rect y="34" width="1440" height="112.667" fill="url(#auth-lake-fade)" />
 
     <use href="#auth-lake-shore" />
     <path

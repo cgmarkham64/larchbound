@@ -5,19 +5,27 @@ import { Wordmark } from '../ui/Wordmark'
 // via scene-* classes, so the SVG markup carries no colours. The Keycloak theme
 // (keycloak-themes/larchbound/login/larchbound.ftl) holds a copy of this markup — keep them in step.
 
-// The header ranges sit on y≈175 of the 220-tall header; the lake's waterline is y=34 of its 110-tall footer.
+// Both SVGs are `slice`-scaled, so the lake only mirrors the ranges if they scale identically. The footer's
+// CSS height is ⅔ of the header's (.auth-footer in index.css + the Keycloak CSS), so its viewBox height must be
+// ⅔ of the header's too (220 × ⅔).
+const SCENE_WIDTH = 1440
+const HEADER_VIEWBOX_H = 220
+const LAKE_VIEWBOX_H = 146.667
+
+// The header ranges sit on y≈175 of the header; the lake's waterline is y=34 of the footer.
 // Flip the ranges about their base, squash them to fit the water, and land the base on the waterline.
 const RANGES_BASE_Y = 175
 const LAKE_WATERLINE_Y = 34
 const REFLECTION_SQUASH = 0.5
 const RANGES_REFLECTION_TRANSFORM =
   `matrix(1 0 0 ${-REFLECTION_SQUASH} 0 ${LAKE_WATERLINE_Y + REFLECTION_SQUASH * RANGES_BASE_Y})`
+const WATER_H = LAKE_VIEWBOX_H - LAKE_WATERLINE_Y
 
 function MountainsSvg() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 1440 220"
+      viewBox={`0 0 ${SCENE_WIDTH} ${HEADER_VIEWBOX_H}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
       className="auth-scene"
@@ -106,7 +114,7 @@ function LakeSvg() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 1440 110"
+      viewBox={`0 0 ${SCENE_WIDTH} ${LAKE_VIEWBOX_H}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
       className="auth-scene"
@@ -122,7 +130,7 @@ function LakeSvg() {
           <stop offset="100%" className="scene-lake-deep" stopOpacity="1" />
         </linearGradient>
         <clipPath id="auth-water">
-          <rect y="34" width="1440" height="76" />
+          <rect y={LAKE_WATERLINE_Y} width={SCENE_WIDTH} height={WATER_H} />
         </clipPath>
         {/* Near shore: a dark treeline hill with a few larches. Waterline is y=34. */}
         <g id="auth-lake-shore">
@@ -146,10 +154,10 @@ function LakeSvg() {
         </g>
       </defs>
 
-      <rect width="1440" height="110" className="scene-ground" />
+      <rect width={SCENE_WIDTH} height={LAKE_VIEWBOX_H} className="scene-ground" />
 
       {/* Still water, fading into the page at the bottom */}
-      <rect y="34" width="1440" height="76" fill="url(#auth-lake)" />
+      <rect y={LAKE_WATERLINE_Y} width={SCENE_WIDTH} height={WATER_H} fill="url(#auth-lake)" />
 
       {/* Reflections, clipped to the water. The header's ranges (#auth-ranges, from MountainsSvg — same
           document) are flipped about their base and squashed by REFLECTION_SQUASH so the peaks fit in the lake;
@@ -158,7 +166,7 @@ function LakeSvg() {
         <use href="#auth-ranges" transform={RANGES_REFLECTION_TRANSFORM} />
         <use href="#auth-lake-shore" transform="matrix(1 0 0 -1 0 68)" />
       </g>
-      <rect y="34" width="1440" height="76" fill="url(#auth-lake-fade)" />
+      <rect y={LAKE_WATERLINE_Y} width={SCENE_WIDTH} height={WATER_H} fill="url(#auth-lake-fade)" />
 
       <use href="#auth-lake-shore" />
 

@@ -5,8 +5,8 @@
  * the crown, covering ~75% of the letter's height and fading pine → gold
  * upward to match the "Larch" gradient in the wordmark.
  *
- * Shared by BrandMark.tsx (React) and scripts/generate-icons.ts (favicon +
- * PNG app icons), so the two can never drift. Colours mirror the tokens in
+ * Shared by BrandMark.tsx (React) and scripts/generate-icons.ts / ogImage.ts
+ * (favicon, PNG app icons, link preview), so they can never drift. Colours mirror the tokens in
  * src/index.css — the icon script runs outside the browser and can't read
  * CSS variables. The Keycloak theme (`larchbound.ftl`) holds a hand copy.
  */
@@ -17,6 +17,22 @@ export const BRAND_COLORS = {
   snow: '#e4ebf2', // --scene-snow
   tileTop: '#1f2836',
   tileBottom: '#0b0e13', // --color-bg
+  text: '#e6ebf1', // --color-text
+  textMid: '#95a2b3', // --color-text-mid
+} as const
+
+/**
+ * Dusk mountain scenery used by the og-image. Mirrors the --scene-* tokens in
+ * src/index.css (and the Keycloak theme CSS), which drive AuthLayout and TripHeroBackground.
+ */
+export const SCENE_COLORS = {
+  skyTop: '#0a0d16', // --scene-sky-top
+  skyHorizon: '#1a2232', // --scene-sky-horizon
+  far: '#34465f', // --scene-far
+  mid: '#1f2b3e', // --scene-mid
+  near: '#111817', // --scene-near
+  larchGold: '#c8892a', // --scene-larch-gold
+  larchGreen: '#3b7655', // --scene-larch-green
 } as const
 
 // ── The L glyph ──────────────────────────────────────────────────────────────
