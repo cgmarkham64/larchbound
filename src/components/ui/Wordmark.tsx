@@ -2,39 +2,39 @@
  * Wordmark — the LarchBound brand text.
  *
  * "Larch" carries a pine → gold gradient (needles turning in fall); "Bound"
- * sits in snow white. The `rail` variant is the vertical LRCH/BND abbreviation
- * for the nav rail, with the same colouring.
+ * sits in snow white. The `hero` variant swaps the "L" for the BrandMark
+ * glyph — only use it at large sizes (≳24px), where the crown still reads as
+ * a tree. The nav rail shows the BrandMark tile on its own.
  */
 
-const FULL = { first: 'Larch', second: 'Bound' }
-const SHORT = { first: 'LRCH', second: 'BND' }
+import { BrandMark } from './BrandMark'
+
+const FIRST = 'Larch'
+const SECOND = 'Bound'
+/** "Larch" minus the L that the glyph replaces */
+const HERO_FIRST = FIRST.slice(1)
 
 interface WordmarkProps {
-  /** `full` = "LarchBound"; `rail` = vertical "LRCHBND" */
-  variant?: 'full' | 'rail'
+  /** `full` = "LarchBound"; `hero` = glyph L + "archBound" */
+  variant?: 'full' | 'hero'
   /** Sizing / positioning classes from the caller (font size lives here) */
   className?: string
 }
 
 export function Wordmark({ variant = 'full', className = '' }: WordmarkProps) {
-  const isRail = variant === 'rail'
-  const { first, second } = isRail ? SHORT : FULL
-  // In vertical-lr the text runs top → bottom, so the gradient follows it with `to-b`
-  const gradientDir = isRail ? 'bg-linear-to-b' : 'bg-linear-to-r'
-  const layout = isRail
-    ? '[writing-mode:vertical-lr] rotate-180 tracking-[0.22em]'
-    : 'tracking-[0.02em]'
+  const isHero = variant === 'hero'
 
   return (
     <span
-      className={`font-brand font-extrabold select-none whitespace-nowrap ${layout} ${className}`}
+      className={`font-brand font-extrabold select-none whitespace-nowrap tracking-[0.02em] ${className}`}
       role="img"
       aria-label="LarchBound"
     >
-      <span className={`${gradientDir} from-pine to-amber bg-clip-text text-transparent`}>
-        {first}
+      {isHero && <BrandMark variant="glyph" className="inline-block h-[0.9em] w-auto align-baseline" />}
+      <span className="bg-linear-to-r from-pine to-amber bg-clip-text text-transparent">
+        {isHero ? HERO_FIRST : FIRST}
       </span>
-      <span className="text-text">{second}</span>
+      <span className="text-text">{SECOND}</span>
     </span>
   )
 }

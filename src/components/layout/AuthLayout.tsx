@@ -181,7 +181,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <header className="auth-header">
         <MountainsSvg />
         <div className="auth-brand">
-          <Wordmark className="auth-brand-text" />
+          <Wordmark variant="hero" className="auth-brand-text" />
         </div>
       </header>
       <main className="auth-main">{children}</main>

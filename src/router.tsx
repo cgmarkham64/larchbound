@@ -8,6 +8,7 @@ import { Route as mapRoute } from './routes/map'
 import { Route as photosRoute } from './routes/photos'
 import { Route as gearRoute } from './routes/gear'
 import { Route as planRoute } from './routes/plan'
+import { NotFoundPage } from './pages/NotFoundPage'
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
@@ -15,7 +16,7 @@ const routeTree = rootRoute.addChildren([
   authenticatedRoute.addChildren([indexRoute, planRoute, mapRoute, photosRoute, gearRoute]),
 ])
 
-export const router = createRouter({ routeTree })
+export const router = createRouter({ routeTree, defaultNotFoundComponent: NotFoundPage })
 
 declare module '@tanstack/react-router' {
   interface Register {

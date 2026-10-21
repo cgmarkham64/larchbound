@@ -122,6 +122,14 @@ a:hover { text-decoration: underline; }
   color: var(--text);
 }
 
+/* Glyph L — the BrandMark standing in for the first letter (Wordmark variant="hero") */
+.wordmark-glyph {
+  display: inline-block;
+  height: 0.9em;
+  width: auto;
+  vertical-align: baseline;
+}
+
 /* Main content */
 .auth-main {
   flex: 1;

@@ -10,6 +10,7 @@ import { MoonLoader } from '../components/ui/MoonLoader'
 import { AuthFormField } from '../components/ui/AuthFormField'
 import { extractApiError } from '../lib/utils'
 import { AuthLayout } from '../components/layout/AuthLayout'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const schema = z.object({
   email: z.string().email('Valid email required'),
@@ -96,6 +97,7 @@ function LocalLoginForm() {
 }
 
 export function LoginPage() {
+  useDocumentTitle('Sign in')
   if (!LOCAL_AUTH) return <KeycloakRedirect />
   return <LocalLoginForm />
 }
