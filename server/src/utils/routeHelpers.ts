@@ -1,5 +1,6 @@
 import { Request, Response, RequestHandler } from 'express'
 import type { UserPreferences } from '../models/UserProfile'
+import { toError } from './logger'
 
 export function formatUserResponse(
   sub: string,
@@ -26,7 +27,8 @@ export function asyncRoute(fn: AsyncHandler): RequestHandler {
       if (err instanceof HttpError) {
         res.status(err.status).json({ error: err.message })
       } else {
-        console.error(err)
+        // pino-http attaches res.err (stack included) to this request's log line.
+        res.err = toError(err)
         res.status(500).json({ error: 'Internal server error' })
       }
     })

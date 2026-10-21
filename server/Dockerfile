@@ -11,6 +11,8 @@ RUN npm run build
 # Stage 2 — production runtime
 FROM node:22-alpine
 WORKDIR /app
+# JSON logs (pino-pretty is a devDependency and isn't installed below) + Express prod mode
+ENV NODE_ENV=production
 
 COPY --from=builder /app/package*.json ./
 RUN npm ci --omit=dev

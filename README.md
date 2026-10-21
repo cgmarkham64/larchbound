@@ -239,3 +239,110 @@ The box authenticates to SSM with a long-lived access key for `larchbound-api-ss
 ### If a secret leaks
 
 Rotate it immediately (skip the overlap period), check the source's usage/billing dashboard for abuse, and for `ANTHROPIC_API_KEY` consider setting `AI_FEATURES_ENABLED=false` until the new key is live.
+
+## Production Logging & Alerts
+
+The API logs one JSON line per request (`pino-http`: request id, method, url, status, duration, client IP, `userSub`) plus anything unexpected (500s with stack traces, unhandled rejections, MongoDB disconnects). Browser crashes are POSTed to `/api/client-errors` and logged at error level with `"source":"client"`. Every response carries an `X-Request-Id` header that matches its log line. Request bodies and auth headers are never logged.
+
+Docker's `awslogs` driver ships the container's stdout to the CloudWatch Logs group `/larchbound/prod/api`. A metric filter counts lines at `level >= 50` (error/fatal) and an alarm emails you. A separate Route 53 health check pings `https://larchbound.com/api/health`, which returns 503 if MongoDB is disconnected, and a second alarm emails you if it fails.
+
+| Signal | Where it lands | Alert |
+|---|---|---|
+| Server 500s, crashes, Mongo errors | CloudWatch Logs, `level` 50/60 | `larchbound-api-errors` alarm → email |
+| Browser crashes (render errors, uncaught, unhandled rejections) | CloudWatch Logs, `source: "client"`, level 50 | same alarm |
+| API down / DB unreachable | Route 53 health check | `larchbound-api-down` alarm → email |
+| 4xx (expired tokens, validation) | CloudWatch Logs, level 40 | none, query when needed |
+
+### One-time setup (do this before the first deploy that includes the `logging:` block)
+
+If `docker-compose.prod.yml` deploys before the Docker daemon on the box has credentials, the container **fails to start**. Do steps 1–3 first, then merge.
+
+```bash
+# 1. Log group with 30-day retention (from your laptop)
+aws logs create-log-group --log-group-name /larchbound/prod/api --region us-east-1
+aws logs put-retention-policy --log-group-name /larchbound/prod/api --retention-in-days 30 --region us-east-1
+
+# 2. Dedicated IAM user that can only write to that group.
+#    The policy file keeps an <ACCOUNT_ID> placeholder (IAM rejects it as-is with
+#    "MalformedPolicyDocument … failed legacy parsing"), so substitute it at run time.
+#    Check ACCOUNT_ID is the LarchBound account before continuing.
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+aws iam create-user --user-name larchbound-api-log-writer
+aws iam put-user-policy --user-name larchbound-api-log-writer \
+  --policy-name write-larchbound-api-logs \
+  --policy-document "$(sed "s/<ACCOUNT_ID>/$ACCOUNT_ID/" deploy/cloudwatch-logs-writer-policy.json)"
+aws iam create-access-key --user-name larchbound-api-log-writer   # note the key id + secret
+```
+
+**3. On the box** (the Lightsail `larchbound-api` instance — SSH in first), give the Docker daemon those credentials. It runs as root under systemd, so it doesn't see the `aws configure` profile the SSM reader uses:
+
+```bash
+sudo mkdir -p /etc/systemd/system/docker.service.d
+sudo tee /etc/systemd/system/docker.service.d/aws-credentials.conf > /dev/null <<'CONF'
+[Service]
+Environment="AWS_ACCESS_KEY_ID=<key id>"
+Environment="AWS_SECRET_ACCESS_KEY=<secret>"
+CONF
+sudo chmod 600 /etc/systemd/system/docker.service.d/aws-credentials.conf
+sudo systemctl daemon-reload && sudo systemctl restart docker   # ~10s API blip; container auto-restarts
+```
+
+**4.** Merge and deploy. Then confirm logs are arriving:
+
+```bash
+aws logs tail /larchbound/prod/api --follow --region us-east-1
+```
+
+**5. Alerts** (from your laptop; everything is in us-east-1, which is also where Route 53 publishes its metrics):
+
+```bash
+# Email topic. Click the confirmation link AWS emails you, or nothing is delivered.
+TOPIC=$(aws sns create-topic --name larchbound-alerts --region us-east-1 --query TopicArn --output text)
+aws sns subscribe --topic-arn "$TOPIC" --protocol email --notification-endpoint <you@example.com> --region us-east-1
+
+# Errors: count log lines at level >= 50, alarm on any in a 5-minute window
+aws logs put-metric-filter --region us-east-1 --log-group-name /larchbound/prod/api \
+  --filter-name api-errors --filter-pattern '{ $.level >= 50 }' \
+  --metric-transformations metricName=ApiErrors,metricNamespace=LarchBound,metricValue=1,defaultValue=0
+aws cloudwatch put-metric-alarm --region us-east-1 --alarm-name larchbound-api-errors \
+  --namespace LarchBound --metric-name ApiErrors --statistic Sum --period 300 \
+  --evaluation-periods 1 --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold \
+  --treat-missing-data notBreaching --alarm-actions "$TOPIC" --ok-actions "$TOPIC"
+
+# Uptime: Route 53 checks /api/health through CloudFront from 3 regions every 30s
+HC=$(aws route53 create-health-check --caller-reference "larchbound-api-$(date +%s)" \
+  --health-check-config '{"Type":"HTTPS","FullyQualifiedDomainName":"larchbound.com","ResourcePath":"/api/health","Port":443,"RequestInterval":30,"FailureThreshold":3,"EnableSNI":true,"Regions":["us-east-1","us-west-2","eu-west-1"]}' \
+  --query HealthCheck.Id --output text)
+aws cloudwatch put-metric-alarm --region us-east-1 --alarm-name larchbound-api-down \
+  --namespace AWS/Route53 --metric-name HealthCheckStatus --dimensions Name=HealthCheckId,Value="$HC" \
+  --statistic Minimum --period 60 --evaluation-periods 2 --threshold 1 \
+  --comparison-operator LessThanThreshold --treat-missing-data breaching \
+  --alarm-actions "$TOPIC" --ok-actions "$TOPIC"
+```
+
+After a few minutes, check that the health check reports *Healthy* in the Route 53 console. If it doesn't, check two things: that the CloudFront `/api/*` behavior isn't caching `/api/health`, and that the WAF isn't blocking the Route 53 checkers.
+
+**6. Test the alarm end to end:** `curl -X POST https://larchbound.com/api/client-errors -H 'Content-Type: application/json' -d '{"kind":"uncaught","message":"alarm test","url":"/"}'`. An email should arrive within about 5 minutes, followed by an OK email.
+
+### Reading logs
+
+- **Live tail:** `aws logs tail /larchbound/prod/api --follow --region us-east-1` (add `--filter-pattern '{ $.level >= 50 }'` for errors only).
+- **On the box:** `docker compose -f ~/larchbound/docker-compose.prod.yml logs --tail 100` still works via Docker's local cache.
+- **CloudWatch → Logs Insights**, group `/larchbound/prod/api`:
+
+  ```
+  # Recent errors, server and client
+  fields @timestamp, source, req.method, req.url, userSub, err.message, report.message
+  | filter level >= 50 | sort @timestamp desc | limit 50
+
+  # Everything one request did (from an X-Request-Id a friend sends you)
+  filter req.id = "<request id>"
+
+  # Slowest endpoints
+  filter ispresent(responseTime) | stats avg(responseTime), max(responseTime), count() by req.method, req.url
+  | sort max(responseTime) desc | limit 20
+  ```
+
+### Rotating the log writer's access key
+
+Same as the SSM reader: create a second key for `larchbound-api-log-writer`, replace both values in `/etc/systemd/system/docker.service.d/aws-credentials.conf`, run `sudo systemctl daemon-reload && sudo systemctl restart docker`, confirm `aws logs tail` shows new lines, then deactivate and delete the old key.
