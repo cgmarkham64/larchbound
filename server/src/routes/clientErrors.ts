@@ -23,15 +23,18 @@ const reportLimiter = rateLimit({
 router.use(express.json({ limit: MAX_REPORT_BYTES }))
 
 // POST /api/client-errors — the browser reports crashes here (see src/lib/errorReporting.ts).
-// Logged at error level with source "client" so the same CloudWatch alarm that
-// watches server errors fires for these too.
+// Tagged source "client", which the CloudWatch client-error alarm filters on.
+// The endpoint is public (so login/register crashes still get logged), but only
+// signed-in reports log at error level: anonymous ones are warn, so a stranger
+// with curl can fill the log but can't trip the alarm.
 router.post('/', reportLimiter, (req, res) => {
   const report = parseClientErrorReport(req.body)
   if (!report) {
     res.status(HTTP_BAD_REQUEST).json({ error: 'Invalid error report' })
     return
   }
-  req.log.error(
+  const level = req.user ? 'error' : 'warn'
+  req.log[level](
     { source: 'client', userSub: req.user?.sub, userAgent: req.headers['user-agent'], report },
     `Client error: ${report.message}`,
   )
