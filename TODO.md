@@ -2,7 +2,27 @@
 
 ---
 
-See `TODO-launch.md` for the rename + AWS + closed-beta rollout plan (separate initiative from the feature work below).
+## Post-launch
+
+The closed-beta launch is complete (production setup in `CLAUDE.md` → Production (AWS); runbooks in the README). Left over from the launch plan:
+
+- [ ] **Invite the beta**: start with a couple of friends, watch logs/alarms for a few days, then invite the rest (cap: `MAX_BETA_USERS` in SSM)
+- [ ] **Scope your IAM user**: replace `AdministratorAccess` with a policy for what's actually used (Lightsail, S3, CloudFront, Route 53, ACM, Budgets, SSM, CloudWatch Logs/alarms, SNS, IAM for the service users). MFA is already on.
+- [ ] **Contrast leftover from the theme pass**: pine and red text on surfaces sit at ~4.0–4.2:1, fine for pills/icons but borderline for small body text
+
+### Supporter tracking (Venmo)
+- [ ] Add `isSupporter: boolean` to `UserProfile`
+- [ ] "Support LarchBound" section in `AccountDialog` with Venmo link/QR and a one-line explainer
+- [ ] No admin route for v1: toggle `isSupporter` in the Atlas web UI when someone sends money; revisit if the beta outgrows manual tracking
+- [ ] Small supporter badge next to name/avatar (`IconRail` or `AccountDialog`) when `isSupporter` is true
+
+### Keycloak / OIDC in production (deferred)
+Local JWT covers the threat model for invited friends. Revisit if the beta opens past people you've vetted, you want social login, or the budget can absorb Keycloak's RAM footprint.
+- [ ] Add a `keycloak` container to the prod compose stack (likely Lightsail $5 → $10/mo, 2 GB)
+- [ ] Back it with Postgres rather than dev-mode H2
+- [ ] Prod realm + client (mirrors the local Docker setup in `CLAUDE.md`), redirect URIs / web origins `https://larchbound.com/*`
+- [ ] Set `KEYCLOAK_JWKS_URI` / `KEYCLOAK_ISSUER` in SSM. That alone flips `verifyToken()` to RS256
+- [ ] Migrate `LocalUser` accounts (or run both side by side for a transition window) so beta testers keep access
 
 ---
 
