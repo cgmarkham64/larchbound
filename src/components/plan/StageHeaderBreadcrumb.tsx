@@ -2,7 +2,7 @@ import type { Stage } from './types'
 import type { SaveState } from './PlanWizard'
 import { stageState } from './constants'
 import { Pill } from './Pill'
-import { IconChevronRight } from '../icons'
+import { IconArrowLeft, IconChevronRight, ICON_SM } from '../icons'
 
 export function StageHeaderBreadcrumb({ stage, saveState, onJump }: {
   stage: Stage
@@ -15,9 +15,10 @@ export function StageHeaderBreadcrumb({ stage, saveState, onJump }: {
     <div className="flex items-center gap-2.5 flex-wrap mb-1.5">
       <button
         onClick={() => onJump('__overview__')}
-        className="font-mono text-label tracking-[0.14em] uppercase text-text-dim bg-transparent border-none cursor-pointer p-0 hover:text-text-mid transition-colors"
+        className="inline-flex items-center gap-1.5 font-mono text-label tracking-[0.14em] uppercase text-text-mid bg-transparent border-none cursor-pointer p-0 hover:text-amber transition-colors"
       >
-        Plan
+        <IconArrowLeft size={ICON_SM} />
+        Plan overview
       </button>
       <IconChevronRight size={9} />
       <span className="font-mono text-label tracking-[0.16em] uppercase text-amber">

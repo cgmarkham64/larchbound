@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { StageId } from './types'
 import { createStages } from './constants'
 import { PlanWizardShell } from './PlanWizardShell'
@@ -18,6 +18,7 @@ import { PlanAccessError } from './PlanAccessError'
 import { buildMeta, planFrom, deriveAccess, isForbiddenError } from './planWizard.helpers'
 import { useAutosave, useStageProgress, useCompletionGate } from './planWizard.hooks'
 import type { StageBodyProps } from './types'
+import type { ChecklistContext } from './stageChecklists'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 
 export type { SaveState } from './planWizard.hooks'
@@ -39,14 +40,19 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
   const { mutateAsync: doUpdate } = useUpdatePlan()
   const { data: journalEntries = [] } = useJournalDays(planId)
   const userId = useAuthStore((s) => s.user?.id)
+  const macroDefaults = useAuthStore((s) => s.user?.preferences?.macroTargets)
   useDocumentTitle(savedPlan?.title, 'Plan')
 
   const [showEditDetails, setShowEditDetails] = useState(false)
 
-  const plan = planFrom(savedPlan)
+  const plan = useMemo(() => planFrom(savedPlan), [savedPlan])
+  const checklistCtx = useMemo<ChecklistContext>(() => ({
+    resupplyWaypointIds: (savedPlan?.waypoints ?? []).filter(w => w.type === 'resupply').map(w => w.id),
+    macroDefaults,
+  }), [savedPlan?.waypoints, macroDefaults])
   const { saveState, handleChange } = useAutosave(planId, savedPlan, doUpdate)
-  const { view, setView, stageIdx, setStageIdx, stages, totalDone, totalAll, handleProgress, jumpTo } =
-    useStageProgress(BASE_STAGES, plan, initialStage)
+  const { view, setView, stageIdx, setStageIdx, stages, checklists, totalDone, totalAll, handleProgress, jumpTo } =
+    useStageProgress(BASE_STAGES, plan, checklistCtx, initialStage)
   const { confirmComplete, setConfirmComplete, handleStatusChange } =
     useCompletionGate(planId, doUpdate, journalEntries.length)
 
@@ -73,6 +79,7 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
     <>
       <PlanWizardShell
         stages={stages}
+        checklists={checklists}
         meta={meta}
         stageIdx={stageIdx}
         view={view}

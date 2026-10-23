@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Trip } from '../../types'
 import type { PlanData, PlanView, Stage } from './types'
 import { computeStages, planFrom } from './planWizard.helpers'
+import { allStageChecklists, type ChecklistContext } from './stageChecklists'
 import type { useUpdatePlan } from '../../hooks/usePlans'
 
 const AUTOSAVE_DEBOUNCE_MS = 800
@@ -44,15 +45,19 @@ export function useAutosave(planId: string, savedPlan: Trip | undefined, doUpdat
 
 // Owns which stage/view is showing, the derived done/total per stage (seeded
 // from saved plan data + live checkbox overrides), and stage navigation.
-export function useStageProgress(baseStages: Stage[], plan: PlanData, initialStage: number | undefined) {
+export function useStageProgress(baseStages: Stage[], plan: PlanData, ctx: ChecklistContext, initialStage: number | undefined) {
   const validStage = initialStage !== undefined && initialStage >= 1 && initialStage <= baseStages.length
   const [view, setView]         = useState<PlanView>(validStage ? 'stage' : 'overview')
   const [stageIdx, setStageIdx] = useState(validStage ? initialStage - 1 : 0)
   const [progressOverrides, setProgressOverrides] = useState<Record<number, { done: number; total: number }>>({})
 
+  const checklists = useMemo(
+    () => allStageChecklists(baseStages.map(s => s.id), plan, ctx),
+    [baseStages, plan, ctx]
+  )
   const stages = useMemo(
-    () => computeStages(baseStages, plan, progressOverrides),
-    [baseStages, plan, progressOverrides]
+    () => computeStages(baseStages, checklists, progressOverrides),
+    [baseStages, checklists, progressOverrides]
   )
   const totalDone = stages.reduce((a, s) => a + s.done, 0)
   const totalAll  = stages.reduce((a, s) => a + s.total, 0)
@@ -67,7 +72,7 @@ export function useStageProgress(baseStages: Stage[], plan: PlanData, initialSta
     if (i >= 0) { setView('stage'); setStageIdx(i) }
   }
 
-  return { view, setView, stageIdx, setStageIdx, stages, totalDone, totalAll, handleProgress, jumpTo }
+  return { view, setView, stageIdx, setStageIdx, stages, checklists, totalDone, totalAll, handleProgress, jumpTo }
 }
 
 // Gates "mark complete" behind a confirmation when there's no journal entry yet.

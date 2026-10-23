@@ -113,7 +113,9 @@ src/
     plan/         # PlanWizard.tsx (loads plan from API, debounced autosave, saveState indicator;
                   #     accepts planId: string — PlanPage creates one if absent),
                   #   StageRail.tsx (left 280px rail), StageHeader.tsx (shared header + save indicator),
-                  #   PlanOverview.tsx (2×3 stage card grid + critical path timeline),
+                  #   PlanOverview.tsx (no stage rail; header with trip facts, arrow pipeline of stages with ⓘ description
+                  #     tips (StageInfoTip), one focused stage panel with its checklist + "Open stage" button, upcoming-date chips),
+                  #   stageChecklists.ts (each stage's checklist derived from saved PlanData — seeds stage done/total and the overview panel),
                   #   Ring.tsx, Pill.tsx, JumpChip.tsx, ProgressBar.tsx, CheckItem.tsx (shared atoms),
                   #   types.ts (PlanMeta, PlanData + per-stage slices, StageBodyProps with plan/onChange),
                   #   constants.ts (STAGES metadata, createStages(), stageState()),

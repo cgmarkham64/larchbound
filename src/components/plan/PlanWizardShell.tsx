@@ -5,14 +5,17 @@ import { PlanWizardStageView } from './PlanWizardStageView'
 import type { SaveState } from './planWizard.hooks'
 import { ISO_DATE_LENGTH } from './planWizard.helpers'
 import type { PlanData, PlanMeta, PlanView, Stage, StageBodyProps } from './types'
+import type { StageChecklists } from './stageChecklists'
 import type { Trip } from '../../types'
 
 function PlanWizardContent({
-  view, stages, totalDone, totalAll, jumpTo, plan, savedPlan, isOwner, onStatusChange,
+  view, stages, checklists, meta, totalDone, totalAll, jumpTo, plan, savedPlan, isOwner, onStatusChange,
   activeStage, stageIdx, saveState, setStageIdx, StageBody, canEdit, onChange, onProgress, onEditTrip,
 }: {
   view: PlanView
   stages: Stage[]
+  checklists: StageChecklists
+  meta: PlanMeta
   totalDone: number
   totalAll: number
   jumpTo: (id: string) => void
@@ -34,6 +37,8 @@ function PlanWizardContent({
     return (
       <PlanOverview
         stages={stages}
+        checklists={checklists}
+        trip={meta}
         totalDone={totalDone}
         totalAll={totalAll}
         onJump={jumpTo}
@@ -41,6 +46,7 @@ function PlanWizardContent({
         tripStatus={savedPlan.status}
         isOwner={isOwner}
         onStatusChange={onStatusChange}
+        onEditDetails={onEditTrip}
       />
     )
   }
@@ -68,6 +74,7 @@ function PlanWizardContent({
 
 interface PlanWizardShellProps {
   stages: Stage[]
+  checklists: StageChecklists
   meta: PlanMeta
   stageIdx: number
   view: PlanView
@@ -92,14 +99,15 @@ interface PlanWizardShellProps {
 }
 
 export function PlanWizardShell({
-  stages, meta, stageIdx, view, totalDone, totalAll,
+  stages, checklists, meta, stageIdx, view, totalDone, totalAll,
   setView, setStageIdx, showEditDetails, setShowEditDetails,
   planId, savedPlan, jumpTo, plan, isOwner, canEdit, onStatusChange,
   activeStage, StageBody, saveState, onChange, onProgress,
 }: PlanWizardShellProps) {
   return (
     <div className="flex h-full overflow-hidden w-full">
-      <StageRail
+      {/* The overview lists every stage itself, so the rail only shows on stage pages. */}
+      {view === 'stage' && <StageRail
         stages={stages}
         trip={meta}
         activeStageIdx={stageIdx}
@@ -109,7 +117,7 @@ export function PlanWizardShell({
         onSelectStage={(i) => { setView('stage'); setStageIdx(() => i) }}
         onSelectOverview={() => setView('overview')}
         onEditDetails={() => setShowEditDetails(true)}
-      />
+      />}
       {showEditDetails && (
         <TripSetupDialog
           tripId={planId}
@@ -124,6 +132,8 @@ export function PlanWizardShell({
       <PlanWizardContent
         view={view}
         stages={stages}
+        checklists={checklists}
+        meta={meta}
         totalDone={totalDone}
         totalAll={totalAll}
         jumpTo={jumpTo}
