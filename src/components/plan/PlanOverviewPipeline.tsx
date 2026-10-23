@@ -4,7 +4,7 @@ import { stageState, STAGE_DESCRIPTIONS } from './constants'
 import { stageStatusText } from './planOverview.helpers'
 import { Ring } from './Ring'
 import { StageInfoTip } from './StageInfoTip'
-import { IconArrowRight, ICON_SM } from '../icons'
+import { IconArrowRight, ICON_LG } from '../icons'
 
 const RING_SIZE = 36
 
@@ -59,7 +59,7 @@ export function PlanOverviewPipeline({ stages, selectedId, onSelect, onOpen }: {
   return (
     // No scroll container: below md the steps wrap into a 4-column grid without arrows.
     <section aria-label="Stages" className="relative">
-      <div className="grid grid-cols-4 gap-2 md:flex md:items-start md:gap-0">
+      <div className="grid grid-cols-4 gap-2 md:flex md:items-stretch md:gap-0">
         {stages.map((s, i) => (
           <Fragment key={s.id}>
             <PipelineStep
@@ -71,9 +71,9 @@ export function PlanOverviewPipeline({ stages, selectedId, onSelect, onOpen }: {
             {i < stages.length - 1 && (
               <span
                 aria-hidden="true"
-                className={`hidden md:flex shrink-0 w-5 mt-7 justify-center ${stageState(s) === 'done' ? 'text-pine' : 'text-border-mid'}`}
+                className={`hidden md:flex shrink-0 w-6 self-center justify-center ${stageState(s) === 'done' ? 'text-pine' : 'text-border-mid'}`}
               >
-                <IconArrowRight size={ICON_SM} />
+                <IconArrowRight size={ICON_LG} />
               </span>
             )}
           </Fragment>
