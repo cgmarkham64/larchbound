@@ -51,10 +51,12 @@ jobs:
       - run: npm run lint
       # Explicitly empty so axios uses relative /api paths behind CloudFront.
       # VITE_LOCAL_AUTH: prod has no Keycloak, and .env.local (gitignored) isn't here.
+      # VITE_CARTO_API_KEY: a variable, not a secret — it ships in the public bundle anyway.
       - run: npm run build
         env:
           VITE_API_URL: ''
           VITE_LOCAL_AUTH: 'true'
+          VITE_CARTO_API_KEY: ${{ vars.CARTO_API_KEY }}
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
