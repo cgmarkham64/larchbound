@@ -8,7 +8,7 @@ import { normalizeShared, canRead, populateTripUsers, fetchTripForRead, partySiz
 import { suggestPermits, lookupPermit, pickZoneProduct } from '../services/permitService'
 import type { PermitLink, ZoneProductInput } from '../services/permitService'
 import { validObjectId } from '../utils/objectId'
-import { requireAiQuota, recordAiUsage } from '../services/aiUsageService'
+import { withAiQuota } from '../services/aiUsageService'
 
 const router = Router()
 
@@ -147,58 +147,49 @@ router.delete('/:id', asyncRoute(async (req, res) => {
 // ─── Permit suggestion ────────────────────────────────────────────────────────
 
 router.post('/:id/permits/suggest', asyncRoute(async (req, res) => {
-  await requireAiQuota(req.user.sub)
-
   const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
   const partySize = partySizeFor(trip)
 
   const gpxPlanned = trip.gpxPlanned as { coordinates?: [number, number, number][] } | undefined
 
-  const result = await suggestPermits({
+  const result = await withAiQuota(req.user.sub, req.params.id as string, () => suggestPermits({
     title:     trip.title as string | undefined,
     location:  trip.location as string | undefined,
     startDate: (trip.startDate as Date | undefined)?.toString(),
     endDate:   (trip.endDate as Date | undefined)?.toString(),
     partySize,
     gpxCoords: gpxPlanned?.coordinates,
-  })
+  }))
 
-  await recordAiUsage(req.user.sub, req.params.id as string)
   res.json(result)
 }))
 
 router.post('/:id/permits/lookup', asyncRoute(async (req, res) => {
-  await requireAiQuota(req.user.sub)
-
   const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
 
   const { permitName, links = [] } = req.body as { permitName?: string; links?: PermitLink[] }
   if (!permitName?.trim()) throw new HttpError(400, 'permitName is required')
   const partySize = partySizeFor(trip)
 
-  const result = await lookupPermit(permitName.trim(), {
+  const result = await withAiQuota(req.user.sub, req.params.id as string, () => lookupPermit(permitName.trim(), {
     title:     trip.title as string | undefined,
     location:  trip.location as string | undefined,
     startDate: (trip.startDate as Date | undefined)?.toString(),
     endDate:   (trip.endDate as Date | undefined)?.toString(),
     partySize,
-  }, links)
+  }, links))
 
-  await recordAiUsage(req.user.sub, req.params.id as string)
   res.json(result)
 }))
 
 router.post('/:id/permits/zone-product', asyncRoute(async (req, res) => {
-  await requireAiQuota(req.user.sub)
-
   const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
 
   const input = req.body as ZoneProductInput
   if (!input?.zoneName || !input?.recgov) throw new HttpError(400, 'zoneName and recgov are required')
   const partySize = partySizeFor(trip)
 
-  const result = await pickZoneProduct(input, partySize)
-  await recordAiUsage(req.user.sub, req.params.id as string)
+  const result = await withAiQuota(req.user.sub, req.params.id as string, () => pickZoneProduct(input, partySize))
   res.json(result)
 }))
 
