@@ -6,7 +6,8 @@
 
 The closed-beta launch is complete (production setup in `CLAUDE.md` → Production (AWS); runbooks in the README). Left over from the launch plan:
 
-- [ ] **Invite the beta**: start with a couple of friends, watch logs/alarms for a few days, then invite the rest (cap: `MAX_BETA_USERS` in SSM)
+- [x] **Invite the first beta testers**: a few friends invited and trying it out
+- [ ] **Invite the rest of the beta**: after a few quiet days of logs/alarms from the first testers (cap: `MAX_BETA_USERS` in SSM)
 - [ ] **Scope your IAM user**: replace `AdministratorAccess` with a policy for what's actually used (Lightsail, S3, CloudFront, Route 53, ACM, Budgets, SSM, CloudWatch Logs/alarms, SNS, IAM for the service users). MFA is already on.
 - [ ] **Validate GPX geometry server-side**: `PUT /api/trips/:id` stores `gpxPlanned` (and `gpxTracks`, written raw via `Trip.collection.updateOne`) as `Mixed` with no shape check, so any JSON a client sends is persisted, bounded only by the 10 MB body limit. Add a Zod schema in a service (LineString `type`, `[lon, lat, ele]` tuples with lon ∈ [-180, 180], lat ∈ [-90, 90], finite ele, ≥ 2 points, a max point count), 400 on failure, `null` still allowed for removal
 - [ ] **Cap GPX file size client-side**: `runGpxImport` (`routeMapCard.hooks.ts`) reads and parses any `.gpx` with no `file.size` check, so a huge file can hang the tab in `DOMParser` before the server ever sees it. Reject above a named `MAX_GPX_FILE_BYTES` constant with a friendly `uploadError`, before `file.text()`. Note the 10 MB Express cap applies to the parsed JSON body, not the file (and Docker's nginx has no `client_max_body_size`, so it's 1 MB there)
@@ -94,16 +95,81 @@ All seven stages render with internal state. The items below are UI stubs, disco
 
 ### Tests
 
-**Unit tests (Vitest)**
-- `src/lib/utils.ts` — `initials()` (empty string, undefined, single-word, multi-word), `extractApiError()` (typed API error, plain Error, null)
-- Sidebar filter predicates — date overlap logic, min/max range edge cases, ownership filtering
-- `useDebounce` hook — value updates only after delay, cancels on rapid changes
+No automated tests yet — CI only runs lint, build and `tsc`. Ship Vitest first; Playwright reuses its `createApp` split and rate-limit flag. Both gate every PR in CI.
 
-**E2E tests (Playwright)**
-- Register → login → create trip → view trip
-- Share trip → accept invite as second user → view shared trip
-- Add journal entry → save → verify persistence
-- Leave trip / delete trip
+**PR sequence**
+1. - [ ] Vitest frontend setup + `src/lib/` and `*.helpers.ts` tests
+2. - [ ] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests
+3. - [ ] Server route tests (auth, trips, share, journal, notifications)
+4. - [ ] Frontend hook + component tests; wire `npm test` into both CI jobs
+5. - [ ] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job
+6. - [ ] Remaining Playwright specs (share, journal, delete, not-found), `aria-label` additions, docs
+
+#### Unit + API tests (Vitest)
+
+**Frontend setup**
+- Dev deps: `vitest`, `@vitest/coverage-v8`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`
+- `test` block in `vite.config.ts` (jsdom default, `setupFiles: ['src/test/setup.ts']`, `include: ['src/**/*.test.{ts,tsx}']`); pure-logic files can opt into `// @vitest-environment node`
+- `src/test/setup.ts` (jest-dom, cleanup), `src/test/renderWithProviders.tsx` (fresh `QueryClient` with retries off + seeded auth store), `src/test/factories.ts` (`makeTrip(overrides)`, `makeJournalDay()`)
+- Scripts: `test`, `test:watch`, `test:coverage`. Co-locate tests (`utils.ts` → `utils.test.ts`), explicit `vitest` imports (no globals)
+
+**Frontend tests (priority order)**
+1. `src/lib/` pure logic — `utils.ts` (`initials`, `extractApiError`, `httpStatusOf`, `isClientError`, `isSafeExternalUrl`, `isOwnedBy`), `units.ts`, `gpx.ts` (fixture `.gpx`), `geo.ts`, `sun.ts`, `trailDifficulty.ts`, `zoneGeometry.ts`, `localCache.ts`
+2. `*.helpers.ts` — `tripSidebar.helpers.ts` (`matchesFilters` date overlap / min-max edges / ownership, `sortTrips`, `hasActiveFilters`, `formatDateRange`), then `criticalDates`, `zoneDetection`, `foodStage`, `weatherStage`, `routeStage`, `planWizard`, `journalEntryForm` helpers
+3. `errorReporting.ts` — dedupe + per-page cap (mock `api.post`)
+4. Hooks — `useDebounce` (fake timers + `renderHook`); `useTrips` / `usePlans` mutations invalidate the right queries
+5. A few components — `NotificationBell` (badge, accept/decline), `ShareDialog` (optimistic collaborator list), `ConfirmDialog`
+
+**Server setup**
+- Dev deps (`server/`): `vitest`, `supertest`, `@types/supertest`, `mongodb-memory-server`
+- Split `server/src/index.ts` → `server/src/app.ts` exporting `createApp()`; `index.ts` keeps env, lifecycle logging, `mongoose.connect`, `listen` (no behaviour change)
+- `server/src/utils/rateLimit.ts` — shared limiter factory that skips when `RATE_LIMITS_DISABLED === 'true'` (register is capped at 5/hr/IP). **Never set in SSM/prod**
+- `server/vitest.config.ts` (`globalSetup` starts `MongoMemoryServer`); tests live in `server/test/` so the `tsc` build and Docker image are unchanged; collections cleared `afterEach`
+- Test env: `JWT_SECRET=test-secret`, no `KEYCLOAK_JWKS_URI` (HS256), `AI_FEATURES_ENABLED=false`, `RATE_LIMITS_DISABLED=true`, logger silent
+- `server/test/helpers.ts` — `tokenFor(sub, name, email)`, `authed(app, token)`
+
+**Server tests (priority order)**
+1. Pure units — `parseClientErrorReport`, `asyncRoute` (`HttpError` → status, else 500 + `res.err`), `requireOwner`, `tripService` (`normalizeShared`, `partySizeFor`, `canRead`), `betaCapService` (env parsing, exempt emails), `originVerify` (no-op unset, 403 mismatch), `auth` middleware (valid / expired / garbage token; `optionalAuth` never rejects)
+2. Route tests (supertest + memory Mongo):
+   - Auth — register → login → `GET /me`; duplicate email 409; beta cap 403
+   - Trips — owner-scoped CRUD; shared user can GET/PUT not DELETE; non-owner can't overwrite `sharedWith`; stranger 403/404; bad ObjectId 400
+   - Share flow — `POST /:id/share` pending notification (idempotent) → accept adds to `sharedWith` + notifies owner; decline; `DELETE /:id/share/:sub` cancels pending invite
+   - Journal days — read follows trip access, writes owner-only
+   - Notifications — read-all skips pending invites; dismiss
+   - `/api/client-errors` — body cap; error if signed in vs warn if anonymous
+   - `/health` — 503 when Mongo disconnected
+3. AI services (`permitService`, `foodMacrosService`, `scanService`) — `vi.mock('@anthropic-ai/sdk')`, test output parsing/validation + `aiUsageService` quota. Never hit the real API
+
+**CI** — `npm test` in the `frontend` job (after lint) and `server` job (after `tsc`); cache `~/.cache/mongodb-binaries`. No coverage threshold at first.
+
+#### E2E tests (Playwright)
+
+**Setup**
+- Root dev dep `@playwright/test`, Chromium only
+- `playwright.config.ts` — `testDir: 'e2e'`, `baseURL: http://localhost:5173`, `retries: CI ? 2 : 0`, `trace: 'on-first-retry'`, `screenshot: 'only-on-failure'`
+- `webServer` array: API (`MONGODB_URI=…/larchbound-e2e`, `JWT_SECRET`, `AI_FEATURES_ENABLED=false`, `RATE_LIMITS_DISABLED=true`, `MAX_BETA_USERS=1000`, waits on `/health`) + Vite (`VITE_LOCAL_AUTH=true`); `reuseExistingServer` locally
+- Separate `larchbound-e2e` DB, dropped in `e2e/global-setup.ts` — never the dev DB
+- Scripts `test:e2e`, `test:e2e:ui`; `e2e/tsconfig.json`; gitignore `playwright-report/`, `test-results/`
+
+**Fixtures (`e2e/fixtures.ts`)**
+- `registerUser(request)` — unique `e2e-<uuid>@test.local` via API, so tests are independent and parallel-safe
+- `loggedInPage` — seeds `larchbound-auth` in localStorage via `addInitScript`; only the auth spec drives the real forms
+- `apiAs(user)` — Bearer-authed request context for seeding data
+- Stub external network with `page.route` — open-meteo, nominatim, overpass, open-elevation, map tiles → canned JSON / 1×1 PNG from `e2e/fixtures/`
+
+**Selectors** — prefer `getByRole` / `getByLabel` / `getByText`; add `aria-label`s to icon-only buttons (`IconRail`, `TripHero`, `NotificationBell`); `data-testid` as a last resort
+
+**Specs (~10–15 tests)**
+- `auth.spec.ts` — register → Trips; sign out → log in → persists across reload; bad password error; unauthenticated `/plan` → `/login`
+- `trip-plan.spec.ts` — `/plan` auto-creates trip with `?id=` → edit Route → save indicator "saved" → reload persists → Planning chip in sidebar
+- `share.spec.ts` — two browser contexts: share → invitee bell badge → accept → "Shared trip" badge, Share/Delete hidden; decline; owner removes collaborator; invitee leaves
+- `journal.spec.ts` — add day (title, miles, wildlife, companion chip) → reload persists; shared non-owner sees read-only
+- `trip-delete.spec.ts` — `DeleteConfirm` → gone from list; direct URL shows not-found/forbidden
+- `not-found.spec.ts` — unknown route renders "Off trail"
+
+**CI** — new `e2e` job: `mongo:8` service container, `npm ci` root + `server/`, `npx playwright install --with-deps chromium` (cache `~/.cache/ms-playwright`), `npx playwright test`, upload `playwright-report/` on failure. ~3–5 min, parallel with existing jobs.
+
+**Verify** — tests fail when an assertion is deliberately broken; `npm run build` + server build unchanged; `dev:all` still works after `createApp` split; `--repeat-each=3` stays green; `RATE_LIMITS_DISABLED` absent from `deploy/fetch-env.sh` / SSM. Update CLAUDE.md Commands when each lands.
 
 ### Photo Upload + EXIF
 Use `exifr` to parse EXIF in the browser before uploading. Extract GPS coordinates, camera settings, and timestamp client-side. Store alongside the photo reference in MongoDB.
