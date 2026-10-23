@@ -80,6 +80,9 @@
   --radius-sm:          5px;
   --radius-md:          8px;
   --radius-lg:          12px;
+
+  /* Animations — offset for panel-slide-in comes from --slide-from on the element */
+  --animate-panel-slide-in: panel-slide-in 180ms ease-out;
 }
 
 /* ─── Backwards-compat aliases ───────────────────────────────
@@ -728,6 +731,12 @@
   70%  { transform: translate(124px, -44px);  opacity: 1; }
   92%  { transform: translate(162px, -14px);  opacity: 1; }
   100% { transform: translate(176px,  0px);   opacity: 0; }
+}
+
+/* Plan overview stage panel: slides in from the side of the stage you picked */
+@keyframes panel-slide-in {
+  from { opacity: 0; transform: translateX(var(--slide-from, 0px)); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes scene-star-twinkle {

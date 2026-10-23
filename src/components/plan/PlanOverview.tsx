@@ -4,7 +4,7 @@ import type { StageChecklists } from './stageChecklists'
 import { BackToPlanningDialog } from './BackToPlanningDialog'
 import { PlanOverviewHeader } from './PlanOverviewHeader'
 import { PlanOverviewPipeline } from './PlanOverviewPipeline'
-import { PlanOverviewStagePanel } from './PlanOverviewStagePanel'
+import { PlanOverviewStagePanel, type SlideFrom } from './PlanOverviewStagePanel'
 import { PlanOverviewComingUp } from './PlanOverviewComingUp'
 import { nextUpStage, upcomingDates, OVERVIEW_COLUMN } from './planOverview.helpers'
 
@@ -27,10 +27,19 @@ export function PlanOverview({
 }: PlanOverviewProps) {
   const [confirmBack, setConfirmBack] = useState(false)
   const [selectedId, setSelectedId] = useState<StageId | null>(null)
+  const [slideFrom, setSlideFrom] = useState<SlideFrom | undefined>(undefined)
   const [nowMs] = useState(() => Date.now())
 
   const nextUp = nextUpStage(stages)
   const selected = stages.find(s => s.id === selectedId) ?? nextUp
+  function selectStage(id: StageId) {
+    const from = stages.findIndex(s => s.id === selected.id)
+    const to = stages.findIndex(s => s.id === id)
+    if (from === to) return
+    setSlideFrom(to > from ? 'right' : 'left')
+    setSelectedId(id)
+  }
+
   const dates = useMemo(() => upcomingDates(plan, nowMs), [plan, nowMs])
 
   return (
@@ -52,13 +61,14 @@ export function PlanOverview({
             <PlanOverviewPipeline
               stages={stages}
               selectedId={selected.id}
-              onSelect={setSelectedId}
+              onSelect={selectStage}
               onOpen={onJump}
             />
             <PlanOverviewStagePanel
               stage={selected}
               items={checklists[selected.id] ?? null}
               isNextUp={selected.id === nextUp.id}
+              slideFrom={slideFrom}
               onOpen={() => onJump(selected.id)}
             />
             <PlanOverviewComingUp dates={dates} onJump={onJump} />
