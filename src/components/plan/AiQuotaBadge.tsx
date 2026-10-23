@@ -11,7 +11,7 @@ export function AiQuotaBadge({ className }: { className?: string }) {
 
   return (
     <span className={className} title={`${data.used}/${data.limit} AI calls used this month`}>
-      <Pill tone={tone}>{data.remaining} AI left</Pill>
+      <Pill tone={tone}>{data.remaining} AI requests remaining</Pill>
     </span>
   )
 }
