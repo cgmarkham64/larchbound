@@ -12,7 +12,7 @@
  */
 
 export const BRAND_COLORS = {
-  pine: '#448860', // --color-pine
+  pine: '#448860', // original brand pine; --color-pine was lightened for text contrast, the mark keeps the deeper fill
   amber: '#f0a030', // --color-amber
   snow: '#e4ebf2', // --scene-snow
   tileTop: '#1f2836',

@@ -15,7 +15,7 @@ The closed-beta launch is complete (production setup in `CLAUDE.md` → Producti
 - [ ] **Stop merging multiple tracks/routes**: `querySelectorAll('trkpt, rtept')` concatenates every `<trk>`, `<trkseg>` and `<rte>` into one LineString, so CalTopo/Gaia exports with a route + track (or several segments) produce a doubled-back line with straight-line jumps and inflated mileage. At minimum prefer `trkpt` over `rtept`; better, take the first track or let the user pick
 - [ ] **Fill partial elevation gaps**: `enrichWithElevation` only runs when *every* point has `ele === 0`; a file where some points lack `<ele>` keeps those at 0 ft, which shows as cliffs in the elevation profile. Interpolate missing values from neighbours (reuse `interpolateElevations`)
 - [ ] **Simplify dense tracks before saving**: a 1 Hz watch recording is tens of thousands of points, all stored and rendered. Run Douglas–Peucker (e.g. `simplify-js`, a few metres tolerance) in `runGpxImport` to stay well clear of the 16 MB BSON document limit and the Atlas M0 512 MB cap. Pairs with the max point count in server-side validation
-- [ ] **Contrast leftover from the theme pass**: pine and red text on surfaces sit at ~4.0–4.2:1, fine for pills/icons but borderline for small body text
+- [x] **Contrast leftover from the theme pass**: pine and red text on surfaces sit at ~4.0–4.2:1, fine for pills/icons but borderline for small body text
 
 ### Supporter tracking (Venmo)
 - [ ] Add `isSupporter: boolean` to `UserProfile`
