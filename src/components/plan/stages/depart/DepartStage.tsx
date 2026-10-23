@@ -15,7 +15,7 @@ export function DepartStage(props: StageBodyProps) {
 
   return (
     <div className="flex-1 overflow-y-auto p-8 pb-20">
-      <div className="grid gap-7 max-w-[1100px] grid-cols-[1fr_320px]">
+      <div className="grid gap-7 max-w-[1100px] grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-[18px]">
           <RemindersCard reminders={reminders} onToggle={toggleReminder} />
           <EmergencyContactsCard contacts={contacts} />

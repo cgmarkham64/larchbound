@@ -30,7 +30,7 @@ export function RouteStage({ onJump, plan, onChange, onProgress, trip, canEdit }
 
   return (
     <div className="flex-1 overflow-y-auto p-8 pb-20">
-      <div className="grid gap-7 grid-cols-[1fr_360px]">
+      <div className="grid gap-7 grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4.5">
           <RouteMapCard
             ref={mapCardRef}

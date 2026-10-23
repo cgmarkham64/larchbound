@@ -11,16 +11,18 @@ type PermitResourceLinkRowProps = {
   onSearch: (name: string) => void
 }
 
+const TITLE_CLASSES = 'flex-1 min-w-0 font-heading text-body-sm font-bold line-clamp-2 break-words'
+
 function LinkTitle({ safe, url, title }: { safe: boolean; url: string; title: string }) {
   if (!safe) {
     return (
-      <span title="Unsafe link scheme — not rendered as a clickable link" className="flex-1 min-w-0 font-heading text-body-sm font-bold text-text-dim truncate">
+      <span title={`${title} — unsafe link scheme, not rendered as a clickable link`} className={`${TITLE_CLASSES} text-text-dim`}>
         {title}
       </span>
     )
   }
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 font-heading text-body-sm font-bold text-text hover:text-amber transition-colors truncate no-underline">
+    <a href={url} target="_blank" rel="noopener noreferrer" title={title} className={`${TITLE_CLASSES} text-text hover:text-amber transition-colors no-underline`}>
       {title}
     </a>
   )
