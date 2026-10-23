@@ -47,13 +47,13 @@
   --color-sky-border:   rgba(90, 180, 220, 0.22);
 
   /* Pine accent */
-  --color-pine:         #448860;
+  --color-pine:         #50a071;   /* ≥4.5:1 on every surface, incl. surface-3 */
   --color-pine-dim:     rgba(61, 122, 86, 0.1);
   --color-pine-glow:    rgba(61, 122, 86, 0.16);
   --color-pine-border:  rgba(61, 122, 86, 0.35);
 
   /* Red / danger */
-  --color-red:          #d94030;
+  --color-red:          #e15a55;   /* ≥4.5:1 on bg–surface-2; 4.0:1 on surface-3 */
   --color-red-dim:      rgba(217, 64, 48, 0.1);
   --color-red-border:   rgba(217, 64, 48, 0.28);
 
