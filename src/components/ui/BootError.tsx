@@ -2,7 +2,7 @@
 export function BootError() {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-      <img src="/favicon.svg" alt="" className="h-14 w-14 opacity-60" />
+      <img src="/larchbound-mark.svg" alt="" className="h-14 w-14 opacity-60" />
       <p className="text-body text-text-mid">
         LarchBound couldn't start — the sign-in service may be unavailable.
       </p>
