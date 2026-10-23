@@ -1,12 +1,10 @@
 import { HTTP_FORBIDDEN, httpStatusOf, isOwnedBy } from '../../lib/utils'
 import type { Trip } from '../../types'
 import type { PlanData, PlanMeta, Stage } from './types'
-import { isGearReviewNeeded } from './stages/weather/weatherStage.helpers'
+import type { StageChecklists } from './stageChecklists'
 
 export const ISO_DATE_LENGTH = 10
 const DAY_MS = 86_400_000
-const PERMITS_CHECKLIST_TOTAL = 3
-const WEATHER_CHECKLIST_BASE_TOTAL = 3
 
 export function isForbiddenError(error: unknown): boolean {
   return httpStatusOf(error) === HTTP_FORBIDDEN
@@ -66,52 +64,21 @@ export function planFrom(savedPlan: Pick<Trip, 'planStages'> | undefined): PlanD
   return savedPlan ? (savedPlan.planStages as PlanData) ?? {} : {}
 }
 
-function routeStageDone(plan: PlanData): number {
-  const cl   = plan.route?.checklist ?? []
-  const segs = plan.route?.segments  ?? []
-  const exposureWaterDone = segs.length > 0 && segs.every(seg => !!seg.exposure && !!seg.water)
-  return cl.filter(c =>
-    c.text === 'Exposure & water annotated' ? exposureWaterDone : c.done
-  ).length
+function seedStage(s: Stage, checklists: StageChecklists): Stage {
+  const items = checklists[s.id]
+  return items ? { ...s, done: items.filter(c => c.done).length, total: items.length } : s
 }
 
-function weatherStageProgress(plan: PlanData): { done: number; total: number } {
-  const w = plan.weather
-  const checks = w ? [w.historicalReviewed, w.forecastChecked, w.departureRisk !== null] : []
-  const gearNeeded = isGearReviewNeeded(w?.departureRisk)
-  if (gearNeeded) checks.push(w?.gearAdjusted ?? false)
-  return { done: checks.filter(Boolean).length, total: gearNeeded ? WEATHER_CHECKLIST_BASE_TOTAL + 1 : WEATHER_CHECKLIST_BASE_TOTAL }
-}
-
-function permitsStageProgress(plan: PlanData): { done: number; total: number } | undefined {
-  const p = plan.permits
-  if (!p) return undefined
-  const permitFree = p.permitFree ?? false
-  const done  = permitFree ? 2 : [(p.permits?.length ?? 0) > 0, p.partyConfirmed ?? false, p.backupPlanned ?? false].filter(Boolean).length
-  const total = permitFree ? 2 : PERMITS_CHECKLIST_TOTAL
-  return { done, total }
-}
-
-function seedStage(s: Stage, plan: PlanData): Stage {
-  if (s.id === 'route')   return { ...s, done: routeStageDone(plan) }
-  if (s.id === 'weather') return { ...s, ...weatherStageProgress(plan) }
-  if (s.id === 'permits') {
-    const progress = permitsStageProgress(plan)
-    return progress ? { ...s, ...progress } : s
-  }
-  return s
-}
-
-// Derives each stage's done/total from saved plan data, then overlays any live
+// Derives each stage's done/total from its checklist (built from saved plan data), then overlays any live
 // checkbox overrides so Overview/StageRail stay in sync without requiring the
 // stage itself to have mounted yet.
 export function computeStages(
   baseStages: Stage[],
-  plan: PlanData,
+  checklists: StageChecklists,
   progressOverrides: Record<number, { done: number; total: number }>,
 ): Stage[] {
   return baseStages.map((s, i) => {
-    const seeded = seedStage(s, plan)
+    const seeded = seedStage(s, checklists)
     const override = progressOverrides[i]
     return override ? { ...seeded, ...override } : seeded
   })
