@@ -3,8 +3,12 @@ import type { GpxTrackEntry, WaypointType } from '../../types'
 
 // ─── Tile layer ───────────────────────────────────────────────────────────────
 
+/** CARTO requires a key on every tile URL; without one tiles are watermarked. */
+const CARTO_API_KEY: string | undefined = import.meta.env.VITE_CARTO_API_KEY
+const CARTO_KEY_QUERY = CARTO_API_KEY ? `?key=${encodeURIComponent(CARTO_API_KEY)}` : ''
+
 export const CARTO_DARK_TILE = {
-  url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  url: `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png${CARTO_KEY_QUERY}`,
   subdomains: 'abcd',
   maxZoom: 19,
   detectRetina: true,
