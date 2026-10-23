@@ -72,9 +72,10 @@ function writePng({ file, size, ...tile }: PngOutput) {
 }
 
 function main() {
-  const faviconUrl = new URL('favicon.svg', PUBLIC_DIR)
+  // Not favicon.svg: that URL held Vite's logo and stays stuck in browser favicon caches.
+  const faviconUrl = new URL('larchbound-mark.svg', PUBLIC_DIR)
   writeFileSync(faviconUrl, tileSvg(ROUNDED))
-  console.log('  public/favicon.svg')
+  console.log('  public/larchbound-mark.svg')
   PNG_OUTPUTS.forEach(writePng)
   writeFileSync(new URL('og-image.png', PUBLIC_DIR), renderOgImage())
   console.log('  public/og-image.png (1200×630)')
