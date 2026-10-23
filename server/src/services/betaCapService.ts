@@ -5,12 +5,12 @@ export const DEFAULT_MAX_BETA_USERS = 20
 
 const HTTP_FORBIDDEN = 403
 
-function maxBetaUsers(): number {
+export function maxBetaUsers(): number {
   const parsed = Number(process.env.MAX_BETA_USERS)
   return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_BETA_USERS
 }
 
-function capExemptEmails(): string[] {
+export function capExemptEmails(): string[] {
   return (process.env.BETA_CAP_EXEMPT_EMAILS ?? '')
     .split(',')
     .map((email) => email.trim().toLowerCase())
