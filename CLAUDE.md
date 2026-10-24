@@ -33,7 +33,7 @@ An outdoor/hiking trip planning and logging app with a React frontend and Expres
 - **One component per file** — each file exports one primary component. Extract sub-components, helpers, and types into their own files as soon as a file grows unwieldy (aim to keep files under ~400 lines). Co-locate tightly coupled helpers in a `componentName.helpers.ts` and types in `componentName.types.ts` alongside the component file.
 
 ### Backend (`/server`)
-- **Runtime**: Node.js + Express 4
+- **Runtime**: Node.js + Express 5
 - **Database**: MongoDB 8 (local) via Mongoose
 - **Language**: TypeScript compiled with tsx (dev) / tsc (prod)
 - **API base**: `http://localhost:8000/api`

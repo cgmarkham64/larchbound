@@ -12,7 +12,7 @@ You are a senior engineer doing a cold code review of the following diff from th
 
 Tech context:
 - Frontend: React 19, TanStack Router, TanStack Query, Zustand, React Hook Form + Zod, Tailwind CSS v4
-- Backend: Express 4, Mongoose 8, TypeScript, JWT auth (local dev) / Keycloak (Docker)
+- Backend: Express 5, Mongoose 8, TypeScript, JWT auth (local dev) / Keycloak (Docker)
 - ESLint with typescript-eslint and react-hooks plugins enforced
 
 Files changed:
