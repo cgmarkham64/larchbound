@@ -17,7 +17,7 @@ An outdoor and hiking trip planning and logging app. Plan trips through a seven-
 - Tailwind CSS v4
 
 **Backend** (`/server`)
-- Node.js + Express 4
+- Node.js + Express 5
 - MongoDB 8 via Mongoose
 - TypeScript compiled with `tsx` (dev) / `tsc` (prod)
 
