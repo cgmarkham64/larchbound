@@ -22,7 +22,6 @@ function NavLink({
         to={to}
         className="rail-btn"
         activeProps={{ className: 'rail-btn active' }}
-        activeOptions={to === '/' ? { exact: true } : undefined}
       >
         <svg
           width="17"
@@ -49,8 +48,9 @@ export function IconRail() {
 
   function handleSignOut() {
     clearAuth()
+    // Both paths land on the public landing page
     if (LOCAL_AUTH) {
-      window.location.href = '/login'
+      window.location.href = '/'
     } else {
       keycloak.logout({ redirectUri: window.location.origin })
     }
@@ -60,14 +60,14 @@ export function IconRail() {
     <>
       <nav className="w-16 shrink-0 bg-surface border-r border-border flex flex-col items-center py-4 pb-5 gap-0.5 h-full">
         <Link
-          to="/"
+          to="/trips"
           aria-label="LarchBound — Trips"
           className="mb-5 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
         >
           <BrandMark className="block size-8" />
         </Link>
 
-        <NavLink to="/" title="Trips">
+        <NavLink to="/trips" title="Trips">
           <polyline points="2 21 8 6 13 14 17 9 22 21" />
         </NavLink>
 

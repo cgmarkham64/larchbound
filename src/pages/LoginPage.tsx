@@ -20,7 +20,7 @@ type Fields = z.infer<typeof schema>
 
 function KeycloakRedirect() {
   useEffect(() => {
-    keycloak.login({ redirectUri: window.location.origin })
+    keycloak.login({ redirectUri: `${window.location.origin}/trips` })
   }, [])
   return <MoonLoader />
 }
@@ -40,7 +40,7 @@ function LocalLoginForm() {
     try {
       const { token, user } = await localLogin(values.email, values.password)
       setAuth(token, user)
-      navigate({ to: '/' })
+      navigate({ to: '/trips' })
     } catch (err) {
       setError('root', { message: extractApiError(err) ?? 'Invalid email or password' })
     }

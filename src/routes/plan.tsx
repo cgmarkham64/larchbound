@@ -1,6 +1,5 @@
-import { createRoute } from '@tanstack/react-router'
+import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 import { Route as authenticatedRoute } from './_authenticated'
-import { PlanPage } from '../pages/PlanPage'
 
 export const Route = createRoute({
   getParentRoute: () => authenticatedRoute,
@@ -11,5 +10,5 @@ export const Route = createRoute({
          : typeof search.stage === 'string' ? (parseInt(search.stage, 10) || undefined)
          : undefined,
   }),
-  component: PlanPage,
+  component: lazyRouteComponent(() => import('../pages/PlanPage'), 'PlanPage'),
 })

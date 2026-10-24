@@ -25,7 +25,7 @@ type Fields = z.infer<typeof schema>
 
 function KeycloakRedirect() {
   useEffect(() => {
-    keycloak.register({ redirectUri: window.location.origin })
+    keycloak.register({ redirectUri: `${window.location.origin}/trips` })
   }, [])
   return <MoonLoader />
 }
@@ -45,7 +45,7 @@ function LocalRegisterForm() {
     try {
       const { token, user } = await localRegister(values.name, values.email, values.password)
       setAuth(token, user)
-      navigate({ to: '/' })
+      navigate({ to: '/trips' })
     } catch (err) {
       setError('root', { message: extractApiError(err) ?? 'Registration failed' })
     }

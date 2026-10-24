@@ -8,7 +8,7 @@ import { TripDetail } from '../components/trip/TripDetail'
 import { TripEmptyState } from '../components/trip/TripEmptyState'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
-export function HomePage() {
+export function TripsPage() {
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Trip | null>(null)
   const [leaveTarget, setLeaveTarget] = useState<Trip | null>(null)

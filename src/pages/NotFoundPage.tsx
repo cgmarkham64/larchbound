@@ -15,11 +15,12 @@ export function NotFoundPage() {
           <p className="text-body-sm text-text-mid">
             There's no page at this address. The link may be mistyped or out of date.
           </p>
+          {/* "/" sends signed-in users on to /trips and shows everyone else the landing page */}
           <Link
             to="/"
             className="btn btn-primary mt-1 justify-center"
           >
-            Back to trips
+            Back to the trailhead
           </Link>
         </div>
       </div>

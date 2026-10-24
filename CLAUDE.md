@@ -84,10 +84,11 @@ src/
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
                   #   utils.ts (initials, extractApiError — shared across components),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
-  routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx, login.tsx, register.tsx,
+  routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips),
+                  #   trips.tsx, login.tsx, register.tsx,
                   #   map.tsx, photos.tsx, gear.tsx,
                   #   plan.tsx (validateSearch for ?id= param)
-  pages/          # LoginPage, RegisterPage, HomePage, MapPage, PhotosPage, GearPage,
+  pages/          # LandingPage (public `/`), LoginPage, RegisterPage, TripsPage (`/trips`), MapPage, PhotosPage, GearPage,
                   #   PlanPage (auto-creates a plan if no ?id= then renders PlanWizard),
                   #   NotFoundPage (router `defaultNotFoundComponent`; "Off trail" card in AuthLayout)
   store/          # auth.ts (Zustand — token, user {id, email, name, avatarUrl}, updateUser, clearAuth)
@@ -107,7 +108,11 @@ src/
                   #   AccountDialog.tsx (edit name, change password, upload/remove avatar),
                   #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read),
                   #   AuthLayout.tsx (login/register shell — snow-capped mountain + larch header with hero Wordmark,
-                  #     alpine-lake footer; colours via global `--scene-*` tokens (also used by TripHeroBackground); markup mirrored in Keycloak `larchbound.ftl`)
+                  #     alpine-lake footer; colours via global `--scene-*` tokens (also used by TripHeroBackground); markup mirrored in Keycloak `larchbound.ftl`),
+                  #   Scenery.tsx (MountainsSvg + LakeSvg used by AuthLayout and LandingPage — the lake reflects the ranges by id, so render both)
+    landing/      # Public landing page sections: LandingHero (wordmark, headline, beta CTA w/ spots left), FeatureRow + FeatureScene
+                  #   (Plan/Pack/Go/Remember vignettes), LandingAbout (AI + data cards, builder's note), LandingFooter (lake),
+                  #   landing.constants.ts (copy, FAQ, CTA styles; BUILDER_NOTE is the builder's own words, `{ em }` segments render amber — never AI-write it). Headline mirrored in scripts/ogImage.ts
     map/          # MapTab.tsx, MapHelpers.tsx, MapEmptyState.tsx, WaypointIcon.tsx, leafletIcons.ts,
                   #   WaypointForm.tsx, WaypointChip.tsx, constants.ts
     plan/         # PlanWizard.tsx (loads plan from API, debounced autosave, saveState indicator;
