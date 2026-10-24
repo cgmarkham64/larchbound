@@ -35,31 +35,6 @@ Local JWT covers the threat model for invited friends. Revisit if the beta opens
 
 ## Active Work
 
-### Public Landing Page (`/`) — Trips moves to `/trips`
-
-Today `/` is the Trips page inside `_authenticated`, so a logged-out visitor to larchbound.com is bounced straight to `/login` with no explanation of what LarchBound is. Shared links and the `og-image.png` preview land on a sign-in wall, and the closed beta has nowhere to pitch itself.
-
-**Routing**
-- [ ] New public `LandingPage` at `/`, outside `_authenticated`; its `beforeLoad` redirects signed-in users to `/trips` so returning users never see it
-- [ ] Move `HomePage` → `TripsPage` at `/trips` (under `_authenticated`)
-- [ ] Update everything that points at `/`: login/register success redirects, Keycloak redirect URI, `BrandMark` tile link, IconRail Trips item, NotFound "back" link
-- [ ] Deep links (`/plan?id=…` etc.) keep redirecting to `/login` as now — only the bare domain shows the landing page
-
-**Content**
-- [ ] Hero reusing the `AuthLayout` scene (`--scene-*` tokens) + hero `Wordmark`, so it matches login and the Keycloak theme
-- [ ] One-line value prop + "Sign in" / "Join the beta" CTAs; beta CTA shows spots remaining from `/api/auth/registration-status`, with a "beta's full" state when closed
-- [ ] 3–4 feature sections (Plan → Pack → Go → Remember): plan wizard, AI permit scan, GPX map, journal scan — screenshots or simple illustrations
-- [ ] Short footer
-- [ ] Decide hero copy: pure planning pitch, or beta/community framing too
-
-**Considerations**
-- Keep the landing bundle light — lazy-load the authenticated app so Leaflet, the wizard, etc. aren't pulled in on first paint
-- SEO: still a client-rendered SPA on S3, so crawlers mostly see `index.html`; existing meta/OG tags cover link previews. Pre-rendering can wait until the beta opens up
-- When prod Keycloak lands, update valid redirect URIs / post-login landing for `/trips`
-- Est. 3–5 new files (route, page, a couple of section components)
-
----
-
 ### Trips + Plan Wizard Unification
 
 Every trip in LarchBound starts as a plan. The Plan Wizard IS how trips are created. The "Trip Log" becomes "Trips" — a unified list of everything from active plans through completed expeditions, each with a status chip. This work retires the old New Trip dialog and tightly couples the Plan model to the Trip model so journals, gear, and the wizard all share one record.
@@ -309,3 +284,15 @@ Full gear inventory system:
 - **Enchantments zone-permit auto-detection** — Generalized the IPW zone-detection/overlay pipeline to a second wilderness area: 5 lottery zones (`src/data/enchantments_zones.json`). `ZoneProps.recgov` loosened to a generic key/value map since lottery (Enchantments) and quota (IPW) areas use different recreation.gov product shapes. `buildLotteryProduct` builds the permit deterministically for lottery areas — no AI product pick needed since there's no per-trip judgment call. Zone-stay detection also surfaces dogs-allowed, group-size, and core-permit-covers-multiple-zones warnings.
 - **Maroon Bells-Snowmass zone-permit auto-detection** — Third wilderness area: 9 advance-reservation zones plus a wilderness-boundary feature, introducing a "partial coverage" model (`src/data/mbsw_zones.json`). `derivePermitNeeds` now splits camps into bookable `needs` vs. `selfRegister` stays (`permit_required: false`) instead of treating every zone hit as a booking. `buildAdvanceReservationProduct` builds MBSW's single-product permit directly (bypassing the AI pick, same rationale as lottery areas); `buildSelfRegisterPermit` reuses the existing `selfissue` permit type for trailhead-registration-only camps — no new UI needed. `ZonesOverlay` renders the wilderness boundary as a thin dashed outline instead of a filled zone so it doesn't visually compete with the small bookable zones inside it.
 - **Resupply box label PDF** — "Generate label" on each resupply stop now downloads a real PDF (`@react-pdf/renderer`, dynamically imported so the ~1.3MB lib stays out of the main bundle — split into its own `react-pdf.browser` chunk) via `downloadResupplyLabel` in `resupplyLabel.helpers.ts`. Label content: trip title, stop name, box number + day range, ship-by date, hold address, and a packing list aggregated from that box's planned meal items (`itemsInDayRange` — also now shared with `SegmentStrip`'s totals) with kcal/weight totals. `holdAddress` changed from a single-line input to a multi-line textarea; a "Use AT hiker-box format" quick-fill (visible only when the account has a name) seeds `c/o {hiker name}\nP.O. Box \n, ` matching the AT hostel-mail-drop convention — freeform after that, so any resupply format (post office general delivery, ranger station, etc.) still works. Generate button disabled with a tooltip until an address is entered.
+- **Public landing page (`/`) — Trips moved to `/trips`**
+  - [x] New public `LandingPage` at `/`, outside `_authenticated`; its `beforeLoad` redirects signed-in users to `/trips` so returning users never see it
+  - [x] Move `HomePage` → `TripsPage` at `/trips` (under `_authenticated`)
+  - [x] Update everything that points at `/`: login/register success redirects, Keycloak redirect URI, `BrandMark` tile link, IconRail Trips item, NotFound "back" link (now "Back to the trailhead" → `/`); sign-out also lands on `/`
+  - [x] Deep links (`/plan?id=…` etc.) keep redirecting to `/login` as now — only the bare domain shows the landing page
+  - [x] Hero reusing the `AuthLayout` scene (now shared via `Scenery.tsx`) + hero `Wordmark`, so it matches login and the Keycloak theme
+  - [x] One-line value prop + "Sign in" / "Join the beta" CTAs; beta CTA shows spots remaining from `/api/auth/registration-status`, with a "beta's full" state when closed
+  - [x] 4 feature sections (Plan → Pack → Go → Remember) with scene illustrations (`FeatureScene`), plus AI & data cards, builder's note and FAQ
+  - [x] Short footer (lake scenery)
+  - [x] Hero copy: pure planning pitch — "Plan the trip. Pack the bag. Remember the miles." — also used in `og-image.png`, meta/OG descriptions and `manifest.json`
+  - [x] Landing bundle kept light — authenticated pages lazy-loaded (`lazyRouteComponent`); main bundle 1.33 MB → 380 KB
+  - Still a client-rendered SPA, so crawlers mostly see `index.html`; meta/OG tags cover link previews. Pre-rendering can wait until the beta opens up. Prod Keycloak's planned `https://larchbound.com/*` redirect URI already covers `/trips`.
