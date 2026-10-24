@@ -548,7 +548,7 @@
     padding: 2rem;
     background: var(--color-bg);
   }
-    /* ⅔ of the header — must match LAKE_VIEWBOX_H in AuthLayout.tsx so the lake reflection lines up */
+    /* ⅔ of the header — must match LAKE_VIEWBOX_H in Scenery.tsx so the lake reflection lines up */
   .auth-footer { width: 100%; height: calc(var(--auth-header-h) * 2 / 3); overflow: hidden; flex-shrink: 0; }
 
   /* Auth form */

@@ -1,5 +1,5 @@
 <#-- Shared LarchBound chrome for the login theme.
-     Mirrors src/components/layout/AuthLayout.tsx and src/components/ui/Wordmark.tsx —
+     Mirrors src/components/layout/AuthLayout.tsx (+ Scenery.tsx) and src/components/ui/Wordmark.tsx —
      keep the SVGs and wordmark markup in step with those components. The wordmark's
      glyph L is a hand copy of src/components/ui/brandMark.geometry.ts. -->
 

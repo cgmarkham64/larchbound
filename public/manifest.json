@@ -1,7 +1,7 @@
 {
   "name": "LarchBound",
   "short_name": "LarchBound",
-  "description": "Plan, track and journal your backcountry trips.",
+  "description": "A backcountry trip planner and logbook. Route, weather, permits, food and gear in one guided plan, then a journal for when you're home.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0e13",

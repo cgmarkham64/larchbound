@@ -35,6 +35,31 @@ Local JWT covers the threat model for invited friends. Revisit if the beta opens
 
 ## Active Work
 
+### Public Landing Page (`/`) — Trips moves to `/trips`
+
+Today `/` is the Trips page inside `_authenticated`, so a logged-out visitor to larchbound.com is bounced straight to `/login` with no explanation of what LarchBound is. Shared links and the `og-image.png` preview land on a sign-in wall, and the closed beta has nowhere to pitch itself.
+
+**Routing**
+- [ ] New public `LandingPage` at `/`, outside `_authenticated`; its `beforeLoad` redirects signed-in users to `/trips` so returning users never see it
+- [ ] Move `HomePage` → `TripsPage` at `/trips` (under `_authenticated`)
+- [ ] Update everything that points at `/`: login/register success redirects, Keycloak redirect URI, `BrandMark` tile link, IconRail Trips item, NotFound "back" link
+- [ ] Deep links (`/plan?id=…` etc.) keep redirecting to `/login` as now — only the bare domain shows the landing page
+
+**Content**
+- [ ] Hero reusing the `AuthLayout` scene (`--scene-*` tokens) + hero `Wordmark`, so it matches login and the Keycloak theme
+- [ ] One-line value prop + "Sign in" / "Join the beta" CTAs; beta CTA shows spots remaining from `/api/auth/registration-status`, with a "beta's full" state when closed
+- [ ] 3–4 feature sections (Plan → Pack → Go → Remember): plan wizard, AI permit scan, GPX map, journal scan — screenshots or simple illustrations
+- [ ] Short footer
+- [ ] Decide hero copy: pure planning pitch, or beta/community framing too
+
+**Considerations**
+- Keep the landing bundle light — lazy-load the authenticated app so Leaflet, the wizard, etc. aren't pulled in on first paint
+- SEO: still a client-rendered SPA on S3, so crawlers mostly see `index.html`; existing meta/OG tags cover link previews. Pre-rendering can wait until the beta opens up
+- When prod Keycloak lands, update valid redirect URIs / post-login landing for `/trips`
+- Est. 3–5 new files (route, page, a couple of section components)
+
+---
+
 ### Trips + Plan Wizard Unification
 
 Every trip in LarchBound starts as a plan. The Plan Wizard IS how trips are created. The "Trip Log" becomes "Trips" — a unified list of everything from active plans through completed expeditions, each with a status chip. This work retires the old New Trip dialog and tightly couples the Plan model to the Trip model so journals, gear, and the wizard all share one record.
@@ -247,6 +272,8 @@ Full gear inventory system:
 - **Route stage** — Stop flood of requests for water info!! We will get flagged for this eventually and its generally not professional
 - **Route stage** Polish annotate checkbox step so it's clear that you must add that info to each segment on the trip. It's not clear right now.
 - **Backend lint cleanup (low priority)** — `max-lines-per-function`/`complexity` ESLint warnings remain, all in `server/` (route handlers/scripts, not yet touched by the frontend decomposition sweep — service functions/smaller helpers is the right pattern here, not hooks/subcomponents): `server/src/utils/crudFactory.ts` (`makeOwnerCrudRouter`, 39 lines, plus an unused `eslint-disable` directive to remove), `server/src/services/scanService.ts` (`scanJournalImage`, 43 lines), `server/src/services/permitService.ts` (`lookupPermit`, 39 lines), `server/scripts/migrate-to-keycloak.ts` (`main`, 42 lines). (`migratePlans.ts` and `remove-stale-route-checklist-items.ts` no longer exist — see Phase 2 note below.) Confirm current line numbers with `npm run lint` before starting, they may have drifted.
+- **Contact / feedback form (low priority)** — No way for users to reach the builder yet (deliberately no public email, to avoid inbox overhead). When added, link it from the landing page — the builder's note in `landing.constants.ts` originally ended with "please reach out via the contact form if you have feedback to make it better", so restore that line too.
+- **Privacy policy (low priority)** — Write a privacy policy page and link it from the landing page footer (the footer has no Privacy link until one exists). Cover: trips are private until shared; which AI features send what to Anthropic (permit scan/lookup → route area, food lookup → food name, journal scan → the photo); user data is never sold; minimal, non-obtrusive ads are possible in future.
 - **Phone-width layout (low priority)** — The app has never been checked at phone widths (~375px). Start with the auth pages (the hero `Wordmark` in the auth header is sized with `clamp()` but untested narrow), then the `IconRail` + main layouts and the Plan wizard's fixed 280px `StageRail`. Check in real devtools device mode — headless Chrome clamps windows to ~500px, so screenshots from it below that width are misleading.
 
 ---

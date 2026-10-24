@@ -18,7 +18,7 @@ export function PlanPage() {
     if (id) {
       try { await deletePlan(id) } catch { /* ignore — trip may not exist */ }
     }
-    navigate({ to: '/' })
+    navigate({ to: '/trips' })
   }
 
   // Ref guard prevents StrictMode's double-fire from creating two trips.

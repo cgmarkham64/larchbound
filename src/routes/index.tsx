@@ -1,9 +1,14 @@
-import { createRoute } from '@tanstack/react-router'
-import { Route as authenticatedRoute } from './_authenticated'
-import { HomePage } from '../pages/HomePage'
+import { createRoute, redirect } from '@tanstack/react-router'
+import { Route as rootRoute } from './__root'
+import { useAuthStore } from '../store/auth'
+import { LandingPage } from '../pages/LandingPage'
 
+/** Public landing page at the bare domain; signed-in users go straight to their trips. */
 export const Route = createRoute({
-  getParentRoute: () => authenticatedRoute,
+  getParentRoute: () => rootRoute,
   path: '/',
-  component: HomePage,
+  beforeLoad: () => {
+    if (useAuthStore.getState().token) throw redirect({ to: '/trips' })
+  },
+  component: LandingPage,
 })

@@ -1,7 +1,7 @@
 /**
  * The 1200×630 link-preview image (og:image): the hero wordmark — Larch-L
  * glyph + "archBound" in Bitter — over a dusk mountain range in the
- * AuthLayout palette, with a one-line tagline.
+ * AuthLayout palette, with the landing-page headline beneath it.
  */
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -24,17 +24,18 @@ const HEIGHT = 630
 const FONTSOURCE = new URL('../node_modules/@fontsource/', import.meta.url)
 const FONTS = {
   brand: { family: 'Bitter', woff: 'bitter/files/bitter-latin-800-normal.woff' },
-  body: { family: 'Karla', woff: 'karla/files/karla-latin-400-normal.woff' },
+  headline: { family: 'Syne', woff: 'syne/files/syne-latin-700-normal.woff' },
 }
 
-const WORDMARK = { size: 128, baseline: 300, rest: 'arch', second: 'Bound' }
+const WORDMARK = { size: 128, baseline: 236, rest: 'arch', second: 'Bound' }
 /** Matches `tracking-[0.02em]` in Wordmark.tsx */
 const LETTER_SPACING_EM = 0.02
 /** Appended when measuring a run's advance so its right side bearing + trailing letter-spacing are counted */
 const MEASURE_SENTINEL = 'I'
 /** Glyph height relative to font size — matches `h-[0.9em]` in Wordmark.tsx */
 const GLYPH_EM = 0.9
-const TAGLINE = { text: 'Plan, track and journal your backcountry trips.', size: 34, y: 372 }
+/** Mirrors the LandingPage hero <h1> — keep the two in step */
+const HEADLINE = { lines: ['Plan the trip. Pack the bag.', 'Remember the miles.'], size: 44, firstBaseline: 322, lineHeight: 54 }
 
 const FAR_RANGE = '0,520 90,470 160,500 250,440 330,485 420,425 500,470 600,410 690,465 770,430 860,480 950,420 1040,470 1120,445 1200,480 1200,630 0,630'
 /** Snowline zig-zags between these depths so the caps don't end in a ruler-straight edge */
@@ -111,14 +112,20 @@ function wordmarkSvg(fontFiles: string[]): string {
 ${glyphPathsSvg(BRAND_COLORS.pine, 'crown')}
 </svg>
 ${textRun(startX + glyphW, WORDMARK.rest, 'url(#larch)')}
-${textRun(startX + glyphW + restW, WORDMARK.second, BRAND_COLORS.text)}
-<text x="${WIDTH / 2}" y="${TAGLINE.y}" text-anchor="middle" font-family="${FONTS.body.family}" font-size="${TAGLINE.size}" fill="${BRAND_COLORS.textMid}">${TAGLINE.text}</text>`
+${textRun(startX + glyphW + restW, WORDMARK.second, BRAND_COLORS.text)}`
+}
+
+function headlineSvg(): string {
+  const { lines, size, firstBaseline, lineHeight } = HEADLINE
+  return lines
+    .map((line, i) => `<text x="${WIDTH / 2}" y="${firstBaseline + i * lineHeight}" text-anchor="middle" font-family="${FONTS.headline.family}" font-weight="700" font-size="${size}" fill="${BRAND_COLORS.text}">${line}</text>`)
+    .join('\n')
 }
 
 export function renderOgImage(): Buffer {
   const dir = mkdtempSync(join(tmpdir(), 'larchbound-og-'))
   try {
-    const fontFiles = [fontFile(FONTS.brand.woff, dir), fontFile(FONTS.body.woff, dir)]
+    const fontFiles = [fontFile(FONTS.brand.woff, dir), fontFile(FONTS.headline.woff, dir)]
     return new Resvg(ogSvg(fontFiles), { font: { fontFiles, loadSystemFonts: false } }).render().asPng()
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -132,5 +139,6 @@ ${crownGradientSvg('crown')}
 <linearGradient id="larch" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${BRAND_COLORS.pine}"/><stop offset="1" stop-color="${BRAND_COLORS.amber}"/></linearGradient>
 ${sceneSvg()}
 ${wordmarkSvg(fontFiles)}
+${headlineSvg()}
 </svg>`
 }
