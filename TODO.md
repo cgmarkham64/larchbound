@@ -2,38 +2,19 @@
 
 ---
 
-## Post-launch
+## Active Work
 
-The closed-beta launch is complete (production setup in `CLAUDE.md` → Production (AWS); runbooks in the README). Left over from the launch plan:
+### Beta (do now)
 
-- [x] **Invite the first beta testers**: a few friends invited and trying it out
+The closed beta is live (production setup in `CLAUDE.md` → Production (AWS); runbooks in the README). These affect testers today — real GPX imports from watches, CalTopo and Gaia — or gate widening the beta.
+
 - [ ] **Invite the rest of the beta**: after a few quiet days of logs/alarms from the first testers (cap: `MAX_BETA_USERS` in SSM)
-- [ ] **Scope your IAM user**: replace `AdministratorAccess` with a policy for what's actually used (Lightsail, S3, CloudFront, Route 53, ACM, Budgets, SSM, CloudWatch Logs/alarms, SNS, IAM for the service users). MFA is already on.
 - [ ] **Validate GPX geometry server-side**: `PUT /api/trips/:id` stores `gpxPlanned` (and `gpxTracks`, written raw via `Trip.collection.updateOne`) as `Mixed` with no shape check, so any JSON a client sends is persisted, bounded only by the 10 MB body limit. Add a Zod schema in a service (LineString `type`, `[lon, lat, ele]` tuples with lon ∈ [-180, 180], lat ∈ [-90, 90], finite ele, ≥ 2 points, a max point count), 400 on failure, `null` still allowed for removal
 - [ ] **Cap GPX file size client-side**: `runGpxImport` (`routeMapCard.hooks.ts`) reads and parses any `.gpx` with no `file.size` check, so a huge file can hang the tab in `DOMParser` before the server ever sees it. Reject above a named `MAX_GPX_FILE_BYTES` constant with a friendly `uploadError`, before `file.text()`. Note the 10 MB Express cap applies to the parsed JSON body, not the file (and Docker's nginx has no `client_max_body_size`, so it's 1 MB there)
 - [ ] **Drop malformed GPX points**: `parseGpx` (`src/lib/gpx.ts`) defaults a missing `lat`/`lon` to `0` (Null Island) and lets unparseable values through as `NaN` (serialized as `null`). Skip points with non-finite or out-of-range coords; throw if fewer than 2 valid points remain
 - [ ] **Stop merging multiple tracks/routes**: `querySelectorAll('trkpt, rtept')` concatenates every `<trk>`, `<trkseg>` and `<rte>` into one LineString, so CalTopo/Gaia exports with a route + track (or several segments) produce a doubled-back line with straight-line jumps and inflated mileage. At minimum prefer `trkpt` over `rtept`; better, take the first track or let the user pick
-- [ ] **Fill partial elevation gaps**: `enrichWithElevation` only runs when *every* point has `ele === 0`; a file where some points lack `<ele>` keeps those at 0 ft, which shows as cliffs in the elevation profile. Interpolate missing values from neighbours (reuse `interpolateElevations`)
+- [ ] **Fill partial elevation gaps**: `enrichWithElevation` only runs when *every* point has `ele === 0`; a file where some points lack `<ele>` keeps those at 0 ft, which shows as cliffs in the elevation profile. Interpolate missing values from neighbors (reuse `interpolateElevations`)
 - [ ] **Simplify dense tracks before saving**: a 1 Hz watch recording is tens of thousands of points, all stored and rendered. Run Douglas–Peucker (e.g. `simplify-js`, a few metres tolerance) in `runGpxImport` to stay well clear of the 16 MB BSON document limit and the Atlas M0 512 MB cap. Pairs with the max point count in server-side validation
-- [x] **Contrast leftover from the theme pass**: pine and red text on surfaces sit at ~4.0–4.2:1, fine for pills/icons but borderline for small body text
-
-### Supporter tracking (Venmo)
-- [ ] Add `isSupporter: boolean` to `UserProfile`
-- [ ] "Support LarchBound" section in `AccountDialog` with Venmo link/QR and a one-line explainer
-- [ ] No admin route for v1: toggle `isSupporter` in the Atlas web UI when someone sends money; revisit if the beta outgrows manual tracking
-- [ ] Small supporter badge next to name/avatar (`IconRail` or `AccountDialog`) when `isSupporter` is true
-
-### Keycloak / OIDC in production (deferred)
-Local JWT covers the threat model for invited friends. Revisit if the beta opens past people you've vetted, you want social login, or the budget can absorb Keycloak's RAM footprint.
-- [ ] Add a `keycloak` container to the prod compose stack (likely Lightsail $5 → $10/mo, 2 GB)
-- [ ] Back it with Postgres rather than dev-mode H2
-- [ ] Prod realm + client (mirrors the local Docker setup in `CLAUDE.md`), redirect URIs / web origins `https://larchbound.com/*`
-- [ ] Set `KEYCLOAK_JWKS_URI` / `KEYCLOAK_ISSUER` in SSM. That alone flips `verifyToken()` to RS256
-- [ ] Migrate `LocalUser` accounts (or run both side by side for a transition window) so beta testers keep access
-
----
-
-## Active Work
 
 ### Trips + Plan Wizard Unification
 
@@ -88,6 +69,26 @@ All seven stages render with internal state. The items below are UI stubs, disco
 - **Real permit data**: auto-suggestions use a static mock. Backend needs a service `{route, dates, party_size}` → ranked permit candidates with confidence scores. Consider Claude AI assist.
 - **One-pager PDF**: production needs server-side Puppeteer or a templating layer.
 - **Mobile**: wizard shell needs a tabbed/drawer treatment under ~900px.
+
+### After the beta
+
+Not needed while the beta is a handful of vetted friends; pick these up once it wraps or before opening wider.
+
+- [ ] **Scope your IAM user**: replace `AdministratorAccess` with a policy for what's actually used (Lightsail, S3, CloudFront, Route 53, ACM, Budgets, SSM, CloudWatch Logs/alarms, SNS, IAM for the service users). MFA is already on.
+
+#### Supporter tracking (Venmo)
+- [ ] Add `isSupporter: boolean` to `UserProfile`
+- [ ] "Support LarchBound" section in `AccountDialog` with Venmo link/QR and a one-line explainer
+- [ ] No admin route for v1: toggle `isSupporter` in the Atlas web UI when someone sends money; revisit if the beta outgrows manual tracking
+- [ ] Small supporter badge next to name/avatar (`IconRail` or `AccountDialog`) when `isSupporter` is true
+
+#### Keycloak / OIDC in production (deferred)
+Local JWT covers the threat model for invited friends. Revisit if the beta opens past people you've vetted, you want social login, or the budget can absorb Keycloak's RAM footprint.
+- [ ] Add a `keycloak` container to the prod compose stack (likely Lightsail $5 → $10/mo, 2 GB)
+- [ ] Back it with Postgres rather than dev-mode H2
+- [ ] Prod realm + client (mirrors the local Docker setup in `CLAUDE.md`), redirect URIs / web origins `https://larchbound.com/*`
+- [ ] Set `KEYCLOAK_JWKS_URI` / `KEYCLOAK_ISSUER` in SSM. That alone flips `verifyToken()` to RS256
+- [ ] Migrate `LocalUser` accounts (or run both side by side for a transition window) so beta testers keep access
 
 ---
 
@@ -255,6 +256,7 @@ Full gear inventory system:
 
 ## Done
 
+- **Closed-beta launch follow-ups** — first beta testers (a few friends) invited; pine/red text contrast leftover from the theme pass resolved.
 - **Plan Wizard shell** — `/plan` route, `StageRail`, `StageHeader`, `PlanOverview` (2×3 card grid + critical path), six stage stubs, `PlanWizard` managing view/stage state.
 - **Shared atoms** — `Ring`, `Pill`, `JumpChip`, `ProgressBar`, `CheckItem` in `src/components/plan/`.
 - **Shared icons** — `src/components/icons.tsx` consolidates all SVG icon functions app-wide; duplicate inline icons removed from stages, layout, journal, and map components.
