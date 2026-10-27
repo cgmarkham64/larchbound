@@ -5,13 +5,16 @@ import { LandingPage } from '../pages/LandingPage'
 
 /**
  * Public landing page at the bare domain. Signed-in users go straight to their trips, unless
- * they navigated here on purpose (the nav-rail logo sets `showLanding` in history state).
+ * they asked for the landing page with `?home` (the nav-rail logo links to `/?home=true`).
+ * It's a search param rather than history state so it survives hash links, reloads and new tabs.
  */
 export const Route = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  beforeLoad: ({ location }) => {
-    if (useAuthStore.getState().token && !location.state.showLanding) throw redirect({ to: '/trips' })
+  validateSearch: (search: Record<string, unknown>): { home?: true } =>
+    search.home === true || search.home === 'true' ? { home: true } : {},
+  beforeLoad: ({ search }) => {
+    if (useAuthStore.getState().token && !search.home) throw redirect({ to: '/trips' })
   },
   component: LandingPage,
 })

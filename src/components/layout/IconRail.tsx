@@ -61,7 +61,7 @@ export function IconRail() {
       <nav className="w-16 shrink-0 bg-surface border-r border-border flex flex-col items-center py-4 pb-5 gap-0.5 h-full">
         <Link
           to="/"
-          state={{ showLanding: true }}
+          search={{ home: true }}
           aria-label="LarchBound — Home"
           // Exact, or "/" would match every route; active = you're on the landing page
           activeOptions={{ exact: true }}

@@ -1,12 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { LakeSvg } from '../layout/Scenery'
-import { useIsSignedIn } from '../../hooks/useIsSignedIn'
 
 const FOOTER_LINK = 'text-text-mid no-underline p-3 hover:text-text transition-colors'
 
 /** The AuthLayout lake (reflecting LandingHero's ranges) over a one-line footer. */
-export function LandingFooter() {
-  const signedIn = useIsSignedIn()
+export function LandingFooter({ signedIn }: { signedIn: boolean }) {
   return (
     <footer className="mt-24">
       <div className="auth-footer">

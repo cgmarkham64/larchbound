@@ -20,7 +20,7 @@ const NAV_LINK = 'text-text-mid no-underline text-body-sm p-3 hover:text-text tr
  */
 export function LandingPage() {
   const signedIn = useIsSignedIn()
-  return signedIn ? <AppShell><LandingContent signedIn /></AppShell> : <LandingContent signedIn={false} />
+  return <AppShell rail={signedIn}><LandingContent signedIn={signedIn} /></AppShell>
 }
 
 function LandingContent({ signedIn }: { signedIn: boolean }) {
@@ -36,7 +36,7 @@ function LandingContent({ signedIn }: { signedIn: boolean }) {
         </Link>
       </nav>
 
-      <LandingHero />
+      <LandingHero signedIn={signedIn} />
 
       <section id="features" className="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-18 flex flex-col gap-24 scroll-mt-6">
         <div className="flex flex-col items-center gap-3 text-center">
@@ -62,7 +62,7 @@ function LandingContent({ signedIn }: { signedIn: boolean }) {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter signedIn={signedIn} />
     </div>
   )
 }

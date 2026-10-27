@@ -2,14 +2,12 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getRegistrationStatus } from '../../lib/auth'
 import { LOCAL_AUTH } from '../../lib/keycloak'
-import { useIsSignedIn } from '../../hooks/useIsSignedIn'
 import { Wordmark } from '../ui/Wordmark'
 import { MountainsSvg } from '../layout/Scenery'
 import { CTA_PRIMARY, CTA_SECONDARY, EYEBROW } from './landing.constants'
 
 /** Night sky + hero wordmark, headline and beta CTA, ending on the AuthLayout ranges. */
-export function LandingHero() {
-  const signedIn = useIsSignedIn()
+export function LandingHero({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="relative bg-(--scene-sky-top) text-center">
       <svg aria-hidden="true" viewBox="0 0 1440 300" preserveAspectRatio="none" className="absolute inset-0 w-full h-full opacity-60">
