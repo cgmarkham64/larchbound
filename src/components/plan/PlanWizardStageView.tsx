@@ -1,5 +1,5 @@
 import { StageHeader } from './StageHeader'
-import type { SaveState } from './planWizard.hooks'
+import type { SaveState } from './autosaveQueue'
 import type { MyFoodData, PlanData, Stage, StageBodyProps } from './types'
 import type { Trip } from '../../types'
 

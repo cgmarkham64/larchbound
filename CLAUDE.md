@@ -118,7 +118,8 @@ src/
                   #   WaypointForm.tsx, WaypointChip.tsx, constants.ts
     plan/         # PlanWizard.tsx (loads plan from API, debounced autosave — sends only changed stages, plus the
                   #     caller's own food to its per-user endpoint — saveState indicator;
-                  #     accepts planId: string — PlanPage creates one if absent),
+                  #     accepts planId: string — PlanPage creates one if absent; keyed by plan id),
+                  #   autosaveQueue.ts (React-free save pipeline — one batch in flight at a time, backoff retries) + useAutosave.ts,
                   #   StageRail.tsx (left 280px rail), StageHeader.tsx (shared header + save indicator),
                   #   PlanOverview.tsx (no stage rail; header with trip facts, arrow pipeline of stages with ⓘ description
                   #     tips (StageInfoTip), one focused stage panel with its checklist + "Open stage" button, upcoming-date chips),

@@ -18,11 +18,12 @@ import { useAuthStore } from '../../store/auth'
 import { PlanAccessError } from './PlanAccessError'
 import { buildMeta, planFrom, isForbiddenError } from './planWizard.helpers'
 import { deriveAccess } from '../../lib/tripAccess'
-import { useAutosave, useChecklistContext, useStageProgress, useCompletionGate } from './planWizard.hooks'
+import { useAutosave } from './useAutosave'
+import { useChecklistContext, useStageProgress, useCompletionGate } from './planWizard.hooks'
 import type { StageBodyProps } from './types'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 
-export type { SaveState } from './planWizard.hooks'
+export type { SaveState } from './autosaveQueue'
 
 const BASE_STAGES = createStages()
 

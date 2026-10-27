@@ -44,7 +44,8 @@ export function PlanPage() {
 
   return (
     <>
-      <PlanWizard planId={id} initialStage={stage} />
+      {/* Keyed so switching trips remounts it: a fresh autosave queue per plan. */}
+      <PlanWizard key={id} planId={id} initialStage={stage} />
       {showSetup && <TripSetupDialog tripId={id} onClose={() => setShowSetup(false)} onCancel={handleCancelSetup} />}
     </>
   )
