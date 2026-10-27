@@ -56,7 +56,7 @@ const resupplyStopSchema = z.object({
   status: resupplyStatus.catch('unconfirmed'),
 })
 
-const storedFoodSchema = z.object({
+export const storedFoodSchema = z.object({
   meals: z.preprocess(
     (v) => (Array.isArray(v) ? v.map(withDayNumber) : v),
     lenientArray(z.union([mealEntrySchema, legacyMealEntrySchema])),
