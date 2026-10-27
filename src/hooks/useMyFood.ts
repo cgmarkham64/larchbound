@@ -5,11 +5,16 @@ import type { MyFoodData } from '../components/plan/types'
 
 const myFoodKey = (tripId: string | undefined) => ['myFood', tripId]
 
+// Only the caller ever writes their own food, and every edit goes into the
+// cache before it's saved — so the cache is never behind the server. A
+// background refetch (window focus, remount) could only land a pre-edit copy
+// over an edit still waiting on the autosave debounce.
 export function useMyFood(tripId: string | undefined) {
   return useQuery({
     queryKey: myFoodKey(tripId),
     queryFn: () => fetchMyFood(tripId!),
     enabled: !!tripId,
+    staleTime: Infinity,
   })
 }
 

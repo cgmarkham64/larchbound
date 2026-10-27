@@ -12,6 +12,24 @@ const str = z.string().catch('')
 const optionalNum = z.number().optional().catch(undefined)
 const resupplyStatus = z.enum(['unconfirmed', 'shipped'])
 
+/**
+ * An array whose bad elements are dropped one by one. A plain z.array(...).catch
+ * would discard every element over one bad one — and the UI then saves that
+ * empty list over the person's real data.
+ */
+function lenientArray<T extends z.ZodType>(item: T) {
+  return z.array(z.unknown()).transform((entries) => entries.flatMap((entry) => {
+    const parsed = item.safeParse(entry)
+    return parsed.success ? [parsed.data] : []
+  }))
+}
+
+// A meal day missing its number falls back to its position rather than being dropped.
+function withDayNumber(entry: unknown, i: number): unknown {
+  const parsed = z.record(z.string(), z.unknown()).safeParse(entry)
+  return parsed.success && typeof parsed.data.n !== 'number' ? { ...parsed.data, n: i + 1 } : entry
+}
+
 const mealItemSchema = z.object({
   id: z.string().catch(() => crypto.randomUUID()),
   name: str, kcal: num, proteinG: num, fatG: num, carbsG: num, weightOz: num,
@@ -39,9 +57,12 @@ const resupplyStopSchema = z.object({
 })
 
 const storedFoodSchema = z.object({
-  meals: z.array(z.union([mealEntrySchema, legacyMealEntrySchema])).optional().catch(undefined),
+  meals: z.preprocess(
+    (v) => (Array.isArray(v) ? v.map(withDayNumber) : v),
+    lenientArray(z.union([mealEntrySchema, legacyMealEntrySchema])),
+  ).optional().catch(undefined),
   mealsLocked: z.boolean().optional().catch(undefined),
-  resupplyStops: z.array(resupplyStopSchema).optional().catch(undefined),
+  resupplyStops: lenientArray(resupplyStopSchema).optional().catch(undefined),
   targets: z.object({ calories: str, protein: str, fat: str, carbs: str }).optional().catch(undefined),
   // Single-stop resupply, from before multi-stop.
   resupplyFields: z.record(z.string(), z.string()).optional().catch(undefined),

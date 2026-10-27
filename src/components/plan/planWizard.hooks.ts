@@ -79,6 +79,18 @@ function settleFlush(sent: PendingSave, sentAt: EditVersions, latest: EditVersio
   return { pending, state }
 }
 
+type Ref<T> = { current: T }
+
+// Leaving the plan (or switching trip) inside the debounce window sends the
+// edits now — they're already in the food cache, so dropping them would show
+// unsaved data as saved.
+function useFlushOnUnmount(saveTimer: Ref<ReturnType<typeof setTimeout> | undefined>, pending: Ref<PendingSave>, flush: () => void) {
+  useEffect(() => () => {
+    clearTimeout(saveTimer.current)
+    if (!isPendingEmpty(pending.current)) flush()
+  }, [saveTimer, pending, flush])
+}
+
 // Owns the debounced-save pipeline. Only the stages changed since the last
 // flush are sent (the server writes each to its own path), so collaborators
 // editing different stages don't overwrite each other. The caller's own food
@@ -91,8 +103,6 @@ export function useAutosave(planId: string, doUpdate: DoUpdate) {
   const edits     = useEditVersions()
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  useEffect(() => () => clearTimeout(saveTimer.current), [])
-
   const flush = useCallback(() => {
     const sent = pending.current
     const sentAt = edits.snapshot()
@@ -104,6 +114,8 @@ export function useAutosave(planId: string, doUpdate: DoUpdate) {
       setSaveState(settled.state)
     })
   }, [planId, doUpdate, doSaveFood, edits])
+
+  useFlushOnUnmount(saveTimer, pending, flush)
 
   const queue = useCallback((next: Partial<PendingSave>) => {
     edits.stamp(next)

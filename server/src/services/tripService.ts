@@ -111,6 +111,13 @@ function stagePatchUpdate(planStages: unknown): Record<string, unknown> {
   return update
 }
 
+// trip.set() treats a dotted key as a path, so `"planStages.food.meals"` would
+// get past the stage-key check and the personal-food stripping above.
+function rejectPathKeys(body: Record<string, unknown>) {
+  const bad = Object.keys(body).find((k) => k.includes('.') || k.startsWith('$'))
+  if (bad) throw new HttpError(400, `Invalid field: ${bad}`)
+}
+
 function directFieldUpdate(body: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(DIRECT_WRITE_FIELDS.filter((f) => f in body).map((f) => [f, body[f]]))
 }
@@ -121,6 +128,7 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
   if (!canWrite(trip, sub)) throw new HttpError(403, 'Forbidden')
 
   // Validate the stage patch before writing anything, so a bad key can't leave a half-applied update.
+  rejectPathKeys(body)
   const { planStages, ...rest } = body
   const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(planStages) }
   for (const f of DIRECT_WRITE_FIELDS) delete rest[f]
