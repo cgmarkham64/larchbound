@@ -220,6 +220,8 @@ export interface StageBodyProps {
   tripStatus?: string
   trip?: Trip
   canEdit?: boolean
+  /** Journal writes are owner-only, even for edit-role collaborators. */
+  isOwner?: boolean
   onEditTrip?: () => void
   /** The caller's own food (null until they save any); Food stage only. */
   myFood?: MyFoodData | null

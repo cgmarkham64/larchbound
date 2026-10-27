@@ -36,6 +36,15 @@ function splitLegacyFood(food: FoodRecord): { personal: FoodRecord; shared: Food
 }
 
 /**
+ * The shared part of a `planStages.food` patch. Personal keys are dropped: they
+ * live in each person's PlanFood, and anything written to the trip would be
+ * deleted by the next migrateLegacyFood without being saved anywhere.
+ */
+export function sharedFoodPatch(food: unknown): unknown {
+  return isFoodRecord(food) ? splitLegacyFood(food).shared : food
+}
+
+/**
  * Trips planned before per-person food stored the owner's meals on the trip.
  * Moves them into the owner's PlanFood doc and strips them from the trip, so
  * collaborators never see them. No-op (no DB calls) once migrated.

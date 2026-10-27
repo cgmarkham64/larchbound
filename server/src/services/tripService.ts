@@ -1,7 +1,7 @@
 import { Trip } from '../models/Trip'
 import { UserProfile } from '../models/UserProfile'
 import { HttpError } from '../utils/routeHelpers'
-import { isFoodRecord, migrateLegacyFood } from './planFoodService'
+import { isFoodRecord, migrateLegacyFood, sharedFoodPatch } from './planFoodService'
 
 // Keys allowed under planStages — also guards the `planStages.<key>` update
 // paths against client-supplied dots or `$` operators.
@@ -106,7 +106,7 @@ function stagePatchUpdate(planStages: unknown): Record<string, unknown> {
   const update: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(planStages)) {
     if (!(STAGE_IDS as readonly string[]).includes(key)) throw new HttpError(400, `Unknown plan stage: ${key}`)
-    update[`planStages.${key}`] = value
+    update[`planStages.${key}`] = key === 'food' ? sharedFoodPatch(value) : value
   }
   return update
 }

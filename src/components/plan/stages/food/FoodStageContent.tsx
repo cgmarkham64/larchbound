@@ -48,7 +48,7 @@ export function FoodStageContent({ plan, onChange, onProgress, trip, onJump, can
             meals={s.meals}
             tripTitle={trip?.title ?? 'Untitled Trip'}
             onStopsChange={s.setResupplyStops}
-            onRemoveWaypoint={handleRemoveWaypoint}
+            onRemoveWaypoint={canEdit ? handleRemoveWaypoint : undefined}
             onAddStop={() => onJump('route')}
           />
           <BearCanNeedCard need={s.bearCanNeed} onChange={canEdit ? s.setBearCanNeed : undefined} onJump={onJump} />

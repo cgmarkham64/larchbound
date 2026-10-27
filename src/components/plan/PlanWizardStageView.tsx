@@ -44,11 +44,13 @@ export function PlanWizardStageView({
         <StageBody
           onJump={jumpTo}
           plan={plan}
-          onChange={onChange}
+          // Viewers can't write the shared plan; their only save is their own food.
+          onChange={canEdit ? onChange : undefined}
           onProgress={onProgress}
           tripStatus={tripStatus}
           trip={trip}
           canEdit={canEdit}
+          isOwner={isOwner}
           onEditTrip={onEditTrip}
           myFood={myFood}
           onMyFoodChange={onMyFoodChange}

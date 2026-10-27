@@ -12,7 +12,8 @@ type ResupplySectionProps = {
   meals: MealRow[]
   tripTitle: string
   onStopsChange: (stops: ResupplyStop[]) => void
-  onRemoveWaypoint: (waypointId: string) => void
+  /** Removes the waypoint from the shared route; omitted for viewers. */
+  onRemoveWaypoint?: (waypointId: string) => void
   onAddStop: () => void
 }
 
@@ -51,7 +52,7 @@ export function ResupplySection({ waypoints, stops, meals, tripTitle, onStopsCha
 
   function removeStop(waypointId: string) {
     onStopsChange(stops.filter(s => s.id !== waypointId))
-    onRemoveWaypoint(waypointId)
+    onRemoveWaypoint?.(waypointId)
   }
 
   const stopsOrdered  = orderStops(waypoints, stops)
@@ -78,7 +79,7 @@ export function ResupplySection({ waypoints, stops, meals, tripTitle, onStopsCha
           <Fragment key={item.wp.id}>
             <ResupplyStopCard
               item={item} boxLabel={`Box ${i + 1}`} boxFromDay={boxFromDay} boxToDay={boxToDay} meals={meals} tripTitle={tripTitle}
-              onUpdate={updateStop} onRemove={removeStop}
+              onUpdate={updateStop} onRemove={onRemoveWaypoint ? removeStop : undefined}
             />
             {showBox && <SegmentStrip label={`Box ${i + 1}`} fromDay={boxFromDay!} toDay={boxToDay!} meals={meals} />}
           </Fragment>

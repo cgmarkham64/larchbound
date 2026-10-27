@@ -2,7 +2,7 @@ import { IconLock } from '../../../icons'
 import { JournalSection } from '../../../journal/JournalSection'
 import type { StageBodyProps } from '../../types'
 
-export function JournalStage({ tripStatus, trip, canEdit }: StageBodyProps) {
+export function JournalStage({ tripStatus, trip, isOwner }: StageBodyProps) {
   const isLocked = !tripStatus || tripStatus === 'planning' || tripStatus === 'ready'
 
   if (isLocked) {
@@ -30,7 +30,7 @@ export function JournalStage({ tripStatus, trip, canEdit }: StageBodyProps) {
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="px-8 py-6 max-w-3xl">
-        <JournalSection trip={trip} readOnly={!canEdit} />
+        <JournalSection trip={trip} readOnly={!isOwner} />
       </div>
     </div>
   )
