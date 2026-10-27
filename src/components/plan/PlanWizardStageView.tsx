@@ -24,7 +24,7 @@ export function PlanWizardStageView({
   trip: Trip
   canEdit: boolean
   onEditTrip: () => void
-  myFood: MyFoodData | null | undefined
+  myFood: StageBodyProps['myFood']
   onMyFoodChange: (food: MyFoodData) => void
 }) {
   return (

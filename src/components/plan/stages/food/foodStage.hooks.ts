@@ -10,13 +10,10 @@ import {
   isLegacy, migrateMealEntry, blankMeals, estimateDayKcalTarget, parseTarget, rowKcalAndOz,
 } from './foodStage.helpers'
 
-// Fields saved before multi-stop resupply; the server moves them into the
-// owner's own food along with the rest of the old trip-level food slice.
-type LegacyFood = { resupplyFields?: Record<string, string>; resupplyStatus?: 'unconfirmed' | 'shipped' }
-
 type MyFood = StageBodyProps['myFood']
 
-function migrateLegacyStops(legacy: LegacyFood | undefined): ResupplyStop[] {
+// Single-stop resupply fields saved before multi-stop resupply.
+function migrateLegacyStops(legacy: MyFood): ResupplyStop[] {
   const fields = legacy?.resupplyFields ?? {}
   if (!fields.holdAddress && !fields.shipBy) return []
   return [{
@@ -30,7 +27,7 @@ function migrateLegacyStops(legacy: LegacyFood | undefined): ResupplyStop[] {
 
 function initialMeals(myFood: MyFood, plan: StageBodyProps['plan'], trip: StageBodyProps['trip']): MealRow[] {
   if (myFood?.meals !== undefined) {
-    return (myFood.meals as unknown[]).map(m => isLegacy(m) ? migrateMealEntry(m) : m as MealRow)
+    return myFood.meals.map(m => isLegacy(m) ? migrateMealEntry(m) : m)
   }
   if (plan !== undefined) return blankMeals(trip?.startDate, trip?.endDate)
   return DEMO_MEALS
@@ -51,11 +48,10 @@ function initialTargets(myFood: MyFood, macroDefaults: MacroTargets | undefined)
 
 export function useFoodState(myFood: MyFood, plan: StageBodyProps['plan'], trip: StageBodyProps['trip']) {
   const macroDefaults = useAuthStore(s => s.user?.preferences?.macroTargets)
-  const legacy = myFood as LegacyFood | null | undefined
 
   const [meals, setMeals] = useState<MealRow[]>(() => initialMeals(myFood, plan, trip))
   const [mealsLocked, setMealsLocked] = useState(() => myFood?.mealsLocked ?? false)
-  const [resupplyStops, setResupplyStops] = useState<ResupplyStop[]>(() => myFood?.resupplyStops ?? migrateLegacyStops(legacy ?? undefined))
+  const [resupplyStops, setResupplyStops] = useState<ResupplyStop[]>(() => myFood?.resupplyStops ?? migrateLegacyStops(myFood))
   const [bearCanNeed, setBearCanNeed] = useState<BearCanNeed>(() => plan?.food?.bearCanNeed ?? '')
   const [targets, setTargets] = useState<Record<TargetField, string>>(() => initialTargets(myFood, macroDefaults))
   const [activeDayIdx, setActiveDayIdx] = useState<number | null>(null)

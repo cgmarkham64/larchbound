@@ -21,6 +21,7 @@ import { requestLogger } from './middleware/requestLogger'
 import { errorHandler } from './middleware/errorHandler'
 import { logger } from './utils/logger'
 import { registerProcessLogging, registerMongoLogging } from './utils/lifecycleLogging'
+import { migrateAllLegacyFood } from './services/planFoodService'
 
 const DEFAULT_PORT = 8000
 // CloudFront is the one proxy in front of the API; trusting one hop makes req.ip
@@ -64,10 +65,23 @@ app.use('/api/ai-usage', requireAuth, aiUsageRouter)
 
 app.use(errorHandler)
 
+// A failed migration is logged (and alarms) but doesn't keep the API down —
+// it retries on the next restart.
+async function runLegacyFoodMigration() {
+  try {
+    const migrated = await migrateAllLegacyFood()
+    if (migrated > 0) logger.info({ migrated }, 'Moved legacy trip food into per-person PlanFood')
+  } catch (err) {
+    logger.error({ err }, 'Legacy food migration failed')
+  }
+}
+
 mongoose
   .connect(MONGODB_URI)
-  .then(() => {
+  .then(async () => {
     logger.info('MongoDB connected')
+    // Before listening, so no request ever sees an owner's meals on a shared trip.
+    await runLegacyFoodMigration()
     app.listen(PORT, () => logger.info(`API running on http://localhost:${PORT}`))
   })
   .catch((err) => {

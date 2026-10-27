@@ -1,5 +1,6 @@
 import type { MacroTargets } from '../../types/auth'
-import type { MyFoodData, PlanData, StageId } from './types'
+import type { PlanData, StageId } from './types'
+import type { StoredFood } from '../../lib/planFood'
 import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/routeStage.helpers'
 import { isGearReviewNeeded } from './stages/weather/weatherStage.helpers'
 
@@ -18,7 +19,7 @@ export interface ChecklistContext {
   /** Account-level macro defaults, used by Food until the plan saves its own targets. */
   macroDefaults?: MacroTargets
   /** The signed-in person's own food — Food progress is per person. */
-  myFood?: MyFoodData | null
+  myFood?: StoredFood | null
 }
 
 const EXPOSURE_WATER_ITEM = 'Exposure & water annotated'

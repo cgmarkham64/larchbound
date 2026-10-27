@@ -3,6 +3,7 @@ import type { MyFoodData, PlanData, PlanView, Stage } from './types'
 import { computeStages } from './planWizard.helpers'
 import { allStageChecklists, type ChecklistContext } from './stageChecklists'
 import type { useUpdatePlan } from '../../hooks/usePlans'
+import type { StoredFood } from '../../lib/planFood'
 import { useCacheMyFood, useSaveMyFood } from '../../hooks/useMyFood'
 import { useAuthStore } from '../../store/auth'
 import type { Trip } from '../../types'
@@ -119,7 +120,7 @@ export function useAutosave(planId: string, doUpdate: DoUpdate) {
   return { saveState, handleChange, handleMyFoodChange }
 }
 
-export function useChecklistContext(waypoints: Trip['waypoints'], myFood: MyFoodData | null | undefined): ChecklistContext {
+export function useChecklistContext(waypoints: Trip['waypoints'], myFood: StoredFood | null | undefined): ChecklistContext {
   const macroDefaults = useAuthStore((s) => s.user?.preferences?.macroTargets)
   return useMemo(() => ({
     resupplyWaypointIds: (waypoints ?? []).filter(w => w.type === 'resupply').map(w => w.id),

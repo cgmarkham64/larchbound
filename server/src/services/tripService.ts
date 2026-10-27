@@ -1,7 +1,8 @@
 import { Trip } from '../models/Trip'
 import { UserProfile } from '../models/UserProfile'
 import { HttpError } from '../utils/routeHelpers'
-import { isFoodRecord, migrateLegacyFood, sharedFoodPatch } from './planFoodService'
+import { isPlainObject } from '../utils/isPlainObject'
+import { sharedFoodPatch } from './planFoodService'
 
 // Keys allowed under planStages — also guards the `planStages.<key>` update
 // paths against client-supplied dots or `$` operators.
@@ -84,25 +85,24 @@ export async function fetchTripForOwner(tripId: string, sub: string): Promise<Tr
   return trip
 }
 
-/** Lists the caller's owned + shared trips, with legacy per-person food moved out. */
+/** Lists the caller's owned + shared trips. */
 export async function listTripsForUser(sub: string) {
   const trips = await Trip.find({ $or: [{ ownerSub: sub }, { 'sharedWith.sub': sub }] })
     .populate('loadoutId')
     .lean<TripLean[]>()
-  const migrated = await Promise.all(trips.map((t) => migrateLegacyFood(t)))
-  return Promise.all(migrated.map(populateTripUsers))
+  return Promise.all(trips.map(populateTripUsers))
 }
 
 export async function getTripForUser(tripId: string, sub: string) {
   const trip = await fetchTripForRead(tripId, sub, 'loadoutId')
-  return populateTripUsers(await migrateLegacyFood(trip))
+  return populateTripUsers(trip)
 }
 
 // Each stage is written to its own path so editors working on different stages
 // don't overwrite each other — the client only sends the stages that changed.
 function stagePatchUpdate(planStages: unknown): Record<string, unknown> {
   if (planStages === undefined) return {}
-  if (!isFoodRecord(planStages)) throw new HttpError(400, 'planStages must be an object')
+  if (!isPlainObject(planStages)) throw new HttpError(400, 'planStages must be an object')
   const update: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(planStages)) {
     if (!(STAGE_IDS as readonly string[]).includes(key)) throw new HttpError(400, `Unknown plan stage: ${key}`)
@@ -119,8 +119,6 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
   const trip = await Trip.findById(tripId)
   if (!trip) throw new HttpError(404, 'Not found')
   if (!canWrite(trip, sub)) throw new HttpError(403, 'Forbidden')
-  // Must run before a food-stage patch replaces planStages.food.
-  await migrateLegacyFood(trip.toObject())
 
   // Validate the stage patch before writing anything, so a bad key can't leave a half-applied update.
   const { planStages, ...rest } = body

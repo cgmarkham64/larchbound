@@ -33,7 +33,7 @@ function PlanWizardContent({
   onChange: (patch: Partial<PlanData>) => void
   onProgress: (done: number, total: number) => void
   onEditTrip: () => void
-  myFood: MyFoodData | null | undefined
+  myFood: StageBodyProps['myFood']
   onMyFoodChange: (food: MyFoodData) => void
 }) {
   if (view === 'overview') {
@@ -101,7 +101,7 @@ interface PlanWizardShellProps {
   saveState: SaveState
   onChange: (patch: Partial<PlanData>) => void
   onProgress: (done: number, total: number) => void
-  myFood: MyFoodData | null | undefined
+  myFood: StageBodyProps['myFood']
   onMyFoodChange: (food: MyFoodData) => void
 }
 

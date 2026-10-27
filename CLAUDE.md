@@ -82,7 +82,7 @@ src/
                   #   users.ts (searchUsers by name/email, shareTrip),
                   #   notifications.ts (fetchNotifications, acceptInvite, declineInvite, markAllRead, dismissNotification),
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
-                  #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food),
+                  #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema),
                   #   utils.ts (initials, extractApiError — shared across components),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
   routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips unless `?home` search param is set),
@@ -179,7 +179,8 @@ server/
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
                   #   food.ts (POST /macros — AI-assisted macro lookup), aiUsage.ts (GET / — per-user quota summary)
     utils/        # logger.ts (pino — JSON in prod, pino-pretty in dev; toError), lifecycleLogging.ts (process + Mongo events),
-                  #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*), clientErrorReport.ts
+                  #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*), clientErrorReport.ts,
+                  #   isPlainObject.ts (shared non-null, non-array object guard)
     index.ts      # Express app, MongoDB connect; trust proxy 1 (CloudFront); /api/auth, /health, /api/health,
                   #   /api/client-errors public, all other routes behind requireAuth
   .env            # PORT=8000, MONGODB_URI, ANTHROPIC_API_KEY, JWT_SECRET, CORS_ORIGIN, AI_FEATURES_ENABLED
@@ -217,7 +218,7 @@ docker compose.yml  # Four services on larchbound-net:
 |----------------|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | GET/POST       | `/api/trips`     | List owned+shared trips / create trip (ownerSub set server-side)                                                                                                                                                                                                                                                  |
 | GET/PUT/DELETE | `/api/trips/:id` | Read (owner or shared) / update (owner or `edit`-role collaborator; `read` role gets 403) / delete (owner only). GET and PUT responses populate `sharedWith` as `{ sub, name, role }[]`. PUT accepts `gpxPlanned` and `gpxTracks`; non-owners cannot overwrite `sharedWith`. `planStages` in a PUT is a **patch** — each stage key is `$set` to its own path, so collaborators editing different stages don't clobber each other; unknown stage keys are a 400. |
-| GET/PUT        | `/api/trips/:id/food` | The caller's **own** Food stage (`{ food }`) — meals, targets, resupply status. Any collaborator incl. viewers; never visible to others. The shared `planStages.food` holds only `bearCanNeed`. Legacy trip-level meals are moved into the owner's PlanFood on first read. Deleted with the trip / when the member leaves or is removed. |
+| GET/PUT        | `/api/trips/:id/food` | The caller's **own** Food stage (`{ food }`) — meals, targets, resupply status. Any collaborator incl. viewers; never visible to others. The shared `planStages.food` holds only `bearCanNeed`. Legacy trip-level meals are moved into the owner's PlanFood by `migrateAllLegacyFood()` at API startup (before listening). Personal keys in a `planStages.food` patch are stripped. The client parses the response with a lenient Zod schema (`src/lib/planFood.ts`) that accepts legacy meal shapes. Deleted with the trip / when the member leaves or is removed. |
 | POST           | `/api/trips/:id/share` | Send a collaboration invite notification to a user by `sub` (owner only); idempotent; does not add to `sharedWith` directly. |
 | DELETE         | `/api/trips/:id/share/:sub` | Remove a collaborator (owner only); also cancels any pending invite notification for that user. |
 | POST           | `/api/trips/:id/permits/suggest` | (Permit AI endpoints require edit access.) AI-powered permit resource scan — returns `{ links: PermitLink[] }` (url, title, description, tier) for the trip's route area. |

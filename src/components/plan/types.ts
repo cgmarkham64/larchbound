@@ -1,4 +1,5 @@
 import type { Trip } from '../../types'
+import type { StoredFood } from '../../lib/planFood'
 
 export type StageId = 'route' | 'weather' | 'permits' | 'food' | 'gear' | 'depart' | 'journal'
 
@@ -224,6 +225,6 @@ export interface StageBodyProps {
   isOwner?: boolean
   onEditTrip?: () => void
   /** The caller's own food (null until they save any); Food stage only. */
-  myFood?: MyFoodData | null
+  myFood?: StoredFood | null
   onMyFoodChange?: (food: MyFoodData) => void
 }
