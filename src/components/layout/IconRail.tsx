@@ -60,9 +60,13 @@ export function IconRail() {
     <>
       <nav className="w-16 shrink-0 bg-surface border-r border-border flex flex-col items-center py-4 pb-5 gap-0.5 h-full">
         <Link
-          to="/trips"
-          aria-label="LarchBound — Trips"
+          to="/"
+          state={{ showLanding: true }}
+          aria-label="LarchBound — Home"
+          // Exact, or "/" would match every route; active = you're on the landing page
+          activeOptions={{ exact: true }}
           className="mb-5 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+          activeProps={{ className: 'ring-2 ring-offset-2 ring-offset-surface ring-pine-border' }}
         >
           <BrandMark className="block size-8" />
         </Link>

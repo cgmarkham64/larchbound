@@ -2,12 +2,14 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getRegistrationStatus } from '../../lib/auth'
 import { LOCAL_AUTH } from '../../lib/keycloak'
+import { useIsSignedIn } from '../../hooks/useIsSignedIn'
 import { Wordmark } from '../ui/Wordmark'
 import { MountainsSvg } from '../layout/Scenery'
 import { CTA_PRIMARY, CTA_SECONDARY, EYEBROW } from './landing.constants'
 
 /** Night sky + hero wordmark, headline and beta CTA, ending on the AuthLayout ranges. */
 export function LandingHero() {
+  const signedIn = useIsSignedIn()
   return (
     <section className="relative bg-(--scene-sky-top) text-center">
       <svg aria-hidden="true" viewBox="0 0 1440 300" preserveAspectRatio="none" className="absolute inset-0 w-full h-full opacity-60">
@@ -34,7 +36,7 @@ export function LandingHero() {
           A backcountry trip planner and logbook. Route, weather, permits, food and gear in one guided plan,
           then a journal for when you're home.
         </p>
-        <BetaCta />
+        {signedIn ? <SignedInCta /> : <BetaCta />}
       </div>
 
       {/* Same height as the auth header so LandingFooter's lake reflects these ranges correctly */}
@@ -66,6 +68,15 @@ function BetaCta() {
       <p className={`${EYEBROW} text-amber min-h-5`}>
         {status && (status.remaining === 1 ? '1 beta spot left' : `${status.remaining} beta spots left`)}
       </p>
+    </div>
+  )
+}
+
+/** Shown when a signed-in user opens the landing page from the nav-rail logo. */
+function SignedInCta() {
+  return (
+    <div className="mt-1.5">
+      <Link to="/trips" className={CTA_PRIMARY}>Back to your trips</Link>
     </div>
   )
 }

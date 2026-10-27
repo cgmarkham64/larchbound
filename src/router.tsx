@@ -20,6 +20,13 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({ routeTree, defaultNotFoundComponent: NotFoundPage })
 
+declare module '@tanstack/history' {
+  interface HistoryState {
+    /** Lets a signed-in user view the landing page instead of being redirected to /trips */
+    showLanding?: boolean
+  }
+}
+
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
