@@ -97,16 +97,7 @@ export const WAYPOINT_LABEL: Record<WaypointType, string> = {
   other: 'Other',
 }
 
-export const WAYPOINT_TYPES: WaypointType[] = [
-  'campsite',
-  'wildlife',
-  'viewpoint',
-  'no-water',
-  'some-water',
-  'lots-of-water',
-  'resupply',
-  'other',
-]
+export { WAYPOINT_TYPES } from '../../types'
 
 export const DEFAULT_FORM = { label: '', type: 'campsite' as WaypointType, notes: '' }
 

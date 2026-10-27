@@ -6,7 +6,7 @@ import { Notification } from '../models/Notification'
 import { asyncRoute, requireOwner, HttpError } from '../utils/routeHelpers'
 import {
   normalizeShared, fetchTripForRead, fetchTripForEdit, partySizeFor, SharedEntry,
-  listTripsForUser, getTripForUser, updateTrip,
+  listTripsForUser, getTripForUser, createTrip, updateTrip,
 } from '../services/tripService'
 import { getMyFood, saveMyFood, deleteTripFood, deleteMemberFood } from '../services/planFoodService'
 import { suggestPermits, lookupPermit, pickZoneProduct } from '../services/permitService'
@@ -33,7 +33,7 @@ router.get('/:id', asyncRoute(async (req, res) => {
 }))
 
 router.post('/', asyncRoute(async (req, res) => {
-  const trip = await Trip.create({ ...req.body, ownerSub: req.user.sub, sharedWith: [] })
+  const trip = await createTrip(req.user.sub, req.body as Record<string, unknown>)
   res.status(201).json(trip)
 }))
 

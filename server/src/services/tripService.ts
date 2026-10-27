@@ -3,6 +3,7 @@ import { UserProfile } from '../models/UserProfile'
 import { HttpError } from '../utils/routeHelpers'
 import { isPlainObject } from '../utils/isPlainObject'
 import { sharedFoodPatch } from './planFoodService'
+import { parseWaypoints } from '../utils/waypoints'
 
 // Keys allowed under planStages — also guards the `planStages.<key>` update
 // paths against client-supplied dots or `$` operators.
@@ -119,7 +120,15 @@ function rejectPathKeys(body: Record<string, unknown>) {
 }
 
 function directFieldUpdate(body: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(DIRECT_WRITE_FIELDS.filter((f) => f in body).map((f) => [f, body[f]]))
+  const update = Object.fromEntries(DIRECT_WRITE_FIELDS.filter((f) => f in body).map((f) => [f, body[f]]))
+  if ('waypoints' in update) update.waypoints = parseWaypoints(update.waypoints)
+  return update
+}
+
+export async function createTrip(sub: string, body: Record<string, unknown>) {
+  rejectPathKeys(body)
+  const waypoints = 'waypoints' in body ? { waypoints: parseWaypoints(body.waypoints) } : {}
+  return Trip.create({ ...body, ...waypoints, ownerSub: sub, sharedWith: [] })
 }
 
 export async function updateTrip(tripId: string, sub: string, body: Record<string, unknown>) {
