@@ -1,6 +1,7 @@
 import { Types } from 'mongoose'
 import { Trip } from '../models/Trip'
 import { PlanFood } from '../models/PlanFood'
+import { Migration } from '../models/Migration'
 import { HttpError } from '../utils/routeHelpers'
 import { isPlainObject } from '../utils/isPlainObject'
 
@@ -45,36 +46,54 @@ export function sharedFoodPatch(food: unknown): unknown {
   return isPlainObject(food) ? splitLegacyFood(food).shared : food
 }
 
-// Moves one trip's legacy personal food into the owner's PlanFood (never
-// overwriting one they already have) and strips it from the trip.
-async function migrateTripFood(trip: LegacyTrip): Promise<void> {
-  const food = sharedFoodSlice(trip)
-  if (!food) return
-  const { personal } = splitLegacyFood(food)
-  if (Object.keys(personal).length === 0) return
+const LEGACY_FOOD_MIGRATION_ID = 'legacy-trip-food-to-plan-food'
 
-  await PlanFood.updateOne(
-    { tripId: trip._id, sub: trip.ownerSub },
-    { $setOnInsert: { data: personal } },
-    { upsert: true },
-  )
-  const unset = Object.fromEntries(Object.keys(personal).map((k) => [`planStages.food.${k}`, '']))
-  await Trip.collection.updateOne({ _id: trip._id }, { $unset: unset })
+interface LegacyMove {
+  tripId: Types.ObjectId
+  ownerSub: string
+  personal: FoodRecord
+}
+
+function legacyMoveFor(trip: LegacyTrip): LegacyMove | null {
+  const food = sharedFoodSlice(trip)
+  if (!food) return null
+  const { personal } = splitLegacyFood(food)
+  return Object.keys(personal).length > 0 ? { tripId: trip._id, ownerSub: trip.ownerSub, personal } : null
+}
+
+// Copies each owner's legacy food into their PlanFood (never overwriting one
+// they already have), then strips it from the trips — copy first, so a failed
+// copy never leaves the food deleted.
+async function applyLegacyMoves(moves: LegacyMove[]): Promise<void> {
+  if (moves.length === 0) return
+  await PlanFood.bulkWrite(moves.map(({ tripId, ownerSub, personal }) => ({
+    updateOne: { filter: { tripId, sub: ownerSub }, update: { $setOnInsert: { data: personal } }, upsert: true },
+  })))
+  await Trip.collection.bulkWrite(moves.map(({ tripId, personal }) => ({
+    updateOne: {
+      filter: { _id: tripId },
+      update: { $unset: Object.fromEntries(Object.keys(personal).map((k) => [`planStages.food.${k}`, ''])) },
+    },
+  })))
 }
 
 /**
  * Trips planned before per-person food stored the owner's meals on the trip.
- * Runs at startup, before the API takes requests. Idempotent: once every trip
- * is migrated it's one query that matches nothing.
+ * Runs once at startup, before the API takes requests; a completion marker
+ * skips it on later restarts. Safe to skip: trip updates strip personal food
+ * keys and reject dotted paths, so no new legacy food can appear.
  * Returns how many trips were migrated.
  */
 export async function migrateAllLegacyFood(): Promise<number> {
+  if (await Migration.exists({ _id: LEGACY_FOOD_MIGRATION_ID })) return 0
   const legacy = await Trip.collection
     .find({ $or: PERSONAL_FOOD_KEYS.map((k) => ({ [`planStages.food.${k}`]: { $exists: true } })) })
     .project<LegacyTrip>({ ownerSub: 1, 'planStages.food': 1 })
     .toArray()
-  for (const trip of legacy) await migrateTripFood(trip)
-  return legacy.length
+  const moves = legacy.map(legacyMoveFor).filter((m): m is LegacyMove => m !== null)
+  await applyLegacyMoves(moves)
+  await Migration.create({ _id: LEGACY_FOOD_MIGRATION_ID, completedAt: new Date() })
+  return moves.length
 }
 
 /** The caller's own food for a trip they can read — viewers plan their own food too. */

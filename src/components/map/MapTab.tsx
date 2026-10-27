@@ -13,21 +13,23 @@ import { useEscapeKeyDismiss } from './useEscapeKeyDismiss'
 
 interface Props {
   trip: Trip
+  canEdit: boolean
   onTripUpdated: (trip: Trip) => void
 }
 
-export function MapTab({ trip, onTripUpdated }: Props) {
+export function MapTab({ trip, canEdit, onTripUpdated }: Props) {
   const geometry = computeMapGeometry(trip)
   const addForm = useAddWaypointForm(trip, geometry.waypoints, onTripUpdated)
   const editForm = useEditWaypointForm(trip, geometry.waypoints, onTripUpdated)
   const interaction = useMapInteraction()
-  const handlers = useMapClickHandlers(addForm, editForm, interaction)
+  const handlers = useMapClickHandlers(addForm, editForm, interaction, canEdit)
   useEscapeKeyDismiss(addForm, editForm, interaction)
 
   return (
     <div className="flex flex-col h-full">
       <MapControlsBar
         trip={trip}
+        canEdit={canEdit}
         onTripUpdated={onTripUpdated}
         waypoints={geometry.waypoints}
         addMode={addForm.addMode}

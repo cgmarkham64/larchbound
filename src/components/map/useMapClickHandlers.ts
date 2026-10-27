@@ -3,11 +3,23 @@ import type { useAddWaypointForm } from './useAddWaypointForm'
 import type { useEditWaypointForm } from './useEditWaypointForm'
 import type { useMapInteraction } from './useMapInteraction'
 
-export function useMapClickHandlers(
-  addForm: ReturnType<typeof useAddWaypointForm>,
-  editForm: ReturnType<typeof useEditWaypointForm>,
-  interaction: ReturnType<typeof useMapInteraction>
-) {
+type AddForm = ReturnType<typeof useAddWaypointForm>
+type EditForm = ReturnType<typeof useEditWaypointForm>
+type Interaction = ReturnType<typeof useMapInteraction>
+
+// Viewers can pan and select markers, but every add/edit/delete entry point is a no-op.
+function readOnlyHandlers(addForm: AddForm, interaction: Interaction) {
+  return {
+    handleMapClick: () => interaction.dismissMenus(),
+    handleContextMenu: () => {},
+    handleMarkerContextMenu: () => {},
+    handleMarkerClick: (wp: Waypoint) => { interaction.dismissMenus(); addForm.setFocusId(wp.id) },
+  }
+}
+
+export function useMapClickHandlers(addForm: AddForm, editForm: EditForm, interaction: Interaction, canEdit: boolean) {
+  if (!canEdit) return readOnlyHandlers(addForm, interaction)
+
   function handleMapClick(lat: number, lon: number) {
     interaction.dismissMenus()
     editForm.cancelEdit()

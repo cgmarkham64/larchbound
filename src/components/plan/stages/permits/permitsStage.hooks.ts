@@ -108,6 +108,7 @@ export function useScan(
   setLinks: Dispatch<SetStateAction<PermitLink[]>>,
   lastScanned: string | undefined,
   setLastScanned: Dispatch<SetStateAction<string | undefined>>,
+  canEdit: boolean,
 ) {
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
@@ -124,7 +125,8 @@ export function useScan(
 
   const autoScannedRef = useRef(false)
   useEffect(() => {
-    if (trip?._id && trip.gpxPlanned && !lastScanned && !autoScannedRef.current) {
+    // The scan endpoint needs edit access — viewers just see what's already saved.
+    if (canEdit && trip?._id && trip.gpxPlanned && !lastScanned && !autoScannedRef.current) {
       autoScannedRef.current = true
       runScan()
     }
@@ -265,6 +267,7 @@ export function useZoneDetection(
   setZoneDetectedAt: Dispatch<SetStateAction<string | undefined>>,
   zoneDetectedSignature: string | undefined,
   setZoneDetectedSignature: Dispatch<SetStateAction<string | undefined>>,
+  canEdit: boolean,
 ) {
   const [zoneDetecting, setZoneDetecting] = useState(false)
   const [zoneDetectError, setZoneDetectError] = useState<string | null>(null)
@@ -280,13 +283,15 @@ export function useZoneDetection(
   }
 
   useEffect(() => {
+    // Viewers can't save detected permits or call the zone-product endpoint.
+    if (!canEdit) return
     // Deferred a tick so the detection's state updates don't fire synchronously
     // within this effect — also means a rapid second dep change here cancels the
     // stale run before it starts, instead of letting it kick off unnecessarily.
     const timer = setTimeout(() => { runZoneDetection() }, 0)
     return () => clearTimeout(timer)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trip?._id, trip?.startDate, routeSegments])
+  }, [trip?._id, trip?.startDate, routeSegments, canEdit])
 
   return { zoneDetecting, zoneDetectError, runZoneDetection }
 }
@@ -430,16 +435,17 @@ export function usePermitsStageState(
   onChange: ((patch: Partial<PlanData>) => void) | undefined,
   onProgress: ((done: number, total: number) => void) | undefined,
   trip: Trip | undefined,
+  canEdit: boolean,
 ) {
   const partySize = computePartySize(trip)
   const s = usePermitsPersistedState(plan)
   usePermitsPersist(onChange, s)
   const scanDates = useMemo(() => extractScanDates(s.permits), [s.permits])
 
-  const scan = useScan(trip, s.setLinks, s.lastScanned, s.setLastScanned)
+  const scan = useScan(trip, s.setLinks, s.lastScanned, s.setLastScanned, canEdit)
   const zoneDetection = useZoneDetection(
     trip, plan?.route?.segments, s.permits, s.setPermits, partySize,
-    s.setZoneDetectedAt, s.zoneDetectedSignature, s.setZoneDetectedSignature,
+    s.setZoneDetectedAt, s.zoneDetectedSignature, s.setZoneDetectedSignature, canEdit,
   )
   const dialog = usePermitDialog(s.permits, s.setPermits)
   const lookup = usePermitLookup(trip, s.links, partySize, dialog.setEditingPermit, dialog.setAiPrefill, dialog.setFreeformOpen)

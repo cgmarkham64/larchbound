@@ -8,12 +8,14 @@ import { useGpxImport } from './useGpxImport'
 
 export function GpxMapSection({
   trip,
+  canEdit,
   onTripUpdated,
   showMap = true,
   activeWaypointId,
   onWaypointClick,
 }: {
   trip: Trip
+  canEdit: boolean
   onTripUpdated: (trip: Trip) => void
   showMap?: boolean
   activeWaypointId?: string | null
@@ -25,6 +27,7 @@ export function GpxMapSection({
 
   return (
     <div>
+      {canEdit && (
       <GpxImportPanel
         gpxPlanned={trip.gpxPlanned}
         gpxTracks={geometry.gpxTracks}
@@ -36,6 +39,7 @@ export function GpxMapSection({
         onRemovePlanned={gpx.removePlanned}
         onRemoveTrack={gpx.removeTrack}
       />
+      )}
 
       {gpx.error && <p className="text-fine text-red mb-2">{gpx.error}</p>}
 
@@ -58,7 +62,7 @@ export function GpxMapSection({
       ) : showMap ? (
         <div className="border border-dashed border-border rounded-md px-5 py-7 text-center">
           <div className="text-2xl opacity-20 mb-1.5">🗺</div>
-          <p className="font-mono text-label tracking-widest uppercase text-text-dim">Import a planned route or GPS track above to render the map</p>
+          <p className="font-mono text-label tracking-widest uppercase text-text-dim">{canEdit ? 'Import a planned route or GPS track above to render the map' : 'No route or GPS track imported yet'}</p>
         </div>
       ) : null}
 

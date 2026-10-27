@@ -49,7 +49,7 @@ function PlanWizardContent({
         tripStatus={savedPlan.status}
         isOwner={isOwner}
         onStatusChange={onStatusChange}
-        onEditDetails={onEditTrip}
+        onEditDetails={canEdit ? onEditTrip : undefined}
       />
     )
   }

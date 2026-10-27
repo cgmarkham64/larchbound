@@ -15,8 +15,9 @@ export function WaypointChip({
   wp: Waypoint
   isEditing: boolean
   onSelect: () => void
-  onEdit: () => void
-  onDelete: () => void
+  /** Both omitted for viewers: no remove button or context menu. */
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
 
@@ -25,6 +26,7 @@ export function WaypointChip({
       <div
         onClick={onSelect}
         onContextMenu={(e) => {
+          if (!onEdit || !onDelete) return
           e.preventDefault()
           setMenu({ x: e.clientX, y: e.clientY })
         }}
@@ -45,6 +47,7 @@ export function WaypointChip({
         >
           {WAYPOINT_LABEL[wp.type]}
         </span>
+        {onDelete && (
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onDelete() }}
@@ -53,9 +56,10 @@ export function WaypointChip({
         >
           ×
         </button>
+        )}
       </div>
 
-      {menu && (
+      {menu && onEdit && onDelete && (
         <ChipContextMenu menu={menu} onDismiss={() => setMenu(null)} onEdit={onEdit} onDelete={onDelete} />
       )}
     </>
