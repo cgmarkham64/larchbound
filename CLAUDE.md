@@ -84,7 +84,7 @@ src/
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
                   #   utils.ts (initials, extractApiError — shared across components),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
-  routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips),
+  routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips unless `?home` search param is set),
                   #   trips.tsx, login.tsx, register.tsx,
                   #   map.tsx, photos.tsx, gear.tsx,
                   #   plan.tsx (validateSearch for ?id= param)
@@ -145,7 +145,7 @@ src/
                   #   Wordmark.tsx (LarchBound brand text — Bitter via `font-brand`, pine→gold "Larch", snow "Bound";
                   #     `variant="hero"` swaps the L for the BrandMark glyph;
                   #     mirrored in the Keycloak theme CSS),
-                  #   BrandMark.tsx (the "Larch L" app mark — `tile` = nav-rail header (links to Trips), `glyph` inside the hero
+                  #   BrandMark.tsx (the "Larch L" app mark — `tile` = nav-rail header (links to the landing page via `/?home=true`), `glyph` inside the hero
                   #     Wordmark; geometry in brandMark.geometry.ts, shared with `npm run icons`)
   hooks/          # useTrips.ts (+ useUnshareTrip, useLeaveTrip), useJournalDays.ts,
                   #   useNotifications.ts (useNotifications polls 30s, useAcceptInvite, useDeclineInvite, useMarkAllRead, useDismissNotification),

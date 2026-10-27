@@ -5,29 +5,38 @@ import { LandingAbout } from '../components/landing/LandingAbout'
 import { LandingFooter } from '../components/landing/LandingFooter'
 import { EYEBROW, FAQ, FEATURES } from '../components/landing/landing.constants'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useIsSignedIn } from '../hooks/useIsSignedIn'
+import { AppShell } from '../components/layout/AppShell'
 
 const NAV_LINK = 'text-text-mid no-underline text-body-sm p-3 hover:text-text transition-colors'
 
 /**
- * Public page at the bare domain (signed-in users are redirected to /trips before it renders).
+ * Public page at the bare domain. Signed-in users are redirected to /trips unless they came via
+ * the nav-rail logo, in which case the page sits inside the app frame (nav rail) and the sign-in
+ * CTAs become a way back into the app.
  * #root doesn't scroll, so this is its own scroll container; `auth-shell` supplies the
  * --auth-header-h that the hero ranges and footer lake are sized from. It's also a flex column,
  * so centred (mx-auto) sections need `w-full` or they shrink to their content.
  */
 export function LandingPage() {
+  const signedIn = useIsSignedIn()
+  return <AppShell rail={signedIn}><LandingContent signedIn={signedIn} /></AppShell>
+}
+
+function LandingContent({ signedIn }: { signedIn: boolean }) {
   useDocumentTitle()
 
   return (
-    <div className="auth-shell relative h-full overflow-y-auto scroll-smooth bg-bg text-text">
+    <div className="auth-shell relative flex-1 min-w-0 h-full overflow-y-auto scroll-smooth bg-bg text-text">
       <nav aria-label="Primary" className="absolute top-0 inset-x-0 z-10 max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap justify-end items-center gap-2">
         <a href="#features" className={NAV_LINK}>How it works</a>
         <a href="#faq" className={NAV_LINK}>FAQ</a>
-        <Link to="/login" className="text-text no-underline text-body-sm font-semibold px-4 py-2.5 rounded-lg border border-border-mid hover:border-text-dim transition-colors">
-          Sign in
+        <Link to={signedIn ? '/trips' : '/login'} className="text-text no-underline text-body-sm font-semibold px-4 py-2.5 rounded-lg border border-border-mid hover:border-text-dim transition-colors">
+          {signedIn ? 'Your trips' : 'Sign in'}
         </Link>
       </nav>
 
-      <LandingHero />
+      <LandingHero signedIn={signedIn} />
 
       <section id="features" className="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-18 flex flex-col gap-24 scroll-mt-6">
         <div className="flex flex-col items-center gap-3 text-center">
@@ -53,7 +62,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter signedIn={signedIn} />
     </div>
   )
 }

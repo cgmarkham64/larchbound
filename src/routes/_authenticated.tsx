@@ -1,7 +1,7 @@
 import { createRoute, Outlet, redirect } from '@tanstack/react-router'
 import { Route as rootRoute } from './__root'
 import { useAuthStore } from '../store/auth'
-import { IconRail } from '../components/layout/IconRail'
+import { AppShell } from '../components/layout/AppShell'
 import { keycloak, LOCAL_AUTH } from '../lib/keycloak'
 
 export const Route = createRoute({
@@ -19,9 +19,8 @@ export const Route = createRoute({
     }
   },
   component: () => (
-    <div className="flex h-full overflow-hidden">
-      <IconRail />
+    <AppShell>
       <Outlet />
-    </div>
+    </AppShell>
   ),
 })
