@@ -12,13 +12,13 @@ import { JournalStage } from './stages/journal/JournalStage'
 import { MoonLoader } from '../ui/MoonLoader'
 import { ConfirmCompleteModal } from './ConfirmCompleteModal'
 import { usePlan, useUpdatePlan } from '../../hooks/usePlans'
+import { useMyFood } from '../../hooks/useMyFood'
 import { useJournalDays } from '../../hooks/useJournalDays'
 import { useAuthStore } from '../../store/auth'
 import { PlanAccessError } from './PlanAccessError'
 import { buildMeta, planFrom, deriveAccess, isForbiddenError } from './planWizard.helpers'
-import { useAutosave, useStageProgress, useCompletionGate } from './planWizard.hooks'
+import { useAutosave, useChecklistContext, useStageProgress, useCompletionGate } from './planWizard.hooks'
 import type { StageBodyProps } from './types'
-import type { ChecklistContext } from './stageChecklists'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 
 export type { SaveState } from './planWizard.hooks'
@@ -38,19 +38,16 @@ const STAGE_COMPONENTS: Record<StageId, React.ComponentType<StageBodyProps>> = {
 export function PlanWizard({ planId, initialStage }: { planId: string; initialStage?: number }) {
   const { data: savedPlan, isLoading, isError, error } = usePlan(planId)
   const { mutateAsync: doUpdate } = useUpdatePlan()
+  const { data: myFood, isLoading: myFoodLoading } = useMyFood(planId)
   const { data: journalEntries = [] } = useJournalDays(planId)
   const userId = useAuthStore((s) => s.user?.id)
-  const macroDefaults = useAuthStore((s) => s.user?.preferences?.macroTargets)
   useDocumentTitle(savedPlan?.title, 'Plan')
 
   const [showEditDetails, setShowEditDetails] = useState(false)
 
   const plan = useMemo(() => planFrom(savedPlan), [savedPlan])
-  const checklistCtx = useMemo<ChecklistContext>(() => ({
-    resupplyWaypointIds: (savedPlan?.waypoints ?? []).filter(w => w.type === 'resupply').map(w => w.id),
-    macroDefaults,
-  }), [savedPlan?.waypoints, macroDefaults])
-  const { saveState, handleChange } = useAutosave(planId, savedPlan, doUpdate)
+  const checklistCtx = useChecklistContext(savedPlan?.waypoints, myFood)
+  const { saveState, handleChange, handleMyFoodChange } = useAutosave(planId, doUpdate)
   const { view, setView, stageIdx, setStageIdx, stages, checklists, totalDone, totalAll, handleProgress, jumpTo } =
     useStageProgress(BASE_STAGES, plan, checklistCtx, initialStage)
   const { confirmComplete, setConfirmComplete, handleStatusChange } =
@@ -60,7 +57,7 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
     return <PlanAccessError is403={isForbiddenError(error)} />
   }
 
-  if (isLoading || !savedPlan) {
+  if (isLoading || myFoodLoading || !savedPlan) {
     return (
       <div className="flex h-full items-center justify-center w-full">
         <MoonLoader />
@@ -101,6 +98,8 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
         saveState={saveState}
         onChange={handleChange}
         onProgress={handleProgress}
+        myFood={myFood}
+        onMyFoodChange={handleMyFoodChange}
       />
 
       {confirmComplete && (

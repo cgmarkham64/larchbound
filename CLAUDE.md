@@ -82,6 +82,7 @@ src/
                   #   users.ts (searchUsers by name/email, shareTrip),
                   #   notifications.ts (fetchNotifications, acceptInvite, declineInvite, markAllRead, dismissNotification),
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
+                  #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food),
                   #   utils.ts (initials, extractApiError — shared across components),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
   routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips unless `?home` search param is set),
@@ -115,7 +116,8 @@ src/
                   #   landing.constants.ts (copy, FAQ, CTA styles; BUILDER_NOTE is the builder's own words, `{ em }` segments render amber — never AI-write it). Headline mirrored in scripts/ogImage.ts
     map/          # MapTab.tsx, MapHelpers.tsx, MapEmptyState.tsx, WaypointIcon.tsx, leafletIcons.ts,
                   #   WaypointForm.tsx, WaypointChip.tsx, constants.ts
-    plan/         # PlanWizard.tsx (loads plan from API, debounced autosave, saveState indicator;
+    plan/         # PlanWizard.tsx (loads plan from API, debounced autosave — sends only changed stages, plus the
+                  #     caller's own food to its per-user endpoint — saveState indicator;
                   #     accepts planId: string — PlanPage creates one if absent),
                   #   StageRail.tsx (left 280px rail), StageHeader.tsx (shared header + save indicator),
                   #   PlanOverview.tsx (no stage rail; header with trip facts, arrow pipeline of stages with ⓘ description
@@ -151,7 +153,8 @@ src/
                   #   useNotifications.ts (useNotifications polls 30s, useAcceptInvite, useDeclineInvite, useMarkAllRead, useDismissNotification),
                   #   useDebounce.ts (generic debounce hook used in search inputs),
                   #   useDocumentTitle.ts (tab title, most specific first: "Enchantments · Plan · LarchBound"; call in every page),
-                  #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips)
+                  #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips),
+                  #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage)
   router.tsx      # TanStack Router instance
 ```
 
@@ -168,9 +171,10 @@ server/
                   #   Trip.ts (+ ownerSub, sharedWith[], status, planStages: Mixed), Loadout.ts (+ ownerSub),
                   #   GearItem.ts (+ ownerSub), JournalDay.ts (+ wildlife[], companions[]),
                   #   Notification.ts (toSub, fromSub, fromName, type, tripId, tripTitle, read, status),
-                  #   AiUsage.ts (sub, yearMonth, count, tripId? — per-user rows + a GLOBAL_USAGE_SUB sentinel row for the global monthly ceiling)
+                  #   AiUsage.ts (sub, yearMonth, count, tripId? — per-user rows + a GLOBAL_USAGE_SUB sentinel row for the global monthly ceiling),
+                  #   PlanFood.ts (tripId, sub, data — each person's own Food stage; unique per trip+sub)
     routes/       # auth.ts (register + login local-dev only; GET /me, PUT/DELETE /me/avatar, PUT /me/preferences),
-                  #   trips.ts (+ POST /:id/permits/suggest, POST /:id/permits/lookup, POST /:id/permits/zone-product),
+                  #   trips.ts (+ GET/PUT /:id/food, POST /:id/permits/suggest, POST /:id/permits/lookup, POST /:id/permits/zone-product),
                   #   loadouts.ts, gearItems.ts, journalDays.ts, journalScan.ts,
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
                   #   food.ts (POST /macros — AI-assisted macro lookup), aiUsage.ts (GET / — per-user quota summary)
@@ -212,10 +216,11 @@ docker compose.yml  # Four services on larchbound-net:
 | Method         | Path             | Description                                                                                                                                                                                                                                                                                                       |
 |----------------|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | GET/POST       | `/api/trips`     | List owned+shared trips / create trip (ownerSub set server-side)                                                                                                                                                                                                                                                  |
-| GET/PUT/DELETE | `/api/trips/:id` | Read (owner or shared) / update (owner or shared) / delete (owner only). GET and PUT responses populate `sharedWith` as `{ sub, name }[]`. PUT accepts `gpxPlanned` and `gpxTracks`; non-owners cannot overwrite `sharedWith`. |
+| GET/PUT/DELETE | `/api/trips/:id` | Read (owner or shared) / update (owner or `edit`-role collaborator; `read` role gets 403) / delete (owner only). GET and PUT responses populate `sharedWith` as `{ sub, name, role }[]`. PUT accepts `gpxPlanned` and `gpxTracks`; non-owners cannot overwrite `sharedWith`. `planStages` in a PUT is a **patch** — each stage key is `$set` to its own path, so collaborators editing different stages don't clobber each other; unknown stage keys are a 400. |
+| GET/PUT        | `/api/trips/:id/food` | The caller's **own** Food stage (`{ food }`) — meals, targets, resupply status. Any collaborator incl. viewers; never visible to others. The shared `planStages.food` holds only `bearCanNeed`. Legacy trip-level meals are moved into the owner's PlanFood on first read. Deleted with the trip / when the member leaves or is removed. |
 | POST           | `/api/trips/:id/share` | Send a collaboration invite notification to a user by `sub` (owner only); idempotent; does not add to `sharedWith` directly. |
 | DELETE         | `/api/trips/:id/share/:sub` | Remove a collaborator (owner only); also cancels any pending invite notification for that user. |
-| POST           | `/api/trips/:id/permits/suggest` | AI-powered permit resource scan — returns `{ links: PermitLink[] }` (url, title, description, tier) for the trip's route area. |
+| POST           | `/api/trips/:id/permits/suggest` | (Permit AI endpoints require edit access.) AI-powered permit resource scan — returns `{ links: PermitLink[] }` (url, title, description, tier) for the trip's route area. |
 | POST           | `/api/trips/:id/permits/lookup`  | AI permit lookup by name — returns pre-filled permit fields (type, name, agency, url, criticalDates, confidence, verificationNote). |
 | POST           | `/api/trips/:id/permits/zone-product` | AI pick of the correct recgov product for a detected zone-stay permit need. |
 

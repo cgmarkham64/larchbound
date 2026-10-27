@@ -3,14 +3,18 @@ import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../../lib/api'
 import { useAuthStore } from '../../../../store/auth'
 import type { MacroTargets } from '../../../../types/auth'
-import type { StageBodyProps, ResupplyStop, MealItem } from '../../types'
+import type { StageBodyProps, ResupplyStop, MealItem, MyFoodData } from '../../types'
 import type { MealRow, TargetField, BearCanNeed } from './foodStage.types'
 import {
   MEAL_SLOTS, DEMO_MEALS, BASE_KCAL_PER_DAY, PERCENT_MULTIPLIER, OZ_PER_LB, KCAL_ROUNDING,
   isLegacy, migrateMealEntry, blankMeals, estimateDayKcalTarget, parseTarget, rowKcalAndOz,
 } from './foodStage.helpers'
 
+// Fields saved before multi-stop resupply; the server moves them into the
+// owner's own food along with the rest of the old trip-level food slice.
 type LegacyFood = { resupplyFields?: Record<string, string>; resupplyStatus?: 'unconfirmed' | 'shipped' }
+
+type MyFood = StageBodyProps['myFood']
 
 function migrateLegacyStops(legacy: LegacyFood | undefined): ResupplyStop[] {
   const fields = legacy?.resupplyFields ?? {}
@@ -24,10 +28,9 @@ function migrateLegacyStops(legacy: LegacyFood | undefined): ResupplyStop[] {
   }]
 }
 
-function initialMeals(plan: StageBodyProps['plan'], trip: StageBodyProps['trip']): MealRow[] {
-  const f = plan?.food
-  if (f?.meals !== undefined) {
-    return (f.meals as unknown[]).map(m => isLegacy(m) ? migrateMealEntry(m) : m as MealRow)
+function initialMeals(myFood: MyFood, plan: StageBodyProps['plan'], trip: StageBodyProps['trip']): MealRow[] {
+  if (myFood?.meals !== undefined) {
+    return (myFood.meals as unknown[]).map(m => isLegacy(m) ? migrateMealEntry(m) : m as MealRow)
   }
   if (plan !== undefined) return blankMeals(trip?.startDate, trip?.endDate)
   return DEMO_MEALS
@@ -42,20 +45,19 @@ function fillTargets(source: Partial<Record<TargetField, string>> | undefined): 
   }
 }
 
-function initialTargets(plan: StageBodyProps['plan'], macroDefaults: MacroTargets | undefined): Record<TargetField, string> {
-  const t = plan?.food?.targets as Partial<Record<TargetField, string>> | undefined
-  return fillTargets(t ?? macroDefaults)
+function initialTargets(myFood: MyFood, macroDefaults: MacroTargets | undefined): Record<TargetField, string> {
+  return fillTargets(myFood?.targets ?? macroDefaults)
 }
 
-export function useFoodState(plan: StageBodyProps['plan'], trip: StageBodyProps['trip']) {
+export function useFoodState(myFood: MyFood, plan: StageBodyProps['plan'], trip: StageBodyProps['trip']) {
   const macroDefaults = useAuthStore(s => s.user?.preferences?.macroTargets)
-  const legacy = plan?.food as LegacyFood | undefined
+  const legacy = myFood as LegacyFood | null | undefined
 
-  const [meals, setMeals] = useState<MealRow[]>(() => initialMeals(plan, trip))
-  const [mealsLocked, setMealsLocked] = useState(() => plan?.food?.mealsLocked ?? false)
-  const [resupplyStops, setResupplyStops] = useState<ResupplyStop[]>(() => plan?.food?.resupplyStops ?? migrateLegacyStops(legacy))
+  const [meals, setMeals] = useState<MealRow[]>(() => initialMeals(myFood, plan, trip))
+  const [mealsLocked, setMealsLocked] = useState(() => myFood?.mealsLocked ?? false)
+  const [resupplyStops, setResupplyStops] = useState<ResupplyStop[]>(() => myFood?.resupplyStops ?? migrateLegacyStops(legacy ?? undefined))
   const [bearCanNeed, setBearCanNeed] = useState<BearCanNeed>(() => plan?.food?.bearCanNeed ?? '')
-  const [targets, setTargets] = useState<Record<TargetField, string>>(() => initialTargets(plan, macroDefaults))
+  const [targets, setTargets] = useState<Record<TargetField, string>>(() => initialTargets(myFood, macroDefaults))
   const [activeDayIdx, setActiveDayIdx] = useState<number | null>(null)
 
   return {
@@ -65,19 +67,28 @@ export function useFoodState(plan: StageBodyProps['plan'], trip: StageBodyProps[
   }
 }
 
-export function useFoodPersist(
-  onChange: StageBodyProps['onChange'],
-  data: { meals: MealRow[]; mealsLocked: boolean; resupplyStops: ResupplyStop[]; bearCanNeed: BearCanNeed; targets: Record<TargetField, string> },
-) {
+// Calls `save` whenever `deps` change, skipping the initial mount.
+function useSaveOnChange(save: () => void, deps: unknown[]) {
   const isMounted = useRef(false)
   useEffect(() => () => { isMounted.current = false }, [])
-  const onChangeRef = useRef(onChange)
-  useEffect(() => { onChangeRef.current = onChange })
+  const saveRef = useRef(save)
+  useEffect(() => { saveRef.current = save })
   useEffect(() => {
     if (!isMounted.current) { isMounted.current = true; return }
-    onChangeRef.current?.({ food: { ...data, bearCanNeed: data.bearCanNeed || undefined } })
+    saveRef.current()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.meals, data.mealsLocked, data.resupplyStops, data.bearCanNeed, data.targets])
+  }, deps)
+}
+
+/** Personal food → the caller's own food store; the shared bear-can need → the trip. */
+export function useFoodPersist(
+  onChange: StageBodyProps['onChange'],
+  onMyFoodChange: StageBodyProps['onMyFoodChange'],
+  myFood: MyFoodData,
+  bearCanNeed: BearCanNeed,
+) {
+  useSaveOnChange(() => onMyFoodChange?.(myFood), [myFood.meals, myFood.mealsLocked, myFood.resupplyStops, myFood.targets])
+  useSaveOnChange(() => onChange?.({ food: { bearCanNeed: bearCanNeed || undefined } }), [bearCanNeed])
 }
 
 export function useRemoveResupplyWaypoint(trip: StageBodyProps['trip']) {

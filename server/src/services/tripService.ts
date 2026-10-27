@@ -1,10 +1,21 @@
 import { Trip } from '../models/Trip'
 import { UserProfile } from '../models/UserProfile'
 import { HttpError } from '../utils/routeHelpers'
+import { isFoodRecord, migrateLegacyFood } from './planFoodService'
+
+// Keys allowed under planStages — also guards the `planStages.<key>` update
+// paths against client-supplied dots or `$` operators.
+const STAGE_IDS = ['route', 'weather', 'permits', 'food', 'gear', 'depart', 'journal'] as const
+const EDIT_ROLE = 'edit'
+
+// Mixed fields written via the driver: Mongoose's set() recursively casts array
+// elements and mangles nested GeoJSON { type } keys.
+const DIRECT_WRITE_FIELDS = ['gpxTracks', 'waypoints'] as const
 
 export type SharedEntry = { sub: string; role: string }
 
 export interface TripLean extends Record<string, unknown> {
+  _id: unknown
   ownerSub: string
   sharedWith: Array<SharedEntry | string>
 }
@@ -22,6 +33,13 @@ export function canRead(
   sub: string,
 ): boolean {
   return trip.ownerSub === sub || normalizeShared(trip.sharedWith).some((e) => e.sub === sub)
+}
+
+export function canWrite(
+  trip: { ownerSub: string; sharedWith: Array<SharedEntry | string> },
+  sub: string,
+): boolean {
+  return trip.ownerSub === sub || normalizeShared(trip.sharedWith).some((e) => e.sub === sub && e.role === EDIT_ROLE)
 }
 
 export async function populateTripUsers(trip: TripLean) {
@@ -52,9 +70,73 @@ export async function fetchTripForRead(tripId: string, sub: string, populate?: s
   return trip
 }
 
-export async function fetchTripForWrite(tripId: string, sub: string): Promise<TripLean> {
+/** Owner or a collaborator with the edit role. */
+export async function fetchTripForEdit(tripId: string, sub: string): Promise<TripLean> {
+  const trip = await fetchTripForRead(tripId, sub)
+  if (!canWrite(trip, sub)) throw new HttpError(403, 'Forbidden')
+  return trip
+}
+
+export async function fetchTripForOwner(tripId: string, sub: string): Promise<TripLean> {
   const trip = (await Trip.findById(tripId).lean()) as TripLean | null
   if (!trip) throw new HttpError(404, 'Trip not found')
   if (trip.ownerSub !== sub) throw new HttpError(403, 'Forbidden')
   return trip
+}
+
+/** Lists the caller's owned + shared trips, with legacy per-person food moved out. */
+export async function listTripsForUser(sub: string) {
+  const trips = await Trip.find({ $or: [{ ownerSub: sub }, { 'sharedWith.sub': sub }] })
+    .populate('loadoutId')
+    .lean<TripLean[]>()
+  const migrated = await Promise.all(trips.map((t) => migrateLegacyFood(t)))
+  return Promise.all(migrated.map(populateTripUsers))
+}
+
+export async function getTripForUser(tripId: string, sub: string) {
+  const trip = await fetchTripForRead(tripId, sub, 'loadoutId')
+  return populateTripUsers(await migrateLegacyFood(trip))
+}
+
+// Each stage is written to its own path so editors working on different stages
+// don't overwrite each other — the client only sends the stages that changed.
+function stagePatchUpdate(planStages: unknown): Record<string, unknown> {
+  if (planStages === undefined) return {}
+  if (!isFoodRecord(planStages)) throw new HttpError(400, 'planStages must be an object')
+  const update: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(planStages)) {
+    if (!(STAGE_IDS as readonly string[]).includes(key)) throw new HttpError(400, `Unknown plan stage: ${key}`)
+    update[`planStages.${key}`] = value
+  }
+  return update
+}
+
+function directFieldUpdate(body: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(DIRECT_WRITE_FIELDS.filter((f) => f in body).map((f) => [f, body[f]]))
+}
+
+export async function updateTrip(tripId: string, sub: string, body: Record<string, unknown>) {
+  const trip = await Trip.findById(tripId)
+  if (!trip) throw new HttpError(404, 'Not found')
+  if (!canWrite(trip, sub)) throw new HttpError(403, 'Forbidden')
+  // Must run before a food-stage patch replaces planStages.food.
+  await migrateLegacyFood(trip.toObject())
+
+  // Validate the stage patch before writing anything, so a bad key can't leave a half-applied update.
+  const { planStages, ...rest } = body
+  const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(planStages) }
+  for (const f of DIRECT_WRITE_FIELDS) delete rest[f]
+  delete rest.ownerSub
+  if (trip.ownerSub !== sub) delete rest.sharedWith
+  trip.set(rest)
+  if ('gpxPlanned' in rest) trip.markModified('gpxPlanned')
+  await trip.save()
+
+  if (Object.keys(directUpdate).length > 0) {
+    await Trip.collection.updateOne({ _id: trip._id }, { $set: directUpdate })
+  }
+
+  const result = await Trip.findById(trip._id).populate('loadoutId').lean<TripLean>()
+  if (!result) throw new HttpError(500, 'Internal server error')
+  return populateTripUsers(result)
 }

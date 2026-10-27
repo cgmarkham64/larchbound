@@ -185,13 +185,10 @@ export interface PlanData {
     /** Signature of the camp nights last checked — re-runs detection when the route changes instead of only once ever. */
     zoneDetectedSignature?: string
   }
+  /** Food facts shared by the whole party. Each person's meals live in MyFoodData. */
   food?: {
-    meals: PlanMealEntry[]
-    mealsLocked: boolean
-    resupplyStops: ResupplyStop[]
     /** Whether this trip needs a bear canister — the specific model is chosen in the Gear stage. */
     bearCanNeed?: 'required' | 'recommended' | 'not_needed'
-    targets: { calories: string; protein: string; fat: string; carbs: string }
   }
   gear?: {
     categories: PlanGearCategoryEntry[]
@@ -200,6 +197,17 @@ export interface PlanData {
     customCanName?: string
   }
   depart?: PlanDepartData
+}
+
+/**
+ * The signed-in person's own Food stage for a trip — stored per user via
+ * /api/trips/:id/food, never shared with collaborators.
+ */
+export interface MyFoodData {
+  meals: PlanMealEntry[]
+  mealsLocked: boolean
+  resupplyStops: ResupplyStop[]
+  targets: { calories: string; protein: string; fat: string; carbs: string }
 }
 
 // ─── StageBodyProps ───────────────────────────────────────────────────────────
@@ -213,4 +221,7 @@ export interface StageBodyProps {
   trip?: Trip
   canEdit?: boolean
   onEditTrip?: () => void
+  /** The caller's own food (null until they save any); Food stage only. */
+  myFood?: MyFoodData | null
+  onMyFoodChange?: (food: MyFoodData) => void
 }

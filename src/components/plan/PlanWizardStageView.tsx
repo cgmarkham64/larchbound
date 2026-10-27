@@ -1,11 +1,12 @@
 import { StageHeader } from './StageHeader'
 import type { SaveState } from './planWizard.hooks'
-import type { PlanData, Stage, StageBodyProps } from './types'
+import type { MyFoodData, PlanData, Stage, StageBodyProps } from './types'
 import type { Trip } from '../../types'
 
 export function PlanWizardStageView({
   activeStage, stageIdx, stagesLength, saveState, jumpTo, setStageIdx,
   tripStatus, isOwner, onStatusChange, StageBody, plan, onChange, onProgress, trip, canEdit, onEditTrip,
+  myFood, onMyFoodChange,
 }: {
   activeStage: Stage
   stageIdx: number
@@ -23,6 +24,8 @@ export function PlanWizardStageView({
   trip: Trip
   canEdit: boolean
   onEditTrip: () => void
+  myFood: MyFoodData | null | undefined
+  onMyFoodChange: (food: MyFoodData) => void
 }) {
   return (
     <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -47,6 +50,8 @@ export function PlanWizardStageView({
           trip={trip}
           canEdit={canEdit}
           onEditTrip={onEditTrip}
+          myFood={myFood}
+          onMyFoodChange={onMyFoodChange}
         />
       </div>
     </main>
