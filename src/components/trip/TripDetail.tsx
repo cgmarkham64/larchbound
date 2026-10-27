@@ -5,6 +5,7 @@ import { TripRightPanel } from './TripRightPanel'
 import { ShareDialog } from './ShareDialog'
 import { JournalSection } from '../journal/JournalSection'
 import { MapTab } from '../map/MapTab'
+import { useTripAccess } from '../../hooks/useTripAccess'
 
 type Tab = 'journal' | 'map' | 'photos' | 'gear'
 const TABS: Tab[] = ['journal', 'map', 'photos', 'gear']
@@ -27,6 +28,7 @@ export function TripDetail({ trip, onEdit, onDelete, onLeave, onTripUpdated }: P
   const days = tripDays(trip.startDate, trip.endDate)
   const [activeTab, setActiveTab] = useState<Tab>('journal')
   const [showShare, setShowShare] = useState(false)
+  const { canEdit } = useTripAccess(trip)
 
   return (
     <div className="trip-detail">
@@ -52,13 +54,13 @@ export function TripDetail({ trip, onEdit, onDelete, onLeave, onTripUpdated }: P
               <JournalSection trip={trip} />
             </>
           ) : activeTab === 'map' ? (
-            <MapTab trip={trip} onTripUpdated={onTripUpdated} />
+            <MapTab trip={trip} canEdit={canEdit} onTripUpdated={onTripUpdated} />
           ) : (
             <TabComingSoon label={activeTab} />
           )}
         </div>
 
-        <TripRightPanel trip={trip} onTripUpdated={onTripUpdated} activeTab={activeTab} />
+        <TripRightPanel trip={trip} canEdit={canEdit} onTripUpdated={onTripUpdated} activeTab={activeTab} />
       </div>
 
       {showShare && <ShareDialog trip={trip} onClose={() => setShowShare(false)} />}

@@ -4,7 +4,11 @@ import { UserProfile } from '../models/UserProfile'
 import { JournalDay } from '../models/JournalDay'
 import { Notification } from '../models/Notification'
 import { asyncRoute, requireOwner, HttpError } from '../utils/routeHelpers'
-import { normalizeShared, canRead, populateTripUsers, fetchTripForRead, partySizeFor, TripLean, SharedEntry } from '../services/tripService'
+import {
+  normalizeShared, fetchTripForRead, fetchTripForEdit, partySizeFor, SharedEntry,
+  listTripsForUser, getTripForUser, createTrip, updateTrip,
+} from '../services/tripService'
+import { getMyFood, saveMyFood, deleteTripFood, deleteMemberFood } from '../services/planFoodService'
 import { suggestPermits, lookupPermit, pickZoneProduct } from '../services/permitService'
 import type { PermitLink, ZoneProductInput } from '../services/permitService'
 import { validObjectId } from '../utils/objectId'
@@ -21,54 +25,32 @@ router.param('id', (req, res, next, id) => {
 })
 
 router.get('/', asyncRoute(async (req, res) => {
-  const sub = req.user.sub
-  const trips = await Trip.find({
-    $or: [{ ownerSub: sub }, { 'sharedWith.sub': sub }],
-  })
-    .populate('loadoutId')
-    .lean()
-  const populated = await Promise.all(trips.map(populateTripUsers))
-  res.json(populated)
+  res.json(await listTripsForUser(req.user.sub))
 }))
 
 router.get('/:id', asyncRoute(async (req, res) => {
-  const trip = await fetchTripForRead(req.params.id as string, req.user.sub, 'loadoutId')
-  res.json(await populateTripUsers(trip))
+  res.json(await getTripForUser(req.params.id as string, req.user.sub))
 }))
 
 router.post('/', asyncRoute(async (req, res) => {
-  const trip = await Trip.create({ ...req.body, ownerSub: req.user.sub, sharedWith: [] })
+  const trip = await createTrip(req.user.sub, req.body as Record<string, unknown>)
   res.status(201).json(trip)
 }))
 
 router.put('/:id', asyncRoute(async (req, res) => {
-  const trip = await Trip.findById(req.params.id)
-  if (!trip) throw new HttpError(404, 'Not found')
-  if (!canRead(trip, req.user.sub)) throw new HttpError(403, 'Forbidden')
+  res.json(await updateTrip(req.params.id as string, req.user.sub, req.body as Record<string, unknown>))
+}))
 
-  // Separate Mixed array fields — Mongoose's set() recursively casts array
-  // elements and mangles nested GeoJSON { type } keys. Write them directly
-  // via the MongoDB driver instead.
-  const { gpxTracks, waypoints, ...rest } = req.body as Record<string, unknown>
+// ─── Per-person food ──────────────────────────────────────────────────────────
 
-  delete rest.ownerSub
-  if (trip.ownerSub !== req.user.sub) delete rest.sharedWith
+router.get('/:id/food', asyncRoute(async (req, res) => {
+  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  res.json({ food: await getMyFood(trip, req.user.sub) })
+}))
 
-  trip.set(rest)
-  if ('gpxPlanned' in rest) trip.markModified('gpxPlanned')
-  if ('planStages' in rest) trip.markModified('planStages')
-  await trip.save()
-
-  const directUpdate: Record<string, unknown> = {}
-  if ('gpxTracks' in req.body) directUpdate.gpxTracks = gpxTracks
-  if ('waypoints' in req.body) directUpdate.waypoints = waypoints
-  if (Object.keys(directUpdate).length > 0) {
-    await Trip.collection.updateOne({ _id: trip._id }, { $set: directUpdate })
-  }
-
-  const result = await Trip.findById(trip._id).populate('loadoutId').lean()
-  if (!result) throw new HttpError(500, 'Internal server error')
-  res.json(await populateTripUsers(result as TripLean))
+router.put('/:id/food', asyncRoute(async (req, res) => {
+  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  res.json({ food: await saveMyFood(trip, req.user.sub, (req.body as { food?: unknown }).food) })
 }))
 
 router.post('/:id/share', asyncRoute(async (req, res) => {
@@ -114,6 +96,7 @@ router.delete('/:id/leave', asyncRoute(async (req, res) => {
   if (!shared.some((e) => e.sub === req.user.sub)) throw new HttpError(400, 'Not a collaborator')
 
   await Trip.collection.updateOne({ _id: trip._id }, { $pull: { sharedWith: { sub: req.user.sub } } } as never)
+  await deleteMemberFood(req.params.id as string, req.user.sub)
   res.status(204).send()
 }))
 
@@ -123,6 +106,7 @@ router.delete('/:id/share/:sub', asyncRoute(async (req, res) => {
   requireOwner(trip.ownerSub, req.user.sub)
 
   await Trip.collection.updateOne({ _id: trip._id }, { $pull: { sharedWith: { sub: req.params.sub } } } as never)
+  await deleteMemberFood(req.params.id as string, req.params.sub as string)
 
   // Cancel any pending invite so the removed user can't accept it after revocation
   await Notification.deleteMany({
@@ -141,13 +125,14 @@ router.delete('/:id', asyncRoute(async (req, res) => {
   requireOwner(trip.ownerSub, req.user.sub)
   await trip.deleteOne()
   await JournalDay.deleteMany({ tripId: req.params.id })
+  await deleteTripFood(req.params.id as string)
   res.status(204).send()
 }))
 
 // ─── Permit suggestion ────────────────────────────────────────────────────────
 
 router.post('/:id/permits/suggest', asyncRoute(async (req, res) => {
-  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  const trip = await fetchTripForEdit(req.params.id as string, req.user.sub)
   const partySize = partySizeFor(trip)
 
   const gpxPlanned = trip.gpxPlanned as { coordinates?: [number, number, number][] } | undefined
@@ -165,7 +150,7 @@ router.post('/:id/permits/suggest', asyncRoute(async (req, res) => {
 }))
 
 router.post('/:id/permits/lookup', asyncRoute(async (req, res) => {
-  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  const trip = await fetchTripForEdit(req.params.id as string, req.user.sub)
 
   const { permitName, links = [] } = req.body as { permitName?: string; links?: PermitLink[] }
   if (!permitName?.trim()) throw new HttpError(400, 'permitName is required')
@@ -183,7 +168,7 @@ router.post('/:id/permits/lookup', asyncRoute(async (req, res) => {
 }))
 
 router.post('/:id/permits/zone-product', asyncRoute(async (req, res) => {
-  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  const trip = await fetchTripForEdit(req.params.id as string, req.user.sub)
 
   const input = req.body as ZoneProductInput
   if (!input?.zoneName || !input?.recgov) throw new HttpError(400, 'zoneName and recgov are required')

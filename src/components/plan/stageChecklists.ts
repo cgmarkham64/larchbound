@@ -1,5 +1,6 @@
 import type { MacroTargets } from '../../types/auth'
 import type { PlanData, StageId } from './types'
+import type { StoredFood } from '../../lib/planFood'
 import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/routeStage.helpers'
 import { isGearReviewNeeded } from './stages/weather/weatherStage.helpers'
 
@@ -17,6 +18,8 @@ export interface ChecklistContext {
   resupplyWaypointIds: string[]
   /** Account-level macro defaults, used by Food until the plan saves its own targets. */
   macroDefaults?: MacroTargets
+  /** The signed-in person's own food — Food progress is per person. */
+  myFood?: StoredFood | null
 }
 
 const EXPOSURE_WATER_ITEM = 'Exposure & water annotated'
@@ -59,7 +62,7 @@ function permitsChecklist(plan: PlanData): ChecklistEntry[] {
 }
 
 function foodChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] {
-  const f = plan.food
+  const f = ctx.myFood
   const targets = f?.targets ?? ctx.macroDefaults
   const stops = f?.resupplyStops ?? []
   const resupplyDone = ctx.resupplyWaypointIds.every(id => stops.find(s => s.id === id)?.status === 'shipped')
@@ -67,7 +70,7 @@ function foodChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] 
     { text: 'Daily calories set', done: (targets?.calories ?? '').trim() !== '' },
     { text: 'Protein target',     done: (targets?.protein ?? '').trim() !== '' },
     { text: 'Resupply confirmed', done: resupplyDone },
-    { text: 'Bear-can need set',  done: !!f?.bearCanNeed },
+    { text: 'Bear-can need set',  done: !!plan.food?.bearCanNeed },
     { text: 'Trail meals locked', done: f?.mealsLocked ?? false },
   ]
 }

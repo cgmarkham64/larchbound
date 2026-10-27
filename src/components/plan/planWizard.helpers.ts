@@ -1,4 +1,4 @@
-import { HTTP_FORBIDDEN, httpStatusOf, isOwnedBy } from '../../lib/utils'
+import { HTTP_FORBIDDEN, httpStatusOf } from '../../lib/utils'
 import type { Trip } from '../../types'
 import type { PlanData, PlanMeta, Stage } from './types'
 import type { StageChecklists } from './stageChecklists'
@@ -8,20 +8,6 @@ const DAY_MS = 86_400_000
 
 export function isForbiddenError(error: unknown): boolean {
   return httpStatusOf(error) === HTTP_FORBIDDEN
-}
-
-export interface AccessInfo {
-  isOwner: boolean
-  canEdit: boolean
-}
-
-export function deriveAccess(savedPlan: Pick<Trip, 'ownerSub' | 'sharedWith'>, userId: string | undefined): AccessInfo {
-  const isOwner = isOwnedBy(savedPlan.ownerSub, userId)
-  const collaborator = !isOwner && userId
-    ? savedPlan.sharedWith?.find((c) => c.sub === userId)
-    : undefined
-  const canEdit = isOwner || collaborator?.role === 'edit'
-  return { isOwner, canEdit }
 }
 
 function formatDateRange(start: string, end: string): string {

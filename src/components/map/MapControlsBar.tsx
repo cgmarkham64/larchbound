@@ -4,6 +4,7 @@ import { WaypointsPanel } from './WaypointsPanel'
 
 export function MapControlsBar({
   trip,
+  canEdit,
   onTripUpdated,
   waypoints,
   addMode,
@@ -15,6 +16,7 @@ export function MapControlsBar({
   onChipDelete,
 }: {
   trip: Trip
+  canEdit: boolean
   onTripUpdated: (t: Trip) => void
   waypoints: Waypoint[]
   addMode: boolean
@@ -27,15 +29,18 @@ export function MapControlsBar({
 }) {
   return (
     <div className="shrink-0 border-b border-border flex items-stretch">
-      {/* Routes & Tracks */}
+      {/* Routes & Tracks — import/remove controls only, so hidden for viewers */}
+      {canEdit && (
       <div className="w-[40%] shrink-0 border-r border-border bg-surface px-4.5 py-3.5 overflow-y-auto max-h-50">
         <div className="sec-label mb-3">Routes &amp; Tracks</div>
-        <GpxMapSection trip={trip} onTripUpdated={onTripUpdated} showMap={false} />
+        <GpxMapSection trip={trip} canEdit onTripUpdated={onTripUpdated} showMap={false} />
       </div>
+      )}
 
       {/* Waypoints */}
       <WaypointsPanel
         waypoints={waypoints}
+        canEdit={canEdit}
         addMode={addMode}
         editingId={editingId}
         onAddModeStart={onAddModeStart}

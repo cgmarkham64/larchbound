@@ -1,46 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Trip } from '../../types'
+import { useCallback, useMemo, useState } from 'react'
 import type { PlanData, PlanView, Stage } from './types'
-import { computeStages, planFrom } from './planWizard.helpers'
+import { computeStages } from './planWizard.helpers'
 import { allStageChecklists, type ChecklistContext } from './stageChecklists'
 import type { useUpdatePlan } from '../../hooks/usePlans'
+import type { StoredFood } from '../../lib/planFood'
+import { useAuthStore } from '../../store/auth'
+import type { Trip } from '../../types'
 
-const AUTOSAVE_DEBOUNCE_MS = 800
-
-export type SaveState = 'saved' | 'saving' | 'unsaved'
 type DoUpdate = ReturnType<typeof useUpdatePlan>['mutateAsync']
 
-// Owns the debounced-save pipeline: patches accumulate on a ref (read only
-// inside the timer callback, never during render) and flush together after
-// AUTOSAVE_DEBOUNCE_MS of inactivity.
-export function useAutosave(planId: string, savedPlan: Trip | undefined, doUpdate: DoUpdate) {
-  const [saveState, setSaveState] = useState<SaveState>('saved')
-  const stagesRef   = useRef<PlanData>({})
-  const saveTimer   = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const initialized = useRef(false)
-
-  useEffect(() => {
-    if (savedPlan && !initialized.current) {
-      initialized.current = true
-      stagesRef.current = planFrom(savedPlan)
-    }
-  }, [savedPlan])
-
-  useEffect(() => () => clearTimeout(saveTimer.current), [])
-
-  const handleChange = useCallback((patch: Partial<PlanData>) => {
-    stagesRef.current = { ...stagesRef.current, ...patch }
-    setSaveState('unsaved')
-    clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => {
-      setSaveState('saving')
-      doUpdate({ id: planId, body: { planStages: stagesRef.current } })
-        .then(() => setSaveState('saved'))
-        .catch(() => setSaveState('unsaved'))
-    }, AUTOSAVE_DEBOUNCE_MS)
-  }, [planId, doUpdate])
-
-  return { saveState, handleChange }
+export function useChecklistContext(waypoints: Trip['waypoints'], myFood: StoredFood | null | undefined): ChecklistContext {
+  const macroDefaults = useAuthStore((s) => s.user?.preferences?.macroTargets)
+  return useMemo(() => ({
+    resupplyWaypointIds: (waypoints ?? []).filter(w => w.type === 'resupply').map(w => w.id),
+    macroDefaults,
+    myFood,
+  }), [waypoints, macroDefaults, myFood])
 }
 
 // Owns which stage/view is showing, the derived done/total per stage (seeded

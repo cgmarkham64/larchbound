@@ -2,15 +2,16 @@ import { StageRail } from './StageRail'
 import { TripSetupDialog } from './TripSetupDialog'
 import { PlanOverview } from './PlanOverview'
 import { PlanWizardStageView } from './PlanWizardStageView'
-import type { SaveState } from './planWizard.hooks'
+import type { SaveState } from './autosaveQueue'
 import { ISO_DATE_LENGTH } from './planWizard.helpers'
-import type { PlanData, PlanMeta, PlanView, Stage, StageBodyProps } from './types'
+import type { MyFoodData, PlanData, PlanMeta, PlanView, Stage, StageBodyProps } from './types'
 import type { StageChecklists } from './stageChecklists'
 import type { Trip } from '../../types'
 
 function PlanWizardContent({
   view, stages, checklists, meta, totalDone, totalAll, jumpTo, plan, savedPlan, isOwner, onStatusChange,
   activeStage, stageIdx, saveState, setStageIdx, StageBody, canEdit, onChange, onProgress, onEditTrip,
+  myFood, onMyFoodChange,
 }: {
   view: PlanView
   stages: Stage[]
@@ -32,6 +33,8 @@ function PlanWizardContent({
   onChange: (patch: Partial<PlanData>) => void
   onProgress: (done: number, total: number) => void
   onEditTrip: () => void
+  myFood: StageBodyProps['myFood']
+  onMyFoodChange: (food: MyFoodData) => void
 }) {
   if (view === 'overview') {
     return (
@@ -46,7 +49,7 @@ function PlanWizardContent({
         tripStatus={savedPlan.status}
         isOwner={isOwner}
         onStatusChange={onStatusChange}
-        onEditDetails={onEditTrip}
+        onEditDetails={canEdit ? onEditTrip : undefined}
       />
     )
   }
@@ -68,6 +71,8 @@ function PlanWizardContent({
       trip={savedPlan}
       canEdit={canEdit}
       onEditTrip={onEditTrip}
+      myFood={myFood}
+      onMyFoodChange={onMyFoodChange}
     />
   )
 }
@@ -96,13 +101,15 @@ interface PlanWizardShellProps {
   saveState: SaveState
   onChange: (patch: Partial<PlanData>) => void
   onProgress: (done: number, total: number) => void
+  myFood: StageBodyProps['myFood']
+  onMyFoodChange: (food: MyFoodData) => void
 }
 
 export function PlanWizardShell({
   stages, checklists, meta, stageIdx, view, totalDone, totalAll,
   setView, setStageIdx, showEditDetails, setShowEditDetails,
   planId, savedPlan, jumpTo, plan, isOwner, canEdit, onStatusChange,
-  activeStage, StageBody, saveState, onChange, onProgress,
+  activeStage, StageBody, saveState, onChange, onProgress, myFood, onMyFoodChange,
 }: PlanWizardShellProps) {
   return (
     <div className="flex h-full overflow-hidden w-full">
@@ -150,6 +157,8 @@ export function PlanWizardShell({
         onChange={onChange}
         onProgress={onProgress}
         onEditTrip={() => setShowEditDetails(true)}
+        myFood={myFood}
+        onMyFoodChange={onMyFoodChange}
       />
     </div>
   )

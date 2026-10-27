@@ -77,7 +77,7 @@ export function itemSummary(items: MealItem[]): string {
 }
 
 export function isLegacy(m: unknown): m is LegacyMealEntry {
-  return typeof (m as LegacyMealEntry)?.breakfast === 'string'
+  return typeof m === 'object' && m !== null && 'breakfast' in m && typeof m.breakfast === 'string'
 }
 
 export function migrateMealEntry(old: LegacyMealEntry): MealRow {

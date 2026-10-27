@@ -21,7 +21,7 @@ type ResupplyStopCardProps = {
   meals: MealRow[]
   tripTitle: string
   onUpdate: (waypointId: string, patch: Partial<ResupplyStop>) => void
-  onRemove: (waypointId: string) => void
+  onRemove?: (waypointId: string) => void
 }
 
 function StopHeader({ item, onUpdate, onRemove }: Pick<ResupplyStopCardProps, 'item' | 'onUpdate' | 'onRemove'>) {
@@ -50,14 +50,16 @@ function StopHeader({ item, onUpdate, onRemove }: Pick<ResupplyStopCardProps, 'i
         <Pill tone={item.stop.status === 'shipped' ? 'pine' : 'amber'}>
           {item.stop.status === 'shipped' ? 'Shipped' : 'Unconfirmed'}
         </Pill>
-        <button
-          type="button"
-          onClick={() => onRemove(item.wp.id)}
-          className="text-text-dim hover:text-text transition-colors cursor-pointer"
-          aria-label="Remove stop"
-        >
-          <IconX size={14} />
-        </button>
+        {onRemove && (
+          <button
+            type="button"
+            onClick={() => onRemove(item.wp.id)}
+            className="text-text-dim hover:text-text transition-colors cursor-pointer"
+            aria-label="Remove stop"
+          >
+            <IconX size={14} />
+          </button>
+        )}
       </div>
     </div>
   )

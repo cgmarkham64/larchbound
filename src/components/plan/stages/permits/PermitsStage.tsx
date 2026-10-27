@@ -9,7 +9,7 @@ import type { StageBodyProps } from '../../types'
 export function PermitsStage({ plan, onChange, onProgress, trip, canEdit = true }: StageBodyProps) {
   const permitSaying = useMemo(() => randomPermitSaying(), [])
   const { partySize, s, scanDates, scan, zoneDetection, dialog, lookup, actions, checklist } =
-    usePermitsStageState(plan, onChange, onProgress, trip)
+    usePermitsStageState(plan, onChange, onProgress, trip, canEdit)
 
   return (
     <>

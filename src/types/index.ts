@@ -110,15 +110,12 @@ export interface GpxTrackEntry {
 
 // ─── Waypoints ───────────────────────────────────────────────────────────────
 
-export type WaypointType =
-  | 'campsite'
-  | 'wildlife'
-  | 'viewpoint'
-  | 'no-water'
-  | 'some-water'
-  | 'lots-of-water'
-  | 'resupply'
-  | 'other'
+// Mirrored by WAYPOINT_TYPES in server/src/utils/waypoints.ts, which rejects any other type.
+export const WAYPOINT_TYPES = [
+  'campsite', 'wildlife', 'viewpoint', 'no-water', 'some-water', 'lots-of-water', 'resupply', 'other',
+] as const
+
+export type WaypointType = (typeof WAYPOINT_TYPES)[number]
 
 export interface Waypoint {
   id: string

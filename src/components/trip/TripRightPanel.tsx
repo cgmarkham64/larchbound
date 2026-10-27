@@ -6,11 +6,12 @@ import { WaypointList } from './WaypointList'
 
 interface Props {
   trip: Trip
+  canEdit: boolean
   onTripUpdated: (trip: Trip) => void
   activeTab?: string
 }
 
-export function TripRightPanel({ trip, onTripUpdated, activeTab }: Props) {
+export function TripRightPanel({ trip, canEdit, onTripUpdated, activeTab }: Props) {
   const isMapTab = activeTab === 'map'
   const [activeWaypointId, setActiveWaypointId] = useState<string | null>(null)
 
@@ -24,6 +25,7 @@ export function TripRightPanel({ trip, onTripUpdated, activeTab }: Props) {
         <RpSection label="Route Map">
           <GpxMapSection
             trip={trip}
+            canEdit={canEdit}
             onTripUpdated={onTripUpdated}
             showMap={true}
             activeWaypointId={activeWaypointId}

@@ -6,6 +6,7 @@ const SECTION_MARGIN_PX = 12
 
 export function WaypointsPanel({
   waypoints,
+  canEdit,
   addMode,
   editingId,
   onAddModeStart,
@@ -15,6 +16,7 @@ export function WaypointsPanel({
   onChipDelete,
 }: {
   waypoints: Waypoint[]
+  canEdit: boolean
   addMode: boolean
   editingId: string | null
   onAddModeStart: () => void
@@ -32,12 +34,12 @@ export function WaypointsPanel({
         style={{ marginBottom: editingId || waypoints.length > 0 ? SECTION_MARGIN_PX : 0 }}
       >
         <div className="sec-label m-0 flex-1">Waypoints</div>
-        {!addMode && (
+        {canEdit && !addMode && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={onAddModeStart}>
             + Add Waypoint
           </button>
         )}
-        {addMode && (
+        {canEdit && addMode && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={onCancelAdd}>
             Cancel
           </button>
@@ -46,7 +48,7 @@ export function WaypointsPanel({
 
       {waypoints.length === 0 && !addMode && !editingId ? (
         <p style={mono} className="text-label leading-[1.7]">
-          No waypoints yet — mark campsites, wildlife sightings, viewpoints, and more.
+          {canEdit ? 'No waypoints yet — mark campsites, wildlife sightings, viewpoints, and more.' : 'No waypoints yet.'}
         </p>
       ) : waypoints.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
@@ -56,8 +58,8 @@ export function WaypointsPanel({
               wp={wp}
               isEditing={editingId === wp.id}
               onSelect={() => onChipSelect(wp)}
-              onEdit={() => onChipEdit(wp)}
-              onDelete={() => onChipDelete(wp.id)}
+              onEdit={canEdit ? () => onChipEdit(wp) : undefined}
+              onDelete={canEdit ? () => onChipDelete(wp.id) : undefined}
             />
           ))}
         </div>

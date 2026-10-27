@@ -1,8 +1,7 @@
 import type { Trip } from '../../types'
-import { useAuthStore } from '../../store/auth'
 import { milesToKm, ftToM, distUnit, elevUnit } from '../../lib/units'
 import { useUnitSystem } from '../../hooks/useUnitSystem'
-import { isOwnedBy } from '../../lib/utils'
+import { useTripAccess } from '../../hooks/useTripAccess'
 import { TripHeroBackground } from './TripHeroBackground'
 import { TripHeroActions } from './TripHeroActions'
 
@@ -29,8 +28,7 @@ function formatDateRange(start: string, end: string) {
 }
 
 export function TripHero({ trip, days, onEdit, onDelete, onShare, onLeave }: Props) {
-  const userId = useAuthStore((s) => s.user?.id)
-  const isOwner = isOwnedBy(trip.ownerSub, userId)
+  const { isOwner, canEdit } = useTripAccess(trip)
   const sys = useUnitSystem()
 
   return (
@@ -58,7 +56,7 @@ export function TripHero({ trip, days, onEdit, onDelete, onShare, onLeave }: Pro
 
         {/* Right: action buttons + stat strip */}
         <div className="flex flex-col items-end gap-2 shrink-0">
-          <TripHeroActions isOwner={isOwner} onEdit={onEdit} onDelete={onDelete} onShare={onShare} onLeave={onLeave} />
+          <TripHeroActions isOwner={isOwner} canEdit={canEdit} onEdit={onEdit} onDelete={onDelete} onShare={onShare} onLeave={onLeave} />
 
           {/* Stat pill strip */}
           <div className="flex gap-px rounded-md overflow-hidden">
