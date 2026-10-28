@@ -174,6 +174,17 @@ describe('fetchRoutePreview from a GPX track', () => {
     expect(preview.gain).toBe(820)
     expect(preview.sparkElevs).toEqual([1000, 1100, 1050, 1200])
   })
+
+  // Regression: drawing against the file's direction (e.g. the return leg of an
+  // out-and-back) returned the slice in file order, so the path started at the end
+  // pin and the descent was counted as gain.
+  it('follows the direction the segment was drawn, not the file', async () => {
+    const preview = await fetchRoutePreview([47.03, -120], [47.0, -120], track)
+    expect(preview.path).toEqual([[47.03, -120], [47.02, -120], [47.01, -120], [47, -120]])
+    expect(preview.sparkElevs).toEqual([1200, 1050, 1100, 1000])
+    // Only the 50 m climb from 1050 → 1100 is uphill this way round.
+    expect(preview.gain).toBe(160)
+  })
 })
 
 describe('splitSegmentAt', () => {

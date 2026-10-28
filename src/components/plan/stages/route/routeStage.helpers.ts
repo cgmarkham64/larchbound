@@ -262,12 +262,13 @@ function previewFromGpx(
   start: [number, number],
   end: [number, number],
 ): RoutePreview | null {
-  let si = closestGpxIdx(gpxCoords, start)
-  let ei = closestGpxIdx(gpxCoords, end)
+  const si = closestGpxIdx(gpxCoords, start)
+  const ei = closestGpxIdx(gpxCoords, end)
   if (si === ei) return null
-  if (si > ei) [si, ei] = [ei, si]
 
-  const slice = gpxCoords.slice(si, ei + 1)
+  // Keep the direction the segment was drawn, so the path starts at the start pin
+  // and gain counts climbs going that way (e.g. the return leg of an out-and-back).
+  const slice = si < ei ? gpxCoords.slice(si, ei + 1) : gpxCoords.slice(ei, si + 1).reverse()
   const path: [number, number][] = slice.map(([lon, lat]) => [lat, lon])
   const rawElevs = slice.map(([,, ele]) => ele)
   const mi = haversinePathMiles(path)
