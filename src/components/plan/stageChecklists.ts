@@ -3,6 +3,7 @@ import type { PlanData, StageId } from './types'
 import type { StoredFood } from '../../lib/planFood'
 import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/routeStage.helpers'
 import { isGearReviewNeeded } from './stages/weather/weatherStage.helpers'
+import { foodChecklistItems } from './stages/food/foodChecklist.helpers'
 
 // Derives each stage's checklist from saved plan data, mirroring what the stage
 // itself shows, so the overview and stage rail stay accurate for stages the
@@ -63,16 +64,13 @@ function permitsChecklist(plan: PlanData): ChecklistEntry[] {
 
 function foodChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] {
   const f = ctx.myFood
-  const targets = f?.targets ?? ctx.macroDefaults
-  const stops = f?.resupplyStops ?? []
-  const resupplyDone = ctx.resupplyWaypointIds.every(id => stops.find(s => s.id === id)?.status === 'shipped')
-  return [
-    { text: 'Daily calories set', done: (targets?.calories ?? '').trim() !== '' },
-    { text: 'Protein target',     done: (targets?.protein ?? '').trim() !== '' },
-    { text: 'Resupply confirmed', done: resupplyDone },
-    { text: 'Bear-can need set',  done: !!plan.food?.bearCanNeed },
-    { text: 'Trail meals locked', done: f?.mealsLocked ?? false },
-  ]
+  return foodChecklistItems({
+    targets: f?.targets ?? ctx.macroDefaults,
+    resupplyWaypointIds: ctx.resupplyWaypointIds,
+    resupplyStops: f?.resupplyStops ?? [],
+    bearCanNeed: plan.food?.bearCanNeed,
+    mealsLocked: f?.mealsLocked ?? false,
+  })
 }
 
 /**

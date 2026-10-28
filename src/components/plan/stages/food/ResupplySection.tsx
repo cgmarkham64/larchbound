@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
-import { IconPlus } from '../../../icons'
 import { SegmentStrip } from './SegmentStrip'
+import { AddResupplyStopButton } from './AddResupplyStopButton'
+import { ResupplyOptionalCard } from './ResupplyOptionalCard'
 import { ResupplyStopCard, type OrderedStop } from './ResupplyStopCard'
 import type { Waypoint } from '../../../../types'
 import type { ResupplyStop } from '../../types'
@@ -14,7 +15,8 @@ type ResupplySectionProps = {
   onStopsChange: (stops: ResupplyStop[]) => void
   /** Removes the waypoint from the shared route; omitted for viewers. */
   onRemoveWaypoint?: (waypointId: string) => void
-  onAddStop: () => void
+  /** Omitted for viewers — stops are waypoints on the shared route. */
+  onAddStop?: () => void
 }
 
 function getStopData(stops: ResupplyStop[], waypointId: string): ResupplyStop {
@@ -55,20 +57,15 @@ export function ResupplySection({ waypoints, stops, meals, tripTitle, onStopsCha
     onRemoveWaypoint?.(waypointId)
   }
 
-  const stopsOrdered  = orderStops(waypoints, stops)
   const totalDays     = meals.length
+  if (waypoints.length === 0) return <ResupplyOptionalCard tripDays={totalDays} onAddStop={onAddStop} />
+
+  const stopsOrdered  = orderStops(waypoints, stops)
   const firstValidDay = stopsOrdered.find(s => s.day > 0)?.day ?? 0
   const showTimeline  = firstValidDay > 0 && totalDays > 0
 
   return (
     <div className="flex flex-col gap-3">
-      {waypoints.length === 0 && (
-        <div className="bg-surface border border-dashed border-border rounded-lg px-4 py-6 text-center">
-          <p className="font-mono text-label tracking-[0.14em] uppercase text-text-dim mb-1.5">No resupply stops</p>
-          <p className="text-body-sm text-text-mid">Add a resupply waypoint to the route map — it will appear here for planning.</p>
-        </div>
-      )}
-
       {showTimeline && <SegmentStrip label="Carry in" fromDay={1} toDay={firstValidDay} meals={meals} />}
 
       {stopsOrdered.map((item, i) => {
@@ -86,13 +83,7 @@ export function ResupplySection({ waypoints, stops, meals, tripTitle, onStopsCha
         )
       })}
 
-      <button
-        type="button"
-        onClick={onAddStop}
-        className="inline-flex items-center gap-1.5 font-heading text-caption font-bold tracking-[0.08em] uppercase px-3 py-2 rounded border border-border text-text-mid bg-transparent hover:border-border-mid transition-colors cursor-pointer self-start"
-      >
-        <IconPlus size={10} /> Add resupply stop
-      </button>
+      {onAddStop && <AddResupplyStopButton onClick={onAddStop} />}
     </div>
   )
 }

@@ -18,7 +18,10 @@ export function FoodStageContent({ plan, onChange, onProgress, trip, onJump, can
   const handleRemoveWaypoint = useRemoveResupplyWaypoint(trip)
 
   const resupplyWaypoints = (trip?.waypoints ?? []).filter(w => w.type === 'resupply')
-  const checklist = useFoodChecklist(s.targets, resupplyWaypoints, s.resupplyStops, s.bearCanNeed, s.mealsLocked, onProgress)
+  const checklist = useFoodChecklist({
+    targets: s.targets, resupplyWaypointIds: resupplyWaypoints.map(w => w.id),
+    resupplyStops: s.resupplyStops, bearCanNeed: s.bearCanNeed, mealsLocked: s.mealsLocked,
+  }, onProgress)
   const { toughDays, toughDayNumbers, suggestedKcalByDay, suggestedAvgKcal } = useFoodSuggestions(plan, s.macroDefaults)
   const { totals } = useFoodTotals(s.meals)
   const headsUp = computeHeadsUp(plan, toughDays)
@@ -49,7 +52,7 @@ export function FoodStageContent({ plan, onChange, onProgress, trip, onJump, can
             tripTitle={trip?.title ?? 'Untitled Trip'}
             onStopsChange={s.setResupplyStops}
             onRemoveWaypoint={canEdit ? handleRemoveWaypoint : undefined}
-            onAddStop={() => onJump('route')}
+            onAddStop={canEdit ? () => onJump('route') : undefined}
           />
           <BearCanNeedCard need={s.bearCanNeed} onChange={canEdit ? s.setBearCanNeed : undefined} onJump={onJump} />
         </div>

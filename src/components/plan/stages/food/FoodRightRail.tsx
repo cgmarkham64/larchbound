@@ -1,10 +1,7 @@
 import { ProgressBar } from '../../ProgressBar'
 import { CheckItem } from '../../CheckItem'
-
-type FoodChecklist = {
-  item1: boolean; item2: boolean; item3: boolean; item4: boolean; item5: boolean
-  doneCount: number; totalCount: number; progress: number
-}
+import { MEALS_LOCKED_ITEM } from './foodChecklist.helpers'
+import type { FoodChecklist } from './foodStage.hooks'
 
 type FoodRightRailProps = {
   checklist: FoodChecklist
@@ -18,11 +15,12 @@ export function FoodRightRail({ checklist, onToggleMealsLocked, totals, headsUp 
     <aside className="flex flex-col gap-3.5">
       <div className="bg-surface border border-border rounded-lg p-3.5">
         <div className="font-mono text-label tracking-[0.16em] uppercase text-text-dim mb-2.5">This stage</div>
-        <CheckItem text="Daily calories set"  done={checklist.item1} />
-        <CheckItem text="Protein target"      done={checklist.item2} />
-        <CheckItem text="Resupply confirmed"  done={checklist.item3} />
-        <CheckItem text="Bear-can need set"   done={checklist.item4} />
-        <CheckItem text="Trail meals locked"  done={checklist.item5} onToggle={onToggleMealsLocked} />
+        {checklist.items.map(c => (
+          <CheckItem
+            key={c.text} text={c.text} done={c.done}
+            onToggle={c.text === MEALS_LOCKED_ITEM ? onToggleMealsLocked : undefined}
+          />
+        ))}
         <div className="h-px bg-border my-3" />
         <ProgressBar value={checklist.progress} tone="amber" />
         <div className="font-mono text-label text-text-dim text-center mt-1.5">{checklist.doneCount} of {checklist.totalCount}</div>
