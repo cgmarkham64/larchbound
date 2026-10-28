@@ -157,6 +157,12 @@ describe('GPX geometry', () => {
   })
 })
 
+// Regression: track labels are user-named, and an unescaped "&" made the export invalid XML.
+it('escapes XML special characters in the GPX track name', () => {
+  expect(buildGpx([[-120, 47, 0]], `Colchuck & Aasgard <"loop'>`))
+    .toContain('<name>Colchuck &amp; Aasgard &lt;&quot;loop&apos;&gt;</name>')
+})
+
 describe('fetchRoutePreview from a GPX track', () => {
   // Elevations climb 100 m, dip 50 m, climb 150 m: 250 m (≈820 ft) of gain.
   const track = northLine([1000, 1100, 1050, 1200, 1200])

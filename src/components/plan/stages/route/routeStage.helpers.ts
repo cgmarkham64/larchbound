@@ -204,6 +204,12 @@ export function gpxCoordsToMiles(coords: [number, number, number][]): number {
   return haversinePathMiles(coords.map(([lon, lat]) => [lat, lon]))
 }
 
+const XML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }
+
+function escapeXml(text: string): string {
+  return text.replace(/[&<>"']/g, ch => XML_ESCAPES[ch])
+}
+
 export function buildGpx(coords: [number, number, number][], name: string): string {
   const trkpts = coords.map(([lon, lat, ele]) =>
     `    <trkpt lat="${lat}" lon="${lon}">${ele ? `<ele>${ele}</ele>` : ''}</trkpt>`
@@ -211,7 +217,7 @@ export function buildGpx(coords: [number, number, number][], name: string): stri
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="LarchBound" xmlns="http://www.topografix.com/GPX/1/1">
   <trk>
-    <name>${name}</name>
+    <name>${escapeXml(name)}</name>
     <trkseg>
 ${trkpts}
     </trkseg>
