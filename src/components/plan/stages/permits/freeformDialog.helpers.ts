@@ -16,6 +16,9 @@ export const TONE_BTNS: { value: PermitTone; label: string; cls: string }[] = [
   { value: 'pine',  label: 'Info',     cls: 'bg-pine-dim border-pine-border text-pine'     },
 ]
 
+const CONFIRMATION_FIELD = 'Confirmation #'
+const TRAILHEAD_FIELD    = 'Trailhead'
+
 export const INPUT_CLS = 'px-2.5 py-1.5 bg-surface-2 border border-border rounded font-mono text-fine text-text outline-none focus:border-border-mid transition-[border-color]'
 
 export interface PermitFormFieldDefaults {
@@ -38,8 +41,8 @@ export function permitFormFieldDefaults(initialPermit?: Permit): PermitFormField
     name:       initialPermit.name,
     agency:     initialPermit.agency,
     url:        initialPermit.url ?? '',
-    confirmNum: initialPermit.fields['Confirmation #'] ?? '',
-    trailhead:  initialPermit.fields['Trailhead'] ?? '',
+    confirmNum: initialPermit.fields[CONFIRMATION_FIELD] ?? '',
+    trailhead:  initialPermit.fields[TRAILHEAD_FIELD] ?? '',
     notes:      initialPermit.why,
     draftZones: initialPermit.zones?.map((z) => ({ zone: z.zone, status: z.status })) ?? [],
   }
@@ -120,12 +123,18 @@ interface PermitDraftParams {
   draftDates:     DraftDate[]
 }
 
+// A field the form controls is set from the form, or removed when the user cleared it.
+function setOrClear(fields: Record<string, string>, key: string, value: string) {
+  const trimmed = value.trim()
+  if (trimmed) fields[key] = trimmed
+  else delete fields[key]
+}
+
 function draftPermitFields(p: PermitDraftParams): Record<string, string> {
-  return {
-    ...(p.initialPermit?.fields ?? {}),
-    ...(p.confirmNum.trim() ? { 'Confirmation #': p.confirmNum.trim() } : {}),
-    ...(p.trailhead.trim() ? { 'Trailhead': p.trailhead.trim() } : {}),
-  }
+  const fields = { ...(p.initialPermit?.fields ?? {}) }
+  setOrClear(fields, CONFIRMATION_FIELD, p.confirmNum)
+  setOrClear(fields, TRAILHEAD_FIELD, p.trailhead)
+  return fields
 }
 
 function draftPermitZones(p: PermitDraftParams) {

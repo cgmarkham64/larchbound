@@ -104,6 +104,12 @@ describe('buildPermitFromDraft', () => {
     })
   })
 
+  // Regression: blank form fields used to fall back to the saved values.
+  it('removes a confirmation # or trailhead the user cleared, keeping other fields', () => {
+    const permit = buildPermitFromDraft(draftParams({ initialPermit: SAVED, confirmNum: '  ', trailhead: '' }))
+    expect(permit.fields).toEqual({ 'Group': 'A' })
+  })
+
   it('numbers zone nights from the non-blank draft zones', () => {
     const permit = buildPermitFromDraft(draftParams({
       draftZones: [{ zone: 'Core', status: 'limited' }, { zone: ' ', status: 'available' }, { zone: 'Colchuck ', status: 'sold_out' }],
