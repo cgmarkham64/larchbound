@@ -33,6 +33,7 @@ All seven stages render with internal state. The items below are UI stubs, disco
 - ⚠ `Stage.done / Stage.total` are wired for Route, Weather, Permits, and Food — Gear and Depart still need their checklists connected to `onProgress`.
 
 **Stage 1 - Route** 
+- ℹ Segment wake / on-trail / camp-by times saved before sun times moved to the trip location's clock time (`fetchSunTimes`, daylight saving included) are an hour early on DST dates, and stay that way until the segment is redrawn or its date changes. A one-off recalculation on plan load would fix existing plans if any beta trips rely on them.
 - On an out and back trip, the list of waypoints and water sources is a little off. I'd expect the water sources to appear twice in this case, in the order of encounter.
 - ⚠ GPX drag-and-drop check `f.name.endsWith('.gpx')` is case-sensitive — rejects `ROUTE.GPX` from some GPS units / Windows exports. Lowercase before comparing.
 - ⚠ Dropping a file while an import is in flight isn't blocked (only the Import button disables on `uploadLabel`), so two imports can race and the last PUT wins. Ignore drops while `uploadLabel !== null`.
