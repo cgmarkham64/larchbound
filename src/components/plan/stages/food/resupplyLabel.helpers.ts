@@ -1,16 +1,18 @@
 import type { MealItem } from '../../types'
 import type { ResupplyLabelData, ResupplyLabelItem } from './resupplyLabel.types'
 
+/** One label line per item name, with the combined qty and total weight (weight × qty). */
 export function aggregateItemsByName(items: MealItem[]): ResupplyLabelItem[] {
   const byName = new Map<string, ResupplyLabelItem>()
   for (const item of items) {
     const qty = item.qty ?? 1
+    const weightOz = item.weightOz * qty
     const existing = byName.get(item.name)
     if (existing) {
       existing.qty += qty
-      existing.weightOz += item.weightOz
+      existing.weightOz += weightOz
     } else {
-      byName.set(item.name, { name: item.name, qty, weightOz: item.weightOz })
+      byName.set(item.name, { name: item.name, qty, weightOz })
     }
   }
   return Array.from(byName.values())
