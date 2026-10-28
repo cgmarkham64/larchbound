@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  avgElevationFt, calcDepartureRisk, daysUntil, degToCardinal, fmtShortDate, fmtSolarTime, inForecastWindow,
+  avgElevationFt, calcDepartureRisk, daysUntil, degToCardinal, fmtShortDate, fmtSolarTime, forecastTargetDate, inForecastWindow,
   isCacheValid, isGearReviewNeeded, parseClimateNormals, parseForecastDays, wmoLabel,
 } from './weatherStage.helpers'
 import type { WeatherForecastDay } from '../../types'
@@ -175,6 +175,21 @@ describe('forecast window', () => {
     expect(daysUntil('2026-08-15')).toBe(14)
     expect(inForecastWindow('2026-08-15')).toBe(true)
     expect(inForecastWindow('2026-08-16')).toBe(false)
+  })
+})
+
+describe('forecastTargetDate', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  // Regression: the start date was read as UTC midnight, so anywhere west of UTC
+  // showed the day before; and 14 × 24 h across a DST change could too.
+  it.each(['America/Los_Angeles', 'America/New_York', 'UTC', 'Asia/Tokyo'])('is 14 calendar days before departure in %s', (tz) => {
+    vi.stubEnv('TZ', tz)
+    expect(forecastTargetDate('2026-08-15')).toBe('Aug 1')
+    expect(forecastTargetDate('2026-03-15')).toBe('Mar 1')
+    expect(forecastTargetDate('2026-11-10')).toBe('Oct 27')
   })
 })
 

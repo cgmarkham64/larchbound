@@ -284,10 +284,11 @@ export function inForecastWindow(startDate: string): boolean {
   return daysUntil(startDate) <= FORECAST_WINDOW_DAYS
 }
 
+// Local midnight and calendar-day steps, so neither the time zone nor a DST change shifts the day.
 export function forecastTargetDate(startDate: string): string {
-  return new Date(
-    new Date(startDate).getTime() - FORECAST_WINDOW_DAYS * DAY_MS,
-  ).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const target = new Date(startDate + 'T00:00:00')
+  target.setDate(target.getDate() - FORECAST_WINDOW_DAYS)
+  return target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
 // ─── Open-Meteo fetchers ──────────────────────────────────────────────────────
