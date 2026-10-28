@@ -275,6 +275,7 @@ Full gear inventory system:
 
 ## Done
 
+- **Pending invites survive a reload** — `GET /api/trips` and `/:id` return the owner's unaccepted invites as `pendingInvites` (`pendingInviteService.ts`); the Share dialog reads them from the trip and marks them PENDING instead of showing invitees as editors.
 - **Closed-beta launch follow-ups** — first beta testers (a few friends) invited; pine/red text contrast leftover from the theme pass resolved.
 - **Plan Wizard shell** — `/plan` route, `StageRail`, `StageHeader`, `PlanOverview` (2×3 card grid + critical path), six stage stubs, `PlanWizard` managing view/stage state.
 - **Shared atoms** — `Ring`, `Pill`, `JumpChip`, `ProgressBar`, `CheckItem` in `src/components/plan/`.

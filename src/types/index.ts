@@ -149,6 +149,8 @@ export interface Trip {
   ownerSub?: string
   ownerName?: string
   sharedWith?: { sub: string; name: string; role?: 'read' | 'edit' }[]
+  /** Invites the owner has sent that aren't accepted yet — only returned to the owner. */
+  pendingInvites?: { sub: string; name: string; role?: 'read' | 'edit' }[]
   journalDays?: JournalDay[]
   photos?: Photo[]
   createdAt: string

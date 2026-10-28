@@ -1,5 +1,5 @@
 import { useUnshareTrip } from '../../hooks/useTrips'
-import { initials } from '../../lib/utils'
+import { initials, roleLabel } from '../../lib/utils'
 import type { Collaborator } from './shareDialog.types'
 
 interface ShareCollaboratorListProps {
@@ -34,15 +34,18 @@ export function ShareCollaboratorList({ tripId, collaborators, onRemove }: Share
                 {initials(c.name)}
               </div>
               <span className="flex-1 font-sans text-body text-text">{c.name}</span>
+              {c.pending && (
+                <span className="font-mono text-label tracking-[0.12em] text-amber">PENDING</span>
+              )}
               <span className="font-mono text-label text-text-dim mr-1">
-                {c.role === 'read' ? 'Viewer' : 'Editor'}
+                {roleLabel(c.role)}
               </span>
               <button
                 onClick={() => handleRemove(c.sub)}
                 className="font-mono text-label text-text-dim hover:text-red transition-colors duration-100"
-                title="Remove access"
+                title={c.pending ? 'Cancel invite' : 'Remove access'}
               >
-                Remove
+                {c.pending ? 'Cancel' : 'Remove'}
               </button>
             </div>
           ))}

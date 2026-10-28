@@ -63,3 +63,8 @@ export function isSafeExternalUrl(url: string): boolean {
     return false
   }
 }
+
+/** Display label for a collaborator's share role; a missing role means edit (legacy entries). */
+export function roleLabel(role: 'read' | 'edit' | undefined): string {
+  return role === 'read' ? 'Viewer' : 'Editor'
+}
