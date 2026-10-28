@@ -1,14 +1,14 @@
 import ipwZonesRaw from '../../../../data/ipw_zones.json'
 import enchantmentsZonesRaw from '../../../../data/enchantments_zones.json'
 import mbswZonesRaw from '../../../../data/mbsw_zones.json'
-import { derivePermitNeeds, type CampNight, type PermitNeed, type ZoneCollection, type ZoneProps } from '../../../../lib/zoneGeometry'
+import { derivePermitNeeds, zoneCollectionSchema, type CampNight, type PermitNeed, type ZoneCollection, type ZoneProps } from '../../../../lib/zoneGeometry'
 import { toDateMs } from './criticalDates.helpers'
 import type { PlanRouteData, PlanPermitEntry, PlanCriticalDate } from '../../types'
 import type { ZoneProductResult } from '../../../../lib/permits'
 
-export const IPW_ZONES           = ipwZonesRaw as unknown as ZoneCollection
-export const ENCHANTMENTS_ZONES  = enchantmentsZonesRaw as unknown as ZoneCollection
-export const MBSW_ZONES          = mbswZonesRaw as unknown as ZoneCollection
+export const IPW_ZONES           = zoneCollectionSchema.parse(ipwZonesRaw)
+export const ENCHANTMENTS_ZONES  = zoneCollectionSchema.parse(enchantmentsZonesRaw)
+export const MBSW_ZONES          = zoneCollectionSchema.parse(mbswZonesRaw)
 
 const ISO_DATE_LENGTH = 10
 const ISO_YEAR_LENGTH = 4

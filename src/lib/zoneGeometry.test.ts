@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { derivePermitNeeds, zoneAt, zonesAlongRoute, type CampNight, type ZoneCollection, type ZoneFeature, type ZoneProps } from './zoneGeometry'
-import { MBSW_ZONES } from '../components/plan/stages/permits/zoneDetection.helpers'
+import { derivePermitNeeds, zoneAt, zoneCollectionSchema, zonesAlongRoute, type CampNight, type ZoneCollection, type ZoneFeature, type ZoneProps } from './zoneGeometry'
+import { ENCHANTMENTS_ZONES, IPW_ZONES, MBSW_ZONES } from '../components/plan/stages/permits/zoneDetection.helpers'
 
 // Synthetic square zones near 47°N. 0.01° of latitude ≈ 1.1 km.
 const LAT = 47
@@ -140,6 +140,28 @@ describe('derivePermitNeeds', () => {
 
       const boundaryOnly = derivePermitNeeds([{ date: '2026-08-10', point: { lat: 39.15432, lon: -107.02703 } }], zones)
       expect(boundaryOnly.selfRegister.map((n) => n.zone.properties.id)).toEqual(['mbsw-wilderness-self-register'])
+    }
+  })
+})
+
+describe('zoneCollectionSchema', () => {
+  it('accepts the bundled zone data', () => {
+    expect([IPW_ZONES, ENCHANTMENTS_ZONES, MBSW_ZONES].map((c) => c.features.length)).toEqual([18, 5, 10])
+  })
+
+  it('rejects a zone with a missing or mistyped field', () => {
+    const good: ZoneCollection = { type: 'FeatureCollection', features: [A] }
+    expect(zoneCollectionSchema.safeParse(good).success).toBe(true)
+    const noName: Partial<ZoneProps> = { ...A.properties }
+    delete noName.name
+    const broken = [
+      { ...A, properties: noName },
+      { ...A, properties: { ...A.properties, camping_allowed: 'yes' } },
+      { ...A, properties: { ...A.properties, overnight_permit: { required: true, allocation: 'raffle' } } },
+      { ...A, geometry: { type: 'Polygon', coordinates: [[['-120', '47']]] } },
+    ]
+    for (const feature of broken) {
+      expect(zoneCollectionSchema.safeParse({ type: 'FeatureCollection', features: [feature] }).success).toBe(false)
     }
   })
 })

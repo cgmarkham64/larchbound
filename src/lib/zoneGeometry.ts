@@ -8,6 +8,8 @@
  * Helpers below take explicit { lat, lon } to avoid mixups.
  */
 
+import { z } from 'zod'
+
 export interface ZoneProps {
   id: string
   name: string
@@ -62,6 +64,46 @@ export interface ZoneCollection {
   type: 'FeatureCollection'
   features: ZoneFeature[]
 }
+
+// Validates the bundled zone GeoJSON when it loads, so a bad edit to src/data fails
+// loudly instead of surfacing as wrong permit detection. Typed against ZoneCollection
+// so the schema and the interfaces above can't drift apart.
+const zonePropsSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  wilderness: z.string(),
+  agency: z.string(),
+  acres: z.number(),
+  campfires_allowed: z.boolean(),
+  camping_allowed: z.boolean(),
+  camping_closure: z.string().nullable(),
+  designated_sites_only: z.boolean(),
+  bear_canister_required: z.boolean(),
+  dogs_allowed: z.boolean().optional(),
+  group_size_max: z.number().optional(),
+  core_permit_valid_here: z.boolean().optional(),
+  permit_required: z.boolean().optional(),
+  self_register_required: z.boolean().optional(),
+  overnight_permit: z.object({
+    required: z.boolean(),
+    season_start: z.string().optional(),
+    season_end: z.string().optional(),
+    fee_window: z.string().optional(),
+    allocation: z.enum(['quota', 'lottery', 'advance-reservation']).optional(),
+  }),
+  recgov: z.record(z.string(), z.string()),
+  accuracy_note: z.string(),
+  campfire_note: z.string().optional(),
+})
+
+export const zoneCollectionSchema: z.ZodType<ZoneCollection> = z.object({
+  type: z.literal('FeatureCollection'),
+  features: z.array(z.object({
+    type: z.literal('Feature'),
+    properties: zonePropsSchema,
+    geometry: z.object({ type: z.literal('Polygon'), coordinates: z.array(z.array(z.array(z.number()))) }),
+  })),
+})
 
 export interface LatLon { lat: number; lon: number }
 
