@@ -4,13 +4,12 @@ import { IconPlus, IconMinus, IconMoreVertical } from '../../../icons'
 
 interface PartnersMenuProps {
   show: boolean
-  isOwner: boolean
   soloTrip: boolean
   onAddPartner: () => void
   onNoPartners: () => void
 }
 
-export function PartnersMenu({ show, isOwner, soloTrip, onAddPartner, onNoPartners }: PartnersMenuProps) {
+export function PartnersMenu({ show, soloTrip, onAddPartner, onNoPartners }: PartnersMenuProps) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   useClickOutside(menuRef, () => setOpen(false))
@@ -34,7 +33,7 @@ export function PartnersMenu({ show, isOwner, soloTrip, onAddPartner, onNoPartne
             <IconPlus size={10} />
             Add partner
           </button>
-          {isOwner && soloTrip && (
+          {soloTrip && (
             <button
               onMouseDown={() => { setOpen(false); onNoPartners() }}
               className="w-full flex items-center gap-2 px-3 py-2 font-heading text-caption font-bold tracking-[0.08em] uppercase text-text-dim hover:text-text hover:bg-surface-2 transition-colors cursor-pointer bg-transparent border-none text-left border-t border-border"

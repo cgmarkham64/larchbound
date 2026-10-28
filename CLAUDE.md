@@ -133,7 +133,7 @@ src/
                   #           DepartStage.tsx ✅, JournalStage.tsx ✅
                   #   stages/permits/ — CriticalDatesCard.tsx, FreeformDialog.tsx (2-step type→details;
                   #     type-specific fields: URL, confirmation #, trailhead, zone builder per type),
-                  #     PartnersCard.tsx, PermitAtoms.tsx (PermitTypeIcon, TypeChip, Field),
+                  #     PartnersCard.tsx (owner's "Add partner" opens the trip ShareDialog; lists Owner/Editor/Viewer + PENDING), PermitAtoms.tsx (PermitTypeIcon, TypeChip, Field),
                   #     PermitCard.tsx (full layouts for all 9 types incl. hut/fishing/vehicle),
                   #     PermitsListView.tsx (scan banner + AI disclaimer consolidated; recreation.gov-only
                   #     Add button; domain badges replacing tier labels; non-bookable links dimmed),

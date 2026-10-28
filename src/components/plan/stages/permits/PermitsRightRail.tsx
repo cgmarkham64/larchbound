@@ -42,7 +42,6 @@ export function PermitsRightRail({
       <PartnersCard
         trip={trip}
         canEdit={canEdit}
-        onInviteSent={() => {}}
         onNoPartners={onConfirmParty}
         partyConfirmed={partyConfirmed}
         onConfirmParty={onConfirmParty}

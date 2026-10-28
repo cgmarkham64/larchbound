@@ -44,7 +44,10 @@ export function useUnshareTrip() {
   return useMutation({
     mutationFn: ({ tripId, collaboratorSub }: { tripId: string; collaboratorSub: string }) =>
       unshareTrip(tripId, collaboratorSub),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['trips', sub] }),
+    onSuccess: (_data, { tripId }) => {
+      qc.invalidateQueries({ queryKey: ['trips', sub] })
+      qc.invalidateQueries({ queryKey: ['plan', tripId] })
+    },
   })
 }
 
