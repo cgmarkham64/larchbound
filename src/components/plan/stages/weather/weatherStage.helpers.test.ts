@@ -110,11 +110,14 @@ describe('calcDepartureRisk', () => {
   })
 
   it.each([
+    ['just warmer than caution', { lowF: 46 }, 'low'],
     ['cold at the caution line', { lowF: 45 }, 'moderate'],
     ['freezing at the delay line', { lowF: 32 }, 'high'],
-    ['precip just over caution', { precipPct: 41 }, 'moderate'],
-    ['precip at caution is fine', { precipPct: 40 }, 'low'],
-    ['precip over delay', { precipPct: 71 }, 'high'],
+    ['precip just under caution', { precipPct: 39 }, 'low'],
+    ['precip at caution', { precipPct: 40 }, 'moderate'],
+    ['precip just under delay', { precipPct: 69 }, 'moderate'],
+    ['precip at delay', { precipPct: 70 }, 'high'],
+    ['wind just under caution', { windMph: 29 }, 'low'],
     ['wind at caution', { windMph: 30 }, 'moderate'],
     ['wind at delay', { windMph: 45 }, 'high'],
   ] as const)('%s → %s', (_label, overrides, expected) => {

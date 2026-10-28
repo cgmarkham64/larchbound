@@ -8,12 +8,12 @@ export interface TimePreference {
 }
 
 export interface WeatherTolerances {
-  tempCautionF: number | null      // null = disabled; low temp below this → Caution
-  tempDelayF: number | null        // null = disabled; low temp below this → Delay
-  precipCautionPct: number | null  // null = disabled; precip % above this → Caution
-  precipDelayPct: number | null    // null = disabled; precip % above this → Delay
-  windCautionMph: number | null    // null = disabled; wind mph above this → Caution
-  windDelayMph: number | null      // null = disabled; wind mph above this → Delay
+  tempCautionF: number | null      // null = disabled; low temp at or below this → Caution
+  tempDelayF: number | null        // null = disabled; low temp at or below this → Delay
+  precipCautionPct: number | null  // null = disabled; precip % at or above this → Caution
+  precipDelayPct: number | null    // null = disabled; precip % at or above this → Delay
+  windCautionMph: number | null    // null = disabled; wind mph at or above this → Caution
+  windDelayMph: number | null      // null = disabled; wind mph at or above this → Delay
 }
 
 export const DEFAULT_WEATHER_TOLERANCES: WeatherTolerances = {

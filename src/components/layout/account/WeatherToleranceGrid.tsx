@@ -77,7 +77,7 @@ export function WeatherToleranceGrid({ tolerances, unitSystem, onChange }: {
     <div className="border-t border-border pt-4 flex flex-col gap-3">
       <div className="flex items-center gap-1.5">
         <label className="font-mono text-label tracking-[0.12em] uppercase text-text-dim">Weather tolerances</label>
-        <InfoTooltip text="Sets your Go / Caution / Delay thresholds in the Weather stage. Temp triggers on forecast lows; precip and wind trigger above the set value." />
+        <InfoTooltip text="Sets your Go / Caution / Delay thresholds in the Weather stage. Temp triggers on forecast lows; precip and wind trigger at or above the set value." />
       </div>
       {/* 9-col grid: [label] [toggle] [dir] [input] [unit] [toggle] [dir] [input] [unit] */}
       <div className="grid items-center gap-x-1.5 gap-y-2"
