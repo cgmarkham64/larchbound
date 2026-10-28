@@ -1,5 +1,6 @@
 import { IconAlertTriangle } from '../../../icons'
-import { MEAL_SLOTS, itemSummary, warningTooltip, kcalCls, parseTarget, rowKcalAndOz, TARGET_THRESHOLD } from './foodStage.helpers'
+import { MEAL_SLOTS, warningTooltip, kcalCls, parseTarget, rowKcalAndOz, TARGET_THRESHOLD } from './foodStage.helpers'
+import { MealGridCell } from './MealGridCell'
 import type { MealRow, RowTargets, RowWarning } from './foodStage.types'
 
 type MealGridRowProps = {
@@ -38,7 +39,7 @@ export function MealGridRow({ row, isLast, effectiveTargets, rowWarnings, isToug
       type="button"
       onClick={onClick}
       title={tooltip}
-      className={`grid items-center px-4 gap-2 grid-cols-[60px_1fr_1fr_1fr_1fr_56px_64px] w-full text-left hover:bg-surface-2 transition-colors cursor-pointer ${isLast ? '' : 'border-b border-border'}`}
+      className={`grid items-start px-4 gap-2 grid-cols-[60px_1fr_1fr_1fr_1fr_56px_64px] w-full text-left hover:bg-surface-2 transition-colors cursor-pointer ${isLast ? '' : 'border-b border-border'}`}
     >
       <div className="flex items-center gap-1.5 py-2.5">
         <IconAlertTriangle size={16} className={hasWarning ? 'text-amber' : 'invisible'} />
@@ -46,14 +47,7 @@ export function MealGridRow({ row, isLast, effectiveTargets, rowWarnings, isToug
           D{row.n}
         </span>
       </div>
-      {MEAL_SLOTS.map(slot => {
-        const summary = itemSummary(row.items[slot])
-        return (
-          <span key={slot} className={`text-fine truncate leading-snug py-2.5 ${summary ? 'text-text' : 'text-text-dim'}`}>
-            {summary || '—'}
-          </span>
-        )
-      })}
+      {MEAL_SLOTS.map(slot => <MealGridCell key={slot} items={row.items[slot]} />)}
       <span className={`font-mono text-fine text-right py-2.5 ${rowOz ? 'text-text-mid' : 'text-text-dim'}`}>
         {rowOz ? rowOz.toFixed(1) : '—'}
       </span>

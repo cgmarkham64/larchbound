@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  blankMeals, computeRowWarnings, deepCopyItems, estimateDayKcalTarget, isLegacy, itemSummary,
-  itemsInDayRange, migrateMealEntry, parseTarget, rowKcalAndOz, warningTooltip,
+  blankMeals, computeRowWarnings, deepCopyItems, estimateDayKcalTarget, isLegacy,
+  itemsInDayRange, migrateMealEntry, parseTarget, rowKcalAndOz, slotPreview, warningTooltip,
 } from './foodStage.helpers'
 import type { MealItem } from '../../types'
 import type { MealRow, RowTargets } from './foodStage.types'
@@ -17,15 +17,18 @@ function row(n: number, items: Partial<MealRow['items']> = {}): MealRow {
 
 const NO_TARGETS: RowTargets = { calories: '', protein: '', fat: '', carbs: '' }
 
-describe('itemSummary', () => {
+describe('slotPreview', () => {
+  const line = (name: string, qty = 1) => ({ name, qty })
+
   it.each([
-    ['no items', [], ''],
-    ['one named item', [item('Oatmeal')], 'Oatmeal'],
-    ['one blank item', [item('  ')], '—'],
-    ['several items', [item('Oatmeal'), item('Coffee'), item('Bar')], 'Oatmeal +2'],
-    ['several items, first blank', [item(''), item('Coffee')], '2 items'],
+    ['no items', [], { lines: [], overflow: 0 }],
+    ['one named item', [item('Oatmeal')], { lines: [line('Oatmeal')], overflow: 0 }],
+    ['a blank name', [item('  ')], { lines: [line('Unnamed item')], overflow: 0 }],
+    ['qty above one', [item('Snickers', { qty: 2 })], { lines: [line('Snickers', 2)], overflow: 0 }],
+    ['exactly the cap', [item('A'), item('B'), item('C')], { lines: [line('A'), line('B'), line('C')], overflow: 0 }],
+    ['past the cap', [item('A'), item('B'), item('C'), item('D'), item('E')], { lines: [line('A'), line('B'), line('C')], overflow: 2 }],
   ])('%s', (_label, items, expected) => {
-    expect(itemSummary(items)).toBe(expected)
+    expect(slotPreview(items)).toEqual(expected)
   })
 })
 
