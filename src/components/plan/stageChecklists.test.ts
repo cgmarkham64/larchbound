@@ -145,24 +145,20 @@ describe('food checklist', () => {
   const food = (myFood: StoredFood | null, ctx: Partial<ChecklistContext> = {}, plan: PlanData = {}) =>
     doneTexts(stageChecklist('food', plan, { ...NO_CTX, ...ctx, myFood }))
 
-  it('has five items', () => {
-    expect(texts(stageChecklist('food', {}, NO_CTX))).toEqual([
-      'Daily calories set', 'Protein target', 'Resupply confirmed', 'Bear-can need set', 'Trail meals locked',
-    ])
-  })
-
-  it('counts resupply as confirmed when the route has no resupply stops', () => {
-    expect(food(null)).toEqual(['Resupply confirmed'])
+  it('has four items, none done, on a trip without resupply stops', () => {
+    const list = stageChecklist('food', {}, NO_CTX)
+    expect(texts(list)).toEqual(['Daily calories set', 'Protein target', 'Bear-can need set', 'Trail meals locked'])
+    expect(doneTexts(list)).toEqual([])
   })
 
   it('uses account macro defaults until the plan saves its own targets', () => {
     expect(food(null, { macroDefaults: { calories: '3000', protein: '120' } }))
-      .toEqual(['Daily calories set', 'Protein target', 'Resupply confirmed'])
+      .toEqual(['Daily calories set', 'Protein target'])
   })
 
   it("prefers the plan's saved targets over account defaults, even when blank", () => {
     expect(food({ targets: targets('') }, { macroDefaults: { calories: '3000', protein: '120' } }))
-      .toEqual(['Resupply confirmed'])
+      .toEqual([])
   })
 
   it('does not count whitespace-only targets as set', () => {
@@ -171,6 +167,12 @@ describe('food checklist', () => {
 
   describe('resupply', () => {
     const ctx = { resupplyWaypointIds: ['w1', 'w2'] }
+
+    it('adds a resupply item, before bear-can, once the route has a stop', () => {
+      expect(texts(stageChecklist('food', {}, { ...NO_CTX, ...ctx }))).toEqual([
+        'Daily calories set', 'Protein target', 'Resupply confirmed', 'Bear-can need set', 'Trail meals locked',
+      ])
+    })
 
     it('is confirmed when every resupply waypoint has a shipped stop', () => {
       expect(food({ resupplyStops: [stop('w1', 'shipped'), stop('w2', 'shipped')] }, ctx)).toContain('Resupply confirmed')
