@@ -118,14 +118,15 @@ export interface ZoneHit {
   distanceM: number
 }
 
+// A self-register boundary (permit_required: false) wraps the real zones of a
+// partial-coverage area, so a point inside a real zone is inside both — the real
+// zone wins regardless of feature order.
 function findContainingZone(p: LatLon, zones: ZoneCollection, toleranceM: number): ZoneHit | null {
-  for (const f of zones.features) {
-    if (pointInPolygon(p, f.geometry.coordinates)) {
-      const d = distToRingMeters(p, f.geometry.coordinates[0])
-      return { zone: f, nearBoundary: d < toleranceM, distanceM: 0 }
-    }
-  }
-  return null
+  const containing = zones.features.filter(f => pointInPolygon(p, f.geometry.coordinates))
+  const zone = containing.find(f => f.properties.permit_required !== false) ?? containing[0]
+  if (!zone) return null
+  const d = distToRingMeters(p, zone.geometry.coordinates[0])
+  return { zone, nearBoundary: d < toleranceM, distanceM: 0 }
 }
 
 function findNearestZone(p: LatLon, zones: ZoneCollection): { f: ZoneFeature; d: number } | null {

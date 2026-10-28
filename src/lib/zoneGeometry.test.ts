@@ -123,13 +123,23 @@ describe('derivePermitNeeds', () => {
     expect(selfRegister.map((n) => n.zone.properties.id)).toEqual(['wild'])
   })
 
-  // The Maroon Bells wilderness boundary contains every real zone; zoneAt returns the
-  // first containing feature, so this only works while the boundary comes last in the data.
-  it('matches a real Maroon Bells zone before the wilderness-wide self-register boundary', () => {
-    const inCapitolLake = derivePermitNeeds([{ date: '2026-08-10', point: { lat: 39.14188, lon: -107.0819 } }], MBSW_ZONES)
-    expect(inCapitolLake.needs.map((n) => n.zone.properties.id)).toEqual(['mbsw-capitol-lake'])
+  // Regression: zoneAt returned the first containing feature, so a self-register boundary
+  // listed before the zones inside it swallowed every camp.
+  it('prefers a real zone over a self-register boundary that also contains the camp, in any order', () => {
+    const boundary = zone('wild', [square(LAT - 0.1, LON - 0.1, 0.3)], { permit_required: false })
+    const withBoundaryFirst: ZoneCollection = { type: 'FeatureCollection', features: [boundary, A, B] }
+    expect(zoneAt(at(LAT + 0.005), withBoundaryFirst).zone).toBe(A)
+    expect(zoneAt(at(LAT - 0.05), withBoundaryFirst).zone).toBe(boundary)
+  })
 
-    const boundaryOnly = derivePermitNeeds([{ date: '2026-08-10', point: { lat: 39.15432, lon: -107.02703 } }], MBSW_ZONES)
-    expect(boundaryOnly.selfRegister.map((n) => n.zone.properties.id)).toEqual(['mbsw-wilderness-self-register'])
+  it('matches real Maroon Bells zones before the wilderness boundary, whatever the data order', () => {
+    const boundaryFirst: ZoneCollection = { ...MBSW_ZONES, features: [...MBSW_ZONES.features].reverse() }
+    for (const zones of [MBSW_ZONES, boundaryFirst]) {
+      const inCapitolLake = derivePermitNeeds([{ date: '2026-08-10', point: { lat: 39.14188, lon: -107.0819 } }], zones)
+      expect(inCapitolLake.needs.map((n) => n.zone.properties.id)).toEqual(['mbsw-capitol-lake'])
+
+      const boundaryOnly = derivePermitNeeds([{ date: '2026-08-10', point: { lat: 39.15432, lon: -107.02703 } }], zones)
+      expect(boundaryOnly.selfRegister.map((n) => n.zone.properties.id)).toEqual(['mbsw-wilderness-self-register'])
+    }
   })
 })
