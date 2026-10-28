@@ -45,6 +45,12 @@ describe('HTTP errors', () => {
     expect(extractApiError(httpError(500))).toBeUndefined()
     expect(extractApiError(null)).toBeUndefined()
   })
+
+  it('ignores error bodies that are not a string message', () => {
+    expect(extractApiError(httpError(400, { error: { code: 42 } }))).toBeUndefined()
+    expect(extractApiError(httpError(502, '<html>Bad gateway</html>'))).toBeUndefined()
+    expect(extractApiError({ response: { data: { error: 'not from axios' } } })).toBeUndefined()
+  })
 })
 
 describe('isSafeExternalUrl', () => {
