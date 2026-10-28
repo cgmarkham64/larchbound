@@ -8,7 +8,7 @@
 
 The closed beta is live (production setup in `CLAUDE.md` → Production (AWS); runbooks in the README). These affect testers today — real GPX imports from watches, CalTopo and Gaia — or gate widening the beta.
 
-- [ ] **Start here (Oct 27): tests** — top priority after the Oct 26 per-person food / share-roles work needed five review fix-ups (save races, data loss, a dotted-key bypass). Begin PR 1 under Planned Features → **Tests**, scoped to Route → Food; first file: `autosaveQueue.test.ts`. Also check `/larchbound/prod/api` in CloudWatch that the legacy food migration logged success after the #48 deploy
+- [ ] **Start here: tests** — top priority after the Oct 26 per-person food / share-roles work needed five review fix-ups (save races, data loss, a dotted-key bypass). PR 1 (frontend Vitest) is up on `frontend-vitest`, stacked on `optional-resupply`, with the bugs it found fixed on `test-found-fixes` — merge in that order. Next: PR 2 under Planned Features → **Tests** (server `createApp` split + Vitest). Also check `/larchbound/prod/api` in CloudWatch that the legacy food migration logged success after the #48 deploy
 - [ ] **Invite the rest of the beta**: after a few quiet days of logs/alarms from the first testers (cap: `MAX_BETA_USERS` in SSM)
 - [ ] **Validate GPX geometry server-side**: `PUT /api/trips/:id` stores `gpxPlanned` (and `gpxTracks`, written raw via `Trip.collection.updateOne`) as `Mixed` with no shape check, so any JSON a client sends is persisted, bounded only by the 10 MB body limit. Add a Zod schema in a service (LineString `type`, `[lon, lat, ele]` tuples with lon ∈ [-180, 180], lat ∈ [-90, 90], finite ele, ≥ 2 points, a max point count), 400 on failure, `null` still allowed for removal
 - [ ] **Add Zod to the server** (own branch/PR, together with the GPX validation above): the server hand-rolls its input checks (`waypoints.ts`, `clientErrorReport`, `planFoodService`, `permitService`, notifications) despite the "Zod at system boundaries" rule. Add `zod` to `server/package.json` (same 4.x as the frontend) and a `parseBody(schema, body)` helper that turns a `ZodError` into a 400 `HttpError` with a readable message. Convert `server/src/utils/waypoints.ts` first as the pattern, then give trip create/update a strict body schema — today `createTrip`/`updateTrip` accept any real Trip field with any value (`status`, `loadoutId`, dates…). Convert the other hand-rolled guards as they're touched. `PUT /:id/food` stores the food blob's contents unchecked: validate meals / resupply stops strictly on write, then tighten the client's `storedFoodSchema` so an unrecognisable meal object is dropped instead of loading as a blank legacy day (flip the test in `src/lib/planFood.test.ts`). Don't share schemas with the client yet: `server/` deploys and builds on its own, so that needs a workspace setup; keep the mirror comments (e.g. `WAYPOINT_TYPES`) for now
@@ -42,6 +42,7 @@ All seven stages render with internal state. The items below are UI stubs, disco
 - ℹ Sunrise/sunset times computed here should eventually feed the Depart one-pager's per-day schedule column.
 
 **Stage 3 — Permits**
+- ℹ Zone-detected Maroon Bells stays get "Permit season opens Jan 1 / closes Dec 31" critical dates, because that area's season is the whole year (`buildZonePermitCriticalDates` in `zoneDetection.helpers.ts`). Harmless clutter in the dates list — skip season dates when the season covers the whole year.
 - ℹ Auto-populate `plan.food.bearCanNeed` from permit data instead of leaving it a manual toggle. Two tiers of reliability here:
   - **Zone-detected permits (Indian Peaks, Enchantments, Maroon Bells-Snowmass)** — `ZoneProps.bear_canister_required` (`src/lib/zoneGeometry.ts`) is ground truth from the digitized boundaries, not a guess. It's already surfaced today as a free-text line in `zoneWarnings` (`"$zone: bear canister required"`, `zoneGeometry.ts:228`) but isn't a structured field, so nothing can key off it reliably. Add a `bearCanisterRequired?: boolean` alongside `zoneWarnings` on the detection output / `PlanPermitEntry`, and when any active permit reports it, set `bearCanNeed: 'required'` — but only if the user hasn't already set the Food toggle manually, same non-destructive rule the zone-detection reconciliation already follows elsewhere.
   - **AI-looked-up permits (`lookupPermit` / `PermitLookupResult`, everything outside the three digitized areas)** — no equivalent ground truth exists; this would be an AI inference from web search. Add a `bearCanisterRequired?: 'yes' | 'no' | 'unclear'` (or similar) to the lookup JSON schema in `permitService.ts`, gated by the existing `confidence` field. Given it's a guess, only auto-set `bearCanNeed: 'recommended'` (never `'required'`) from this path, and only at high confidence — never silently overclaim a hard requirement from a web search.
@@ -66,6 +67,9 @@ All seven stages render with internal state. The items below are UI stubs, disco
 - ⚠ No right rail — days completed count, photo count, and nudge to add entries near the `complete` transition are not yet shown.
 - ⚠ No in-stage navigation to other plan stages — users need to use the stage rail to cross-reference route, days, or permits while journaling. Consider JumpChip links at the top of the Journal stage.
 - ⚠ Photo attachments per journal entry are not yet implemented (coming as part of the broader Photo Upload feature).
+
+**Cleanup**
+- `formatDateRange` is duplicated word for word in `planWizard.helpers.ts` and `tripSidebar.helpers.ts` — move one copy to a shared date helper when either file is next touched.
 
 **Open questions**
 - **Real permit data**: auto-suggestions use a static mock. Backend needs a service `{route, dates, party_size}` → ranked permit candidates with confidence scores. Consider Claude AI assist.
@@ -98,12 +102,12 @@ Local JWT covers the threat model for invited friends. Revisit if the beta opens
 
 ### Tests
 
-No automated tests yet — CI only runs lint, build and `tsc`. Ship Vitest first; Playwright reuses its `createApp` split and rate-limit flag. Both gate every PR in CI.
+The frontend has a Vitest suite (PR 1) that runs in the CI `frontend` job; the server has none yet. Playwright reuses the server's `createApp` split and rate-limit flag. Both gate every PR in CI.
 
 **Scope** — plan-wizard tests cover the polished stages only: Route, Weather, Permits, Food. Gear, Depart and Journal stages wait until their gaps (see Wizard Stage Gaps) are closed, so tests don't pin stub behaviour. Trips, sharing/roles, notifications and auth stay in scope — Food depends on them. One topic per PR.
 
 **PR sequence**
-1. - [ ] Vitest frontend setup + plan-save / food logic + `src/lib/` and Route → Food `*.helpers.ts` tests; `npm test` in the CI `frontend` job
+1. - [x] Vitest frontend setup + plan-save / food logic + `src/lib/` and Route → Food `*.helpers.ts` tests; `npm test` in the CI `frontend` job — `frontend-vitest`; `src/test/factories.ts` has `makeTrip` (`renderWithProviders` and `makeJournalDay` wait for PR 4, where they're first used)
 2. - [ ] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests; `npm test` in the CI `server` job
 3. - [ ] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications)
 4. - [ ] Frontend hook + component tests
