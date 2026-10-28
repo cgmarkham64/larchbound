@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { derivePermitNeeds, zoneAt, zoneCollectionSchema, zonesAlongRoute, type CampNight, type ZoneCollection, type ZoneFeature, type ZoneProps } from './zoneGeometry'
-import { ENCHANTMENTS_ZONES, IPW_ZONES, MBSW_ZONES } from '../components/plan/stages/permits/zoneDetection.helpers'
+import { MBSW_ZONES } from '../components/plan/stages/permits/zoneDetection.helpers'
+import enchantmentsZonesRaw from '../data/enchantments_zones.json'
+import ipwZonesRaw from '../data/ipw_zones.json'
+import mbswZonesRaw from '../data/mbsw_zones.json'
 
 // Synthetic square zones near 47°N. 0.01° of latitude ≈ 1.1 km.
 const LAT = 47
@@ -145,8 +148,11 @@ describe('derivePermitNeeds', () => {
 })
 
 describe('zoneCollectionSchema', () => {
-  it('accepts the bundled zone data', () => {
-    expect([IPW_ZONES, ENCHANTMENTS_ZONES, MBSW_ZONES].map((c) => c.features.length)).toEqual([18, 5, 10])
+  it.each([
+    ['ipw_zones', ipwZonesRaw], ['enchantments_zones', enchantmentsZonesRaw], ['mbsw_zones', mbswZonesRaw],
+  ])('accepts the bundled %s.json', (_file, raw) => {
+    // Asserting on the issues, not `success`, puts the offending fields in the failure message.
+    expect(zoneCollectionSchema.safeParse(raw).error?.issues).toBeUndefined()
   })
 
   it('rejects a zone with a missing or mistyped field', () => {

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   blankMeals, computeRowWarnings, deepCopyItems, estimateDayKcalTarget, isLegacy, itemSummary,
   itemsInDayRange, migrateMealEntry, parseTarget, rowKcalAndOz, warningTooltip,
@@ -68,6 +68,10 @@ describe('estimateDayKcalTarget', () => {
 })
 
 describe('blankMeals', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('needs both dates', () => {
     expect(blankMeals(undefined, '2026-08-14')).toEqual([])
     expect(blankMeals('2026-08-10')).toEqual([])
@@ -87,7 +91,9 @@ describe('blankMeals', () => {
     expect(blankMeals('2026-08-14', '2026-08-10')).toEqual([])
   })
 
+  // Pinned to a US zone: CI runs in UTC, which has no DST change to cross (2026-03-08 here).
   it('counts days correctly across a daylight-saving change', () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles')
     expect(blankMeals('2026-03-07T00:00', '2026-03-09T00:00')).toHaveLength(3)
   })
 })

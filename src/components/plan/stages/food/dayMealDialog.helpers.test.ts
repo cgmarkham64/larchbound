@@ -23,8 +23,8 @@ describe('weight units', () => {
     expect(displayToOz('abc', 'g')).toBe(0)
   })
 
-  it('round-trips a gram entry to within a gram', () => {
-    expect(Number(ozToDisplay(displayToOz('250', 'g'), 'g'))).toBeCloseTo(250, -1)
+  it('round-trips a gram entry back to the same whole gram', () => {
+    expect(ozToDisplay(displayToOz('250', 'g'), 'g')).toBe('250')
   })
 })
 

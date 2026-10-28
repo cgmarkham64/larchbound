@@ -170,6 +170,26 @@ describe('createSaveQueue — failures', () => {
     expect(sent[1].batch).toEqual({ stages: { ...BEAR_CAN, ...weather('new') }, food: myFood('3000') })
   })
 
+  it('cancels a scheduled retry once a newer batch goes out, so it cannot cut a later debounce short', async () => {
+    const { queue, sent } = setup()
+    queue.queue({ stages: BEAR_CAN })
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    await sent[0].settle(FAIL, FAIL) // retry due in 2s
+
+    queue.queue({ stages: weather('newer') })
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    expect(sent).toHaveLength(2)
+    await sent[1].settle()
+
+    // Still typing past the moment the old retry was due: nothing goes until the debounce ends.
+    await vi.advanceTimersByTimeAsync(1_000)
+    queue.queue({ stages: weather('still typing') })
+    await vi.advanceTimersByTimeAsync(300)
+    expect(sent).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS - 300)
+    expect(sent).toHaveLength(3)
+  })
+
   it('backs off 2s → 5s → 15s → 30s, then repeats 30s', async () => {
     const ctx = setup()
     ctx.queue.queue({ stages: BEAR_CAN })
