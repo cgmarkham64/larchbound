@@ -4,6 +4,7 @@ import { HttpError } from '../utils/routeHelpers'
 import { isPlainObject } from '../utils/isPlainObject'
 import { sharedFoodPatch } from './planFoodService'
 import { parseWaypoints } from '../utils/waypoints'
+import { withPendingInvites } from './pendingInviteService'
 
 // Keys allowed under planStages — also guards the `planStages.<key>` update
 // paths against client-supplied dots or `$` operators.
@@ -91,12 +92,13 @@ export async function listTripsForUser(sub: string) {
   const trips = await Trip.find({ $or: [{ ownerSub: sub }, { 'sharedWith.sub': sub }] })
     .populate('loadoutId')
     .lean<TripLean[]>()
-  return Promise.all(trips.map(populateTripUsers))
+  return withPendingInvites(await Promise.all(trips.map(populateTripUsers)), sub)
 }
 
 export async function getTripForUser(tripId: string, sub: string) {
   const trip = await fetchTripForRead(tripId, sub, 'loadoutId')
-  return populateTripUsers(trip)
+  const [withInvites] = await withPendingInvites([await populateTripUsers(trip)], sub)
+  return withInvites
 }
 
 // Each stage is written to its own path so editors working on different stages

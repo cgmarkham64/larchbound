@@ -16,10 +16,14 @@ function isCollaborator(c: unknown): c is Collaborator {
 }
 
 export function ShareDialog({ trip, onClose }: Props) {
-  const [collaborators, setCollaborators] = useState((trip.sharedWith ?? []).filter(isCollaborator))
+  const [collaborators, setCollaborators] = useState<Collaborator[]>(() => [
+    ...(trip.sharedWith ?? []).filter(isCollaborator),
+    ...(trip.pendingInvites ?? []).map((invite) => ({ ...invite, pending: true })),
+  ])
 
   function handleInvited(collaborator: Collaborator) {
-    setCollaborators((prev) => (prev.some((c) => c.sub === collaborator.sub) ? prev : [...prev, collaborator]))
+    const invited = { ...collaborator, pending: true }
+    setCollaborators((prev) => (prev.some((c) => c.sub === collaborator.sub) ? prev : [...prev, invited]))
   }
 
   function handleRemove(sub: string) {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { AxiosError, AxiosHeaders } from 'axios'
-import { extractApiError, httpStatusOf, initials, isClientError, isOwnedBy, isSafeExternalUrl } from './utils'
+import { extractApiError, httpStatusOf, initials, isClientError, isOwnedBy, isSafeExternalUrl, roleLabel } from './utils'
 
 function httpError(status: number, data: unknown = {}) {
   const config = { headers: new AxiosHeaders() }
@@ -64,5 +64,13 @@ describe('isSafeExternalUrl', () => {
     ['', false],
   ])('%s → %s', (url, expected) => {
     expect(isSafeExternalUrl(url)).toBe(expected)
+  })
+})
+
+describe('roleLabel', () => {
+  it('labels read as Viewer and edit or a missing role as Editor', () => {
+    expect(roleLabel('read')).toBe('Viewer')
+    expect(roleLabel('edit')).toBe('Editor')
+    expect(roleLabel(undefined)).toBe('Editor')
   })
 })

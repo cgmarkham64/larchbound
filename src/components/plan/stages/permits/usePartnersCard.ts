@@ -1,38 +1,24 @@
 import { useState } from 'react'
+import { useUnshareTrip } from '../../../../hooks/useTrips'
 import { isOwnedBy } from '../../../../lib/utils'
-import type { UserSearchResult } from '../../../../lib/users'
-import { usePartnerSearch } from './usePartnerSearch'
-import { usePartnerInvite } from './usePartnerInvite'
-import { combinePartners, confirmedPartners } from './partnersCard.helpers'
+import { combinePartners, confirmedPartners, pendingPartners } from './partnersCard.helpers'
 import type { PartnersCardTrip } from './partnersCard.types'
 
-export function usePartnersCard(trip: PartnersCardTrip, currentUserSub: string | undefined, onInviteSent: () => void) {
+export function usePartnersCard(trip: PartnersCardTrip, currentUserSub: string | undefined) {
   const isOwner = isOwnedBy(trip?.ownerSub, currentUserSub)
   const partners = confirmedPartners(trip)
+  const pending = pendingPartners(trip)
+  const [shareOpen, setShareOpen] = useState(false)
+  const unshare = useUnshareTrip()
 
-  const [inviteOpen, setInviteOpen] = useState(false)
-  const [inviteQuery, setInviteQuery] = useState('')
-  const invite = usePartnerInvite(trip?._id, onInviteSent)
-  const { isSearching, results: visibleResults, resetSearch } = usePartnerSearch(inviteQuery, trip, invite.pendingInvites)
-
-  async function handleInvite(user: UserSearchResult) {
-    const sent = await invite.sendInvite(user)
-    if (sent) { setInviteQuery(''); resetSearch() }
-  }
-
-  function closeInvitePanel() {
-    setInviteOpen(false)
-    setInviteQuery('')
-    resetSearch()
-    invite.clearMessage()
+  function removePartner(sub: string) {
+    if (trip?._id) unshare.mutate({ tripId: trip._id, collaboratorSub: sub })
   }
 
   return {
     isOwner,
-    allPartners: combinePartners(partners, invite.pendingInvites),
-    soloTrip: partners.length <= 1 && invite.pendingInvites.length === 0,
-    inviteOpen, setInviteOpen, inviteQuery, setInviteQuery,
-    isSearching, visibleResults, handleInvite, closeInvitePanel,
-    message: invite.message, removePartner: invite.removePartner,
+    allPartners: combinePartners(partners, pending),
+    soloTrip: partners.length <= 1 && pending.length === 0,
+    shareOpen, setShareOpen, removePartner,
   }
 }

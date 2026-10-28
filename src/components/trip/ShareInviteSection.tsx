@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useClickOutside } from '../../hooks/useClickOutside'
 import { shareTrip, type UserSearchResult } from '../../lib/users'
 import { extractApiError, initials, toggleChipStyle } from '../../lib/utils'
@@ -124,6 +125,7 @@ export function ShareInviteSection({ tripId, onInvited }: ShareInviteSectionProp
   const [query, setQuery] = useState('')
   const [feedback, setFeedback] = useState<InviteFeedback | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const qc = useQueryClient()
   const { showDropdown, isSearching, results, setDropdownOpen, resetSearch } = useUserSearch(query)
   useClickOutside(wrapRef, () => setDropdownOpen(false))
 
@@ -133,6 +135,10 @@ export function ShareInviteSection({ tripId, onInvited }: ShareInviteSectionProp
     try {
       await shareTrip(tripId, user.sub, inviteRole)
       onInvited({ sub: user.sub, name: user.name, role: inviteRole })
+      // Refetch so the trip's pendingInvites are current — next time the dialog
+      // opens, and in the plan wizard's Partners card behind it
+      qc.invalidateQueries({ queryKey: ['trips'] })
+      qc.invalidateQueries({ queryKey: ['plan', tripId] })
       setFeedback({ kind: 'success', message: `Invite sent to ${user.name}` })
       setQuery('')
       resetSearch()
