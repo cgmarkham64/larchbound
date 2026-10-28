@@ -69,7 +69,7 @@ export function TripHero({ trip, days, onEdit, onDelete, onShare, onLeave }: Pro
             )}
             {trip.elevationGainFt != null && (
               <StatBlock
-                value={`+${(sys === 'metric' ? ftToM(trip.elevationGainFt) : trip.elevationGainFt).toLocaleString()}`}
+                value={`+${Math.round(sys === 'metric' ? ftToM(trip.elevationGainFt) : trip.elevationGainFt).toLocaleString()}`}
                 label={`elev. gain (${elevUnit(sys)})`}
               />
             )}

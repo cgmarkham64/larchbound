@@ -12,7 +12,8 @@ type WeatherForecastCardProps = {
   forecastChecked: boolean
   onToggleChecked: () => void
   midDaySun: SunTimes | undefined
-  coordsLng: number | undefined
+  /** IANA time zone at the trip location — sun times are shown as its clock time. */
+  timeZone: string | undefined
   startDate: string
   forecastLoading: boolean
   forecastError: boolean
@@ -40,14 +41,14 @@ function ForecastHeader({ canEdit, inWindow, checked, onToggle }: { canEdit: boo
 }
 
 export function WeatherForecastCard({
-  inWindow, canEdit, forecastChecked, onToggleChecked, midDaySun, coordsLng, startDate,
+  inWindow, canEdit, forecastChecked, onToggleChecked, midDaySun, timeZone, startDate,
   forecastLoading, forecastError, pagedays, hasForecast, endDate, sys, currentPage, totalPages, onPageChange,
 }: WeatherForecastCardProps) {
   return (
     <div className="bg-surface border border-border rounded-lg overflow-hidden">
       <ForecastHeader canEdit={canEdit} inWindow={inWindow} checked={forecastChecked} onToggle={onToggleChecked} />
       <WeatherForecastWindowBody
-        inWindow={inWindow} midDaySun={midDaySun} coordsLng={coordsLng} startDate={startDate} endDate={endDate}
+        inWindow={inWindow} midDaySun={midDaySun} timeZone={timeZone} startDate={startDate} endDate={endDate}
         forecastLoading={forecastLoading} forecastError={forecastError} hasForecast={hasForecast} pagedays={pagedays}
         sys={sys} currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange}
       />

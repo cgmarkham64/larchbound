@@ -8,9 +8,10 @@
 
 The closed beta is live (production setup in `CLAUDE.md` → Production (AWS); runbooks in the README). These affect testers today — real GPX imports from watches, CalTopo and Gaia — or gate widening the beta.
 
+- [ ] **Start here: tests** — top priority after the Oct 26 per-person food / share-roles work needed five review fix-ups (save races, data loss, a dotted-key bypass). PR 1 (frontend Vitest) is up on `frontend-vitest`, stacked on `optional-resupply`, with the bugs it found fixed on `test-found-fixes` — merge in that order. Next: PR 2 under Planned Features → **Tests** (server `createApp` split + Vitest). Also check `/larchbound/prod/api` in CloudWatch that the legacy food migration logged success after the #48 deploy
 - [ ] **Invite the rest of the beta**: after a few quiet days of logs/alarms from the first testers (cap: `MAX_BETA_USERS` in SSM)
 - [ ] **Validate GPX geometry server-side**: `PUT /api/trips/:id` stores `gpxPlanned` (and `gpxTracks`, written raw via `Trip.collection.updateOne`) as `Mixed` with no shape check, so any JSON a client sends is persisted, bounded only by the 10 MB body limit. Add a Zod schema in a service (LineString `type`, `[lon, lat, ele]` tuples with lon ∈ [-180, 180], lat ∈ [-90, 90], finite ele, ≥ 2 points, a max point count), 400 on failure, `null` still allowed for removal
-- [ ] **Add Zod to the server** (own branch/PR, together with the GPX validation above): the server hand-rolls its input checks (`waypoints.ts`, `clientErrorReport`, `planFoodService`, `permitService`, notifications) despite the "Zod at system boundaries" rule. Add `zod` to `server/package.json` (same 4.x as the frontend) and a `parseBody(schema, body)` helper that turns a `ZodError` into a 400 `HttpError` with a readable message. Convert `server/src/utils/waypoints.ts` first as the pattern, then give trip create/update a strict body schema — today `createTrip`/`updateTrip` accept any real Trip field with any value (`status`, `loadoutId`, dates…). Convert the other hand-rolled guards as they're touched. Don't share schemas with the client yet: `server/` deploys and builds on its own, so that needs a workspace setup; keep the mirror comments (e.g. `WAYPOINT_TYPES`) for now
+- [ ] **Add Zod to the server** (own branch/PR, together with the GPX validation above): the server hand-rolls its input checks (`waypoints.ts`, `clientErrorReport`, `planFoodService`, `permitService`, notifications) despite the "Zod at system boundaries" rule. Add `zod` to `server/package.json` (same 4.x as the frontend) and a `parseBody(schema, body)` helper that turns a `ZodError` into a 400 `HttpError` with a readable message. Convert `server/src/utils/waypoints.ts` first as the pattern, then give trip create/update a strict body schema — today `createTrip`/`updateTrip` accept any real Trip field with any value (`status`, `loadoutId`, dates…). Convert the other hand-rolled guards as they're touched. `PUT /:id/food` stores the food blob's contents unchecked: validate meals / resupply stops strictly on write, then tighten the client's `storedFoodSchema` so an unrecognisable meal object is dropped instead of loading as a blank legacy day (flip the test in `src/lib/planFood.test.ts`). Don't share schemas with the client yet: `server/` deploys and builds on its own, so that needs a workspace setup; keep the mirror comments (e.g. `WAYPOINT_TYPES`) for now
 - [ ] **Cap GPX file size client-side**: `runGpxImport` (`routeMapCard.hooks.ts`) reads and parses any `.gpx` with no `file.size` check, so a huge file can hang the tab in `DOMParser` before the server ever sees it. Reject above a named `MAX_GPX_FILE_BYTES` constant with a friendly `uploadError`, before `file.text()`. Note the 10 MB Express cap applies to the parsed JSON body, not the file (and Docker's nginx has no `client_max_body_size`, so it's 1 MB there)
 - [ ] **Drop malformed GPX points**: `parseGpx` (`src/lib/gpx.ts`) defaults a missing `lat`/`lon` to `0` (Null Island) and lets unparseable values through as `NaN` (serialized as `null`). Skip points with non-finite or out-of-range coords; throw if fewer than 2 valid points remain
 - [ ] **Stop merging multiple tracks/routes**: `querySelectorAll('trkpt, rtept')` concatenates every `<trk>`, `<trkseg>` and `<rte>` into one LineString, so CalTopo/Gaia exports with a route + track (or several segments) produce a doubled-back line with straight-line jumps and inflated mileage. At minimum prefer `trkpt` over `rtept`; better, take the first track or let the user pick
@@ -32,6 +33,7 @@ All seven stages render with internal state. The items below are UI stubs, disco
 - ⚠ `Stage.done / Stage.total` are wired for Route, Weather, Permits, and Food — Gear and Depart still need their checklists connected to `onProgress`.
 
 **Stage 1 - Route** 
+- ℹ Segment wake / on-trail / camp-by times saved before sun times moved to the trip location's clock time (`fetchSunTimes`, daylight saving included) are an hour early on DST dates, and stay that way until the segment is redrawn or its date changes. A one-off recalculation on plan load would fix existing plans if any beta trips rely on them.
 - On an out and back trip, the list of waypoints and water sources is a little off. I'd expect the water sources to appear twice in this case, in the order of encounter.
 - ⚠ GPX drag-and-drop check `f.name.endsWith('.gpx')` is case-sensitive — rejects `ROUTE.GPX` from some GPS units / Windows exports. Lowercase before comparing.
 - ⚠ Dropping a file while an import is in flight isn't blocked (only the Import button disables on `uploadLabel`), so two imports can race and the last PUT wins. Ignore drops while `uploadLabel !== null`.
@@ -41,6 +43,7 @@ All seven stages render with internal state. The items below are UI stubs, disco
 - ℹ Sunrise/sunset times computed here should eventually feed the Depart one-pager's per-day schedule column.
 
 **Stage 3 — Permits**
+- ℹ Zone-detected Maroon Bells stays get "Permit season opens Jan 1 / closes Dec 31" critical dates, because that area's season is the whole year (`buildZonePermitCriticalDates` in `zoneDetection.helpers.ts`). Harmless clutter in the dates list — skip season dates when the season covers the whole year.
 - ℹ Auto-populate `plan.food.bearCanNeed` from permit data instead of leaving it a manual toggle. Two tiers of reliability here:
   - **Zone-detected permits (Indian Peaks, Enchantments, Maroon Bells-Snowmass)** — `ZoneProps.bear_canister_required` (`src/lib/zoneGeometry.ts`) is ground truth from the digitized boundaries, not a guess. It's already surfaced today as a free-text line in `zoneWarnings` (`"$zone: bear canister required"`, `zoneGeometry.ts:228`) but isn't a structured field, so nothing can key off it reliably. Add a `bearCanisterRequired?: boolean` alongside `zoneWarnings` on the detection output / `PlanPermitEntry`, and when any active permit reports it, set `bearCanNeed: 'required'` — but only if the user hasn't already set the Food toggle manually, same non-destructive rule the zone-detection reconciliation already follows elsewhere.
   - **AI-looked-up permits (`lookupPermit` / `PermitLookupResult`, everything outside the three digitized areas)** — no equivalent ground truth exists; this would be an AI inference from web search. Add a `bearCanisterRequired?: 'yes' | 'no' | 'unclear'` (or similar) to the lookup JSON schema in `permitService.ts`, gated by the existing `confidence` field. Given it's a guess, only auto-set `bearCanNeed: 'recommended'` (never `'required'`) from this path, and only at high confidence — never silently overclaim a hard requirement from a web search.
@@ -65,6 +68,9 @@ All seven stages render with internal state. The items below are UI stubs, disco
 - ⚠ No right rail — days completed count, photo count, and nudge to add entries near the `complete` transition are not yet shown.
 - ⚠ No in-stage navigation to other plan stages — users need to use the stage rail to cross-reference route, days, or permits while journaling. Consider JumpChip links at the top of the Journal stage.
 - ⚠ Photo attachments per journal entry are not yet implemented (coming as part of the broader Photo Upload feature).
+
+**Cleanup**
+- `formatDateRange` is duplicated word for word in `planWizard.helpers.ts` and `tripSidebar.helpers.ts` — move one copy to a shared date helper when either file is next touched.
 
 **Open questions**
 - **Real permit data**: auto-suggestions use a static mock. Backend needs a service `{route, dates, party_size}` → ranked permit candidates with confidence scores. Consider Claude AI assist.
@@ -97,13 +103,15 @@ Local JWT covers the threat model for invited friends. Revisit if the beta opens
 
 ### Tests
 
-No automated tests yet — CI only runs lint, build and `tsc`. Ship Vitest first; Playwright reuses its `createApp` split and rate-limit flag. Both gate every PR in CI.
+The frontend has a Vitest suite (PR 1) that runs in the CI `frontend` job; the server has none yet. Playwright reuses the server's `createApp` split and rate-limit flag. Both gate every PR in CI.
+
+**Scope** — plan-wizard tests cover the polished stages only: Route, Weather, Permits, Food. Gear, Depart and Journal stages wait until their gaps (see Wizard Stage Gaps) are closed, so tests don't pin stub behaviour. Trips, sharing/roles, notifications and auth stay in scope — Food depends on them. One topic per PR.
 
 **PR sequence**
-1. - [ ] Vitest frontend setup + `src/lib/` and `*.helpers.ts` tests
-2. - [ ] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests
-3. - [ ] Server route tests (auth, trips, share, journal, notifications)
-4. - [ ] Frontend hook + component tests; wire `npm test` into both CI jobs
+1. - [x] Vitest frontend setup + plan-save / food logic + `src/lib/` and Route → Food `*.helpers.ts` tests; `npm test` in the CI `frontend` job — `frontend-vitest`; `src/test/factories.ts` has `makeTrip` (`renderWithProviders` and `makeJournalDay` wait for PR 4, where they're first used)
+2. - [ ] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests; `npm test` in the CI `server` job
+3. - [ ] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications)
+4. - [ ] Frontend hook + component tests
 5. - [ ] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job
 6. - [ ] Remaining Playwright specs (share, journal, delete, not-found), `aria-label` additions, docs
 
@@ -116,11 +124,16 @@ No automated tests yet — CI only runs lint, build and `tsc`. Ship Vitest first
 - Scripts: `test`, `test:watch`, `test:coverage`. Co-locate tests (`utils.ts` → `utils.test.ts`), explicit `vitest` imports (no globals)
 
 **Frontend tests (priority order)**
-1. `src/lib/` pure logic — `utils.ts` (`initials`, `extractApiError`, `httpStatusOf`, `isClientError`, `isSafeExternalUrl`, `isOwnedBy`), `units.ts`, `gpx.ts` (fixture `.gpx`), `geo.ts`, `sun.ts`, `trailDifficulty.ts`, `zoneGeometry.ts`, `localCache.ts`
-2. `*.helpers.ts` — `tripSidebar.helpers.ts` (`matchesFilters` date overlap / min-max edges / ownership, `sortTrips`, `hasActiveFilters`, `formatDateRange`), then `criticalDates`, `zoneDetection`, `foodStage`, `weatherStage`, `routeStage`, `planWizard`, `journalEntryForm` helpers
-3. `errorReporting.ts` — dedupe + per-page cap (mock `api.post`)
-4. Hooks — `useDebounce` (fake timers + `renderHook`); `useTrips` / `usePlans` mutations invalidate the right queries
-5. A few components — `NotificationBell` (badge, accept/decline), `ShareDialog` (optimistic collaborator list), `ConfirmDialog`
+1. Plan save + food (highest risk — where the Oct 26 review bugs were)
+   - `src/components/plan/autosaveQueue.ts` — `vi.useFakeTimers()` + a fake `SendBatch`: 800 ms debounce coalesces edits; one batch in flight, mid-flight edits go after it settles, in order; partial failure (stages ok, food rejected) retries only the failed part; a retried batch never overwrites newer pending edits; backoff 2s → 5s → 15s → 30s repeating; `dispose()` flushes and stops after one pass; `onState` saved / saving / unsaved
+   - `src/lib/planFood.ts` — export `storedFoodSchema` and test it directly: legacy meal shapes accepted; one bad meal / resupply stop is dropped per element, never blanks the list (regression for 396bc42); bad leaf values default
+   - `src/lib/tripAccess.ts` `deriveAccess` — owner / edit / read / stranger
+   - `src/components/plan/stageChecklists.ts` — Route, Weather, Permits, Food checklists from `PlanData` fixtures
+2. Route → Food `*.helpers.ts` — `routeStage`, `weatherStage`, `zoneDetection`, `criticalDates`, `criticalDatesCard`, `freeformDialog`, `foodStage`, `dayMealDialog`, `resupplyLabel`, `planWizard`, `planOverview`; then `tripSidebar.helpers.ts` (`matchesFilters` date overlap / min-max edges / ownership, `sortTrips`, `hasActiveFilters`, `formatDateRange`)
+3. `src/lib/` pure logic — `utils.ts` (`initials`, `extractApiError`, `httpStatusOf`, `isClientError`, `isSafeExternalUrl`, `isOwnedBy`), `units.ts`, `gpx.ts` (fixture `.gpx`; pins current behaviour before the GPX-hardening items in Beta land), `geo.ts`, `sun.ts`, `trailDifficulty.ts`, `zoneGeometry.ts`, `localCache.ts`
+4. `errorReporting.ts` — dedupe + per-page cap (mock `api.post`)
+5. Hooks — `useDebounce` (fake timers + `renderHook`); `useAutosave` (queue wiring, `beforeunload` warning, online retry); `useMyFood` (background refetch doesn't overwrite unsaved edits); `useTrips` / `usePlans` mutations invalidate the right queries
+6. A few components — `NotificationBell` (badge, accept/decline), `ShareDialog` (optimistic collaborator list), `ConfirmDialog`
 
 **Server setup**
 - Dev deps (`server/`): `vitest`, `supertest`, `@types/supertest`, `mongodb-memory-server`
@@ -131,10 +144,14 @@ No automated tests yet — CI only runs lint, build and `tsc`. Ship Vitest first
 - `server/test/helpers.ts` — `tokenFor(sub, name, email)`, `authed(app, token)`
 
 **Server tests (priority order)**
-1. Pure units — `parseClientErrorReport`, `asyncRoute` (`HttpError` → status, else 500 + `res.err`), `requireOwner`, `tripService` (`normalizeShared`, `partySizeFor`, `canRead`), `betaCapService` (env parsing, exempt emails), `originVerify` (no-op unset, 403 mismatch), `auth` middleware (valid / expired / garbage token; `optionalAuth` never rejects)
+1. Pure units — `parseWaypoints` (`utils/waypoints.ts`: unknown type, out-of-range lat/lon, non-string id/label), `sharedFoodPatch` (`planFoodService`: strips personal keys), `tripService` (`canRead`, `canWrite` per role, `normalizeShared`, `partySizeFor`), `parseClientErrorReport`, `asyncRoute` (`HttpError` → status, else 500 + `res.err`), `requireOwner`, `betaCapService` (env parsing, exempt emails), `originVerify` (no-op unset, 403 mismatch), `auth` middleware (valid / expired / garbage token; `optionalAuth` never rejects)
 2. Route tests (supertest + memory Mongo):
    - Auth — register → login → `GET /me`; duplicate email 409; beta cap 403
-   - Trips — owner-scoped CRUD; shared user can GET/PUT not DELETE; non-owner can't overwrite `sharedWith`; stranger 403/404; bad ObjectId 400
+   - Fixtures mirror `server/scripts/seed-test-users.ts` (owner / editor / viewer)
+   - Trips — owner-scoped CRUD; `edit` collaborator can GET/PUT not DELETE; `read` collaborator PUT → 403; non-owner can't overwrite `sharedWith`; stranger 403/404; bad ObjectId 400; bad waypoint on POST or PUT → 400
+   - Plan stage patches — two collaborators patch different `planStages` keys and neither clobbers the other; unknown stage key 400; dotted / `$` keys 400 (regression for 396bc42)
+   - Food — `GET/PUT /:id/food` is private per caller (viewers included); personal keys in a `planStages.food` patch are stripped; PlanFood removed on trip delete, leave and collaborator removal
+   - Legacy food migration — `migrateAllLegacyFood` moves trip-level meals into the owner's PlanFood, writes the `migrations` marker, and a second run is a no-op
    - Share flow — `POST /:id/share` pending notification (idempotent) → accept adds to `sharedWith` + notifies owner; decline; `DELETE /:id/share/:sub` cancels pending invite
    - Journal days — read follows trip access, writes owner-only
    - Notifications — read-all skips pending invites; dismiss
@@ -142,7 +159,7 @@ No automated tests yet — CI only runs lint, build and `tsc`. Ship Vitest first
    - `/health` — 503 when Mongo disconnected
 3. AI services (`permitService`, `foodMacrosService`, `scanService`) — `vi.mock('@anthropic-ai/sdk')`, test output parsing/validation + `aiUsageService` quota. Never hit the real API
 
-**CI** — `npm test` in the `frontend` job (after lint) and `server` job (after `tsc`); cache `~/.cache/mongodb-binaries`. No coverage threshold at first.
+**CI** — `npm test` in the `frontend` job (after lint, from PR 1) and `server` job (after `tsc`, from PR 2); cache `~/.cache/mongodb-binaries`. No coverage threshold at first.
 
 #### E2E tests (Playwright)
 
@@ -163,7 +180,8 @@ No automated tests yet — CI only runs lint, build and `tsc`. Ship Vitest first
 
 **Specs (~10–15 tests)**
 - `auth.spec.ts` — register → Trips; sign out → log in → persists across reload; bad password error; unauthenticated `/plan` → `/login`
-- `trip-plan.spec.ts` — `/plan` auto-creates trip with `?id=` → edit Route → save indicator "saved" → reload persists → Planning chip in sidebar
+- `trip-plan.spec.ts` — `/plan` auto-creates trip with `?id=` → Route (import fixture `.gpx`) → Weather → Permits → Food (add a meal) → save indicator "saved" → reload persists → Planning chip in sidebar
+- `plan-roles.spec.ts` — owner shares with a viewer → viewer sees no edit controls in Route → Food and can't see the owner's meals; an editor's Route edit and the owner's Weather edit both survive
 - `share.spec.ts` — two browser contexts: share → invitee bell badge → accept → "Shared trip" badge, Share/Delete hidden; decline; owner removes collaborator; invitee leaves
 - `journal.spec.ts` — add day (title, miles, wildlife, companion chip) → reload persists; shared non-owner sees read-only
 - `trip-delete.spec.ts` — `DeleteConfirm` → gone from list; direct URL shows not-found/forbidden

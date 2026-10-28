@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="LarchBound test fixture" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Colchuck Lake</name>
+    <trkseg>
+      <trkpt lat="47.5275" lon="-120.8209"><ele>1035.0</ele><time>2026-08-10T15:02:11Z</time></trkpt>
+      <trkpt lat="47.5201" lon="-120.8190"><ele>1180.4</ele><time>2026-08-10T15:40:03Z</time></trkpt>
+      <trkpt lat="47.5102" lon="-120.8175"><ele>1402.7</ele><time>2026-08-10T16:51:40Z</time></trkpt>
+      <trkpt lat="47.5033" lon="-120.8196"><ele>1680.0</ele><time>2026-08-10T18:05:12Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

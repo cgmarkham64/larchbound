@@ -7,7 +7,7 @@ import type { Waypoint } from '../../../../types'
 import { haversineMiles, haversinePathMiles } from '../../../../lib/geo'
 import { mToFt, milesToKm, ftToM } from '../../../../lib/units'
 import type { UnitSystem } from '../../../../lib/units'
-import { getSunTimes, localSolarHHMM } from '../../../../lib/sun'
+import { clockHHMM, getSunTimes, timeZoneAt } from '../../../../lib/sun'
 import { daysToMs, readCachedTTL, writeCachedTTL } from '../../../../lib/localCache'
 
 const ELEV_GAIN_ROUND_TO_FT = 10
@@ -204,6 +204,12 @@ export function gpxCoordsToMiles(coords: [number, number, number][]): number {
   return haversinePathMiles(coords.map(([lon, lat]) => [lat, lon]))
 }
 
+const XML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }
+
+function escapeXml(text: string): string {
+  return text.replace(/[&<>"']/g, ch => XML_ESCAPES[ch])
+}
+
 export function buildGpx(coords: [number, number, number][], name: string): string {
   const trkpts = coords.map(([lon, lat, ele]) =>
     `    <trkpt lat="${lat}" lon="${lon}">${ele ? `<ele>${ele}</ele>` : ''}</trkpt>`
@@ -211,7 +217,7 @@ export function buildGpx(coords: [number, number, number][], name: string): stri
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="LarchBound" xmlns="http://www.topografix.com/GPX/1/1">
   <trk>
-    <name>${name}</name>
+    <name>${escapeXml(name)}</name>
     <trkseg>
 ${trkpts}
     </trkseg>
@@ -256,12 +262,13 @@ function previewFromGpx(
   start: [number, number],
   end: [number, number],
 ): RoutePreview | null {
-  let si = closestGpxIdx(gpxCoords, start)
-  let ei = closestGpxIdx(gpxCoords, end)
+  const si = closestGpxIdx(gpxCoords, start)
+  const ei = closestGpxIdx(gpxCoords, end)
   if (si === ei) return null
-  if (si > ei) [si, ei] = [ei, si]
 
-  const slice = gpxCoords.slice(si, ei + 1)
+  // Keep the direction the segment was drawn, so the path starts at the start pin
+  // and gain counts climbs going that way (e.g. the return leg of an out-and-back).
+  const slice = si < ei ? gpxCoords.slice(si, ei + 1) : gpxCoords.slice(ei, si + 1).reverse()
   const path: [number, number][] = slice.map(([lon, lat]) => [lat, lon])
   const rawElevs = slice.map(([,, ele]) => ele)
   const mi = haversinePathMiles(path)
@@ -379,7 +386,9 @@ export function addMinutesToTime(hhmm: string, minutes: number): string {
 }
 
 // Computed locally (no network call) — sunrise/sunset for a lat/lng/date is a pure
-// astronomical calculation, not something that needs an API round-trip.
+// astronomical calculation, not something that needs an API round-trip. Times are
+// clock times at the location (its own time zone and daylight saving), since that's
+// what the wake / on-trail / camp-by times are read against on the trip.
 export function fetchSunTimes(
   lat: number,
   lng: number,
@@ -387,9 +396,10 @@ export function fetchSunTimes(
 ): { sunrise: string; sunset: string } | null {
   const { sunrise, sunset, daylightHours } = getSunTimes(lat, lng, new Date(date + 'T12:00:00Z'))
   if (daylightHours === 0) return null // polar night — no meaningful anchor
+  const timeZone = timeZoneAt(lat, lng)
   return {
-    sunrise: localSolarHHMM(sunrise, lng),
-    sunset: localSolarHHMM(sunset, lng),
+    sunrise: clockHHMM(sunrise, timeZone),
+    sunset: clockHHMM(sunset, timeZone),
   }
 }
 

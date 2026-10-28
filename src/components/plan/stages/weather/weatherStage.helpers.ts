@@ -3,6 +3,7 @@ import type { PlanWeatherData } from '../../types'
 import { DEFAULT_WEATHER_TOLERANCES } from '../../../../types/auth'
 import type { WeatherTolerances } from '../../../../types/auth'
 import { cToF, kmhToMph, mToFt } from '../../../../lib/units'
+import { clockTimeIn } from '../../../../lib/sun'
 
 // ─── Cache TTLs ───────────────────────────────────────────────────────────────
 
@@ -284,10 +285,11 @@ export function inForecastWindow(startDate: string): boolean {
   return daysUntil(startDate) <= FORECAST_WINDOW_DAYS
 }
 
+// Local midnight and calendar-day steps, so neither the time zone nor a DST change shifts the day.
 export function forecastTargetDate(startDate: string): string {
-  return new Date(
-    new Date(startDate).getTime() - FORECAST_WINDOW_DAYS * DAY_MS,
-  ).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const target = new Date(startDate + 'T00:00:00')
+  target.setDate(target.getDate() - FORECAST_WINDOW_DAYS)
+  return target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
 // ─── Open-Meteo fetchers ──────────────────────────────────────────────────────
@@ -335,14 +337,12 @@ export async function fetchForecast(
 
 // ─── Display formatting ───────────────────────────────────────────────────────
 
-const DEGREES_PER_TIMEZONE_HOUR = 15
-const MS_PER_HOUR_DISPLAY       = 3_600_000
-const HOURS_PER_12H_CLOCK       = 12
+const HOURS_PER_12H_CLOCK = 12
 
-export function fmtSolarTime(d: Date, lng: number): string {
-  const local = new Date(d.getTime() + Math.round(lng / DEGREES_PER_TIMEZONE_HOUR) * MS_PER_HOUR_DISPLAY)
-  const h = local.getUTCHours(), m = local.getUTCMinutes()
-  return `${h % HOURS_PER_12H_CLOCK || HOURS_PER_12H_CLOCK}:${String(m).padStart(2, '0')} ${h >= HOURS_PER_12H_CLOCK ? 'PM' : 'AM'}`
+/** "5:11 AM" — an instant as clock time in the trip location's time zone. */
+export function fmtClockTime(d: Date, timeZone: string): string {
+  const { hours, minutes } = clockTimeIn(d, timeZone)
+  return `${hours % HOURS_PER_12H_CLOCK || HOURS_PER_12H_CLOCK}:${String(minutes).padStart(2, '0')} ${hours >= HOURS_PER_12H_CLOCK ? 'PM' : 'AM'}`
 }
 
 export function fmtShortDate(s: string): string {

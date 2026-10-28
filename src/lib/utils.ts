@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios'
 import type { CSSProperties } from 'react'
+import { z } from 'zod'
 
 export const HTTP_FORBIDDEN = 403
 const HTTP_CLIENT_ERROR_MIN = 400
@@ -42,8 +43,14 @@ export function isClientError(err: unknown): boolean {
     && !TRANSIENT_CLIENT_ERRORS.has(status)
 }
 
+// The API's error responses are `{ error: string }`; anything else (an HTML error
+// page from a proxy, a network failure) has no message worth showing.
+const apiErrorBodySchema = z.object({ error: z.string() })
+
 export function extractApiError(err: unknown): string | undefined {
-  return (err as { response?: { data?: { error?: string } } })?.response?.data?.error
+  if (!isAxiosError(err)) return undefined
+  const body = apiErrorBodySchema.safeParse(err.response?.data)
+  return body.success ? body.data.error : undefined
 }
 
 // Guards against javascript:/data: URIs sneaking into href attributes from
