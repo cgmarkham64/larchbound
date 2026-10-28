@@ -20,6 +20,7 @@ export const PERCENT_MULTIPLIER        = 100
 export const OZ_PER_LB                 = 16
 export const COORD_DECIMAL_PLACES      = 4
 export const TARGET_THRESHOLD          = 0.10
+export const MAX_VISIBLE_SLOT_ITEMS    = 3
 
 export const TARGET_FIELDS: Array<{ key: TargetField; label: string; placeholder: string }> = [
   { key: 'calories', label: 'Calories / day', placeholder: 'e.g. 3,800' },
@@ -69,11 +70,19 @@ export function kcalCls(kcal: number): string {
   return 'text-amber'
 }
 
-export function itemSummary(items: MealItem[]): string {
-  if (items.length === 0) return ''
-  const first = items[0].name.trim()
-  if (items.length === 1) return first || '—'
-  return first ? `${first} +${items.length - 1}` : `${items.length} items`
+export type SlotLine = { name: string; qty: number }
+export type SlotPreview = { lines: SlotLine[]; overflow: number }
+
+function slotLine(item: MealItem): SlotLine {
+  return { name: item.name.trim() || 'Unnamed item', qty: item.qty ?? 1 }
+}
+
+/** The first few item lines for a meal-grid cell, plus how many didn't fit. */
+export function slotPreview(items: MealItem[]): SlotPreview {
+  return {
+    lines: items.slice(0, MAX_VISIBLE_SLOT_ITEMS).map(slotLine),
+    overflow: Math.max(0, items.length - MAX_VISIBLE_SLOT_ITEMS),
+  }
 }
 
 export function isLegacy(m: unknown): m is LegacyMealEntry {
