@@ -9,6 +9,7 @@ import {
   MEAL_SLOTS, DEMO_MEALS, BASE_KCAL_PER_DAY, PERCENT_MULTIPLIER, OZ_PER_LB, KCAL_ROUNDING,
   isLegacy, migrateMealEntry, blankMeals, estimateDayKcalTarget, parseTarget, rowKcalAndOz,
 } from './foodStage.helpers'
+import { foodChecklistItems, type FoodChecklistInput } from './foodChecklist.helpers'
 
 type MyFood = StageBodyProps['myFood']
 
@@ -99,26 +100,20 @@ export function useRemoveResupplyWaypoint(trip: StageBodyProps['trip']) {
   }
 }
 
-export function useFoodChecklist(
-  targets: Record<TargetField, string>, resupplyWaypoints: { id: string }[], resupplyStops: ResupplyStop[],
-  bearCanNeed: string, mealsLocked: boolean, onProgress: StageBodyProps['onProgress'],
-) {
-  const item1 = targets.calories.trim() !== ''
-  const item2 = targets.protein.trim() !== ''
-  const item3 = resupplyWaypoints.length === 0
-    || resupplyWaypoints.every(wp => resupplyStops.find(s => s.id === wp.id)?.status === 'shipped')
-  const item4 = bearCanNeed !== ''
-  const item5 = mealsLocked
-  const checklistItems = [item1, item2, item3, item4, item5]
-  const doneCount = checklistItems.filter(Boolean).length
-  const progress = Math.round((doneCount / checklistItems.length) * PERCENT_MULTIPLIER)
+export function useFoodChecklist(input: FoodChecklistInput, onProgress: StageBodyProps['onProgress']) {
+  const items = foodChecklistItems(input)
+  const doneCount = items.filter(c => c.done).length
+  const totalCount = items.length
+  const progress = Math.round((doneCount / totalCount) * PERCENT_MULTIPLIER)
 
   const onProgressRef = useRef(onProgress)
   useEffect(() => { onProgressRef.current = onProgress })
-  useEffect(() => { onProgressRef.current?.(doneCount, checklistItems.length) }, [doneCount, checklistItems.length])
+  useEffect(() => { onProgressRef.current?.(doneCount, totalCount) }, [doneCount, totalCount])
 
-  return { item1, item2, item3, item4, item5, doneCount, totalCount: checklistItems.length, progress }
+  return { items, doneCount, totalCount, progress }
 }
+
+export type FoodChecklist = ReturnType<typeof useFoodChecklist>
 
 export function useFoodSuggestions(plan: StageBodyProps['plan'], macroDefaults: MacroTargets | undefined) {
   const routeSegments = plan?.route?.segments ?? []
