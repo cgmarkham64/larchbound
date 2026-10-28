@@ -221,6 +221,12 @@ describe('times', () => {
     expect(resolveTimePreference({ mode: 'static' }, '05:30', '20:30')).toBe('05:30')
   })
 
+  // Regression: these were longitude-based "solar" times with no daylight saving.
+  it("gives sunrise and sunset as clock time at the trip's location", () => {
+    expect(fetchSunTimes(47.6062, -122.3321, '2026-06-21')).toEqual({ sunrise: expect.stringMatching(/^05:1\d$/), sunset: expect.stringMatching(/^21:1\d$/) })
+    expect(fetchSunTimes(40.07912, -105.69292, '2026-07-15')?.sunrise).toMatch(/^05:[45]\d$/)
+  })
+
   it('computes sunrise before sunset, and nothing in polar night', () => {
     const times = fetchSunTimes(47.5, -120.7, '2026-07-01')
     expect(times?.sunrise).toMatch(/^\d{2}:\d{2}$/)

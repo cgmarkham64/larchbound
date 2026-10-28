@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { getSunTimes, localSolarHHMM, tripSunRows } from './sun'
+import { clockHHMM, clockTimeIn, getSunTimes, timeZoneAt, tripSunRows } from './sun'
 
 const MINUTE_MS = 60_000
 
@@ -27,11 +27,39 @@ describe('getSunTimes', () => {
   })
 })
 
-describe('localSolarHHMM', () => {
-  // Approximates local time from longitude alone (lng / 15 hours), with no daylight saving.
-  it('shifts UTC by whole hours of longitude', () => {
-    expect(localSolarHHMM(new Date('2026-06-21T12:11:00Z'), -122.3)).toBe('04:11')
-    expect(localSolarHHMM(new Date('2026-06-21T23:05:00Z'), 139.7)).toBe('08:05')
+describe('timeZoneAt', () => {
+  it.each([
+    ['Seattle', 47.6062, -122.3321, 'America/Los_Angeles'],
+    ['Indian Peaks', 40.07912, -105.69292, 'America/Denver'],
+    ['Grand Canyon', 36.06, -112.14, 'America/Phoenix'],
+    ['Mauna Kea', 19.82, -155.47, 'Pacific/Honolulu'],
+    ['Tokyo', 35.68, 139.69, 'Asia/Tokyo'],
+  ])('%s → %s', (_place, lat, lng, expected) => {
+    expect(timeZoneAt(lat, lng)).toBe(expected)
+  })
+
+  it('falls back to UTC for impossible coordinates', () => {
+    expect(timeZoneAt(100, 0)).toBe('UTC')
+  })
+})
+
+describe('clock time at a location', () => {
+  // Regression: times were longitude ÷ 15 with no daylight saving, so US summer
+  // trips showed sunrise an hour early (Seattle solstice: 04:11 instead of 05:11).
+  it('applies daylight saving for the date', () => {
+    expect(clockHHMM(new Date('2026-06-21T12:11:00Z'), 'America/Los_Angeles')).toBe('05:11')
+    expect(clockHHMM(new Date('2026-12-21T15:55:00Z'), 'America/Los_Angeles')).toBe('07:55')
+  })
+
+  it('follows real time zone rules, not longitude', () => {
+    const instant = new Date('2026-07-01T12:00:00Z')
+    expect(clockHHMM(instant, 'America/Denver')).toBe('06:00')
+    expect(clockHHMM(instant, 'America/Phoenix')).toBe('05:00')
+    expect(clockHHMM(new Date('2026-06-21T23:05:00Z'), 'Asia/Tokyo')).toBe('08:05')
+  })
+
+  it('reports midnight as hour 0', () => {
+    expect(clockTimeIn(new Date('2026-06-21T07:00:00Z'), 'America/Los_Angeles')).toEqual({ hours: 0, minutes: 0 })
   })
 })
 

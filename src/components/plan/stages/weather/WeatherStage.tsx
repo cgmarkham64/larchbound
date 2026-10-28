@@ -3,6 +3,7 @@ import type { StageBodyProps } from '../../types'
 import { useAuthStore } from '../../../../store/auth'
 import { DEFAULT_WEATHER_TOLERANCES } from '../../../../types/auth'
 import { useUnitSystem } from '../../../../hooks/useUnitSystem'
+import { timeZoneAt } from '../../../../lib/sun'
 import { inForecastWindow, RISK_STYLE } from './weatherStage.helpers'
 import { useWeatherTripDates, useWeatherFetching, useWeatherChecklist, useWeatherDerived, useForecastPaging, useToggleWeatherField } from './weatherStage.hooks'
 import { WeatherMissingDatesGate } from './WeatherMissingDatesGate'
@@ -24,6 +25,7 @@ export function WeatherStage({ plan, onChange, onProgress, trip, canEdit = true,
     useWeatherFetching(plan, trip, onChange, dates, tolerances)
   const checklist = useWeatherChecklist(wd, onProgress)
   const { elevFt, computedRisk, forecastSunMap, tripWeekPage } = useWeatherDerived(wd, trip, dates, tolerances, coordsLat, coordsLng)
+  const timeZone = coordsLat != null && coordsLng != null ? timeZoneAt(coordsLat, coordsLng) : undefined
 
   const [weekPage, setWeekPage] = useState<number | null>(null)
   const toggle = useToggleWeatherField(canEdit, setWd)
@@ -52,7 +54,7 @@ export function WeatherStage({ plan, onChange, onProgress, trip, canEdit = true,
 
           <WeatherForecastCard
             inWindow={inWindow} canEdit={canEdit} forecastChecked={wd.forecastChecked}
-            onToggleChecked={() => toggle('forecastChecked')} midDaySun={midDaySun} coordsLng={coordsLng}
+            onToggleChecked={() => toggle('forecastChecked')} midDaySun={midDaySun} timeZone={timeZone}
             startDate={startDate} forecastLoading={forecastLoading} forecastError={forecastError}
             pagedays={pagedays} hasForecast={hasForecast} endDate={endDate}
             sys={sys} currentPage={currentPage} totalPages={totalPages} onPageChange={setWeekPage}

@@ -11,7 +11,7 @@ type ForecastDay = NonNullable<PlanWeatherData['cachedForecast']>['days'][number
 type WeatherForecastWindowBodyProps = {
   inWindow: boolean
   midDaySun: SunTimes | undefined
-  coordsLng: number | undefined
+  timeZone: string | undefined
   startDate: string
   endDate: string
   forecastLoading: boolean
@@ -25,14 +25,14 @@ type WeatherForecastWindowBodyProps = {
 }
 
 export function WeatherForecastWindowBody({
-  inWindow, midDaySun, coordsLng, startDate, endDate, forecastLoading, forecastError, hasForecast,
+  inWindow, midDaySun, timeZone, startDate, endDate, forecastLoading, forecastError, hasForecast,
   pagedays, sys, currentPage, totalPages, onPageChange,
 }: WeatherForecastWindowBodyProps) {
   if (!inWindow) return <WeatherForecastNotInWindow startDate={startDate} />
 
   return (
     <>
-      {midDaySun && coordsLng != null && <WeatherForecastSunTimes sun={midDaySun} lng={coordsLng} />}
+      {midDaySun && timeZone && <WeatherForecastSunTimes sun={midDaySun} timeZone={timeZone} />}
       {forecastLoading && <div className="font-mono text-fine text-text-dim py-6 text-center">Loading forecast…</div>}
       {forecastError   && <div className="font-mono text-fine text-red py-6 text-center">Failed to load forecast.</div>}
       {hasForecast && (

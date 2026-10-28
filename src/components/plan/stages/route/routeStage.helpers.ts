@@ -7,7 +7,7 @@ import type { Waypoint } from '../../../../types'
 import { haversineMiles, haversinePathMiles } from '../../../../lib/geo'
 import { mToFt, milesToKm, ftToM } from '../../../../lib/units'
 import type { UnitSystem } from '../../../../lib/units'
-import { getSunTimes, localSolarHHMM } from '../../../../lib/sun'
+import { clockHHMM, getSunTimes, timeZoneAt } from '../../../../lib/sun'
 import { daysToMs, readCachedTTL, writeCachedTTL } from '../../../../lib/localCache'
 
 const ELEV_GAIN_ROUND_TO_FT = 10
@@ -386,7 +386,9 @@ export function addMinutesToTime(hhmm: string, minutes: number): string {
 }
 
 // Computed locally (no network call) — sunrise/sunset for a lat/lng/date is a pure
-// astronomical calculation, not something that needs an API round-trip.
+// astronomical calculation, not something that needs an API round-trip. Times are
+// clock times at the location (its own time zone and daylight saving), since that's
+// what the wake / on-trail / camp-by times are read against on the trip.
 export function fetchSunTimes(
   lat: number,
   lng: number,
@@ -394,9 +396,10 @@ export function fetchSunTimes(
 ): { sunrise: string; sunset: string } | null {
   const { sunrise, sunset, daylightHours } = getSunTimes(lat, lng, new Date(date + 'T12:00:00Z'))
   if (daylightHours === 0) return null // polar night — no meaningful anchor
+  const timeZone = timeZoneAt(lat, lng)
   return {
-    sunrise: localSolarHHMM(sunrise, lng),
-    sunset: localSolarHHMM(sunset, lng),
+    sunrise: clockHHMM(sunrise, timeZone),
+    sunset: clockHHMM(sunset, timeZone),
   }
 }
 

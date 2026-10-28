@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  avgElevationFt, calcDepartureRisk, daysUntil, degToCardinal, fmtShortDate, fmtSolarTime, forecastTargetDate, inForecastWindow,
+  avgElevationFt, calcDepartureRisk, daysUntil, degToCardinal, fmtClockTime, fmtShortDate, forecastTargetDate, inForecastWindow,
   isCacheValid, isGearReviewNeeded, parseClimateNormals, parseForecastDays, wmoLabel,
 } from './weatherStage.helpers'
 import type { WeatherForecastDay } from '../../types'
@@ -198,9 +198,10 @@ describe('display formatting', () => {
     expect(fmtShortDate('2026-08-01')).toBe('Aug 1')
   })
 
-  it('shows solar time from longitude', () => {
-    // 120°W is 8 hours behind UTC.
-    expect(fmtSolarTime(new Date('2026-08-01T13:05:00Z'), -120)).toBe('5:05 AM')
-    expect(fmtSolarTime(new Date('2026-08-01T20:00:00Z'), -120)).toBe('12:00 PM')
+  it('shows 12-hour clock time in the trip location time zone', () => {
+    expect(fmtClockTime(new Date('2026-08-01T13:05:00Z'), 'America/Los_Angeles')).toBe('6:05 AM')
+    expect(fmtClockTime(new Date('2026-08-01T19:00:00Z'), 'America/Los_Angeles')).toBe('12:00 PM')
+    expect(fmtClockTime(new Date('2026-08-01T07:00:00Z'), 'America/Los_Angeles')).toBe('12:00 AM')
+    expect(fmtClockTime(new Date('2026-08-02T03:30:00Z'), 'America/Denver')).toBe('9:30 PM')
   })
 })

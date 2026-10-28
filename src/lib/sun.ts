@@ -1,6 +1,6 @@
+import tzlookup from '@photostructure/tz-lookup'
+
 const DAY_MS = 86_400_000
-const MS_PER_HOUR = 3_600_000
-const DEGREES_PER_TIMEZONE_HOUR = 15
 
 // ─── Julian day helpers ───────────────────────────────────────────────────────
 
@@ -79,17 +79,31 @@ export function getSunTimes(lat: number, lng: number, date: Date): SunTimes {
   }
 }
 
-// ─── Local solar time formatting ───────────────────────────────────────────────
+// ─── Clock time at the trip location ───────────────────────────────────────────
 
-/**
- * Formats a UTC sun-event instant as 24-hour "HH:MM" local solar time — approximated
- * by shifting UTC by longitude/15°, the same convention used for weather display.
- */
-export function localSolarHHMM(date: Date, lng: number): string {
-  const shifted = new Date(date.getTime() + Math.round(lng / DEGREES_PER_TIMEZONE_HOUR) * MS_PER_HOUR)
-  const h = shifted.getUTCHours()
-  const m = shifted.getUTCMinutes()
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+const FALLBACK_TIME_ZONE = 'UTC'
+
+/** IANA time zone at a location (e.g. "America/Denver"), looked up offline. */
+export function timeZoneAt(lat: number, lng: number): string {
+  try {
+    return tzlookup(lat, lng)
+  } catch {
+    return FALLBACK_TIME_ZONE // only for out-of-range coordinates
+  }
+}
+
+/** Wall-clock time of an instant in a time zone, daylight saving included. */
+export function clockTimeIn(date: Date, timeZone: string): { hours: number; minutes: number } {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+    .formatToParts(date)
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(p => p.type === type)?.value ?? 0)
+  return { hours: part('hour'), minutes: part('minute') }
+}
+
+/** 24-hour "HH:MM" of an instant in a time zone. */
+export function clockHHMM(date: Date, timeZone: string): string {
+  const { hours, minutes } = clockTimeIn(date, timeZone)
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 }
 
 // ─── Multi-day helper ─────────────────────────────────────────────────────────
