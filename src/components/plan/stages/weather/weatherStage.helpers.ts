@@ -203,10 +203,10 @@ function tempFactor(d: ForecastDay, tripElevFt: number | null, forecastElevFt: n
 }
 
 function precipFactor(d: ForecastDay, tolerances: WeatherTolerances): DepartureRiskFactor | null {
-  if (tolerances.precipDelayPct !== null && d.precipPct > tolerances.precipDelayPct) {
+  if (tolerances.precipDelayPct !== null && d.precipPct >= tolerances.precipDelayPct) {
     return { date: d.date, severity: 'high', label: `Very high precip chance (${d.precipPct}%)` }
   }
-  if (tolerances.precipCautionPct !== null && d.precipPct > tolerances.precipCautionPct) {
+  if (tolerances.precipCautionPct !== null && d.precipPct >= tolerances.precipCautionPct) {
     return { date: d.date, severity: 'moderate', label: `High precip chance (${d.precipPct}%)` }
   }
   return null

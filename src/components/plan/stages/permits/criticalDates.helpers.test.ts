@@ -36,7 +36,9 @@ describe('formatting', () => {
   it('includes the time only when the date has one', () => {
     const withTime = formatCriticalDate(date('x', '2026-02-15', { dateMs: toDateMs('2026-02-15', '07:30'), hasTime: true }))
     const dateOnly = formatCriticalDate(date('x', '2026-02-15'))
-    expect(withTime.length).toBeGreaterThan(dateOnly.length)
+    // The runtime locale decides the exact format, e.g. "7:30 AM" or "07:30".
+    expect(withTime).toContain('7:30')
+    expect(dateOnly).not.toMatch(/\d:\d\d/)
     expect(dateOnly).toBe(formatDateOnly(toDateMs('2026-02-15')))
   })
 })

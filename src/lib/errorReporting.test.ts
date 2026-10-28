@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const post = vi.fn()
-vi.mock('./api', () => ({ api: { post } }))
+let postResponse: () => Promise<unknown>
+// `post` records the calls; the response comes from outside it because vi.fn
+// attaches a handler to any promise it returns (for mock.settledResults), which
+// would hide an unhandled rejection from the swallow test below.
+vi.mock('./api', () => ({
+  api: { post: (...args: unknown[]) => { post(...args); return postResponse() } },
+}))
 
 // The dedupe set and per-page cap live at module level, so each test loads a fresh copy.
 async function loadReporting() {
@@ -10,7 +16,8 @@ async function loadReporting() {
 }
 
 beforeEach(() => {
-  post.mockReset().mockResolvedValue({})
+  post.mockReset()
+  postResponse = () => Promise.resolve({})
 })
 
 describe('reportClientError', () => {
@@ -44,11 +51,13 @@ describe('reportClientError', () => {
     expect(post).toHaveBeenCalledTimes(10)
   })
 
+  // An unswallowed rejection would surface as an unhandled rejection, which fails the Vitest run.
   it('swallows a failed report', async () => {
     const { reportClientError } = await loadReporting()
-    post.mockRejectedValue(new Error('offline'))
-    expect(() => reportClientError('uncaught', new Error('boom'))).not.toThrow()
-    await vi.waitFor(() => expect(post).toHaveBeenCalled())
+    postResponse = () => Promise.reject(new Error('offline'))
+    reportClientError('uncaught', new Error('boom'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(post).toHaveBeenCalledOnce()
   })
 })
 
