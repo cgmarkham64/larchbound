@@ -9,7 +9,8 @@
 import mongoose from 'mongoose'
 
 const E2E_DB_SUFFIX = '-e2e'
-const LOCAL_HOSTS = ['localhost', '127.0.0.1']
+// URL keeps the brackets on an IPv6 hostname.
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 
 function assertE2eDb(uri: string) {
   const { hostname, pathname } = new URL(uri)

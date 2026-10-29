@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { BrowserContext, Route } from '@playwright/test'
+import { isoDateFromToday } from './dates'
 
 // Every third-party API the browser calls gets a canned answer, and anything
 // else off localhost is aborted — specs never depend on the real internet.
@@ -9,8 +10,6 @@ const fixture = (name: string) => readFileSync(new URL(name, FIXTURES_DIR))
 
 const FORECAST_DAYS = 14
 const ARCHIVE_DAYS = 30
-const DAY_MS = 86_400_000
-const ISO_DATE_LENGTH = 10
 const FORECAST_GRID_ELEVATION_M = 1800
 const STUB_ELEVATION_M = 1500
 const CLEAR_SKY_WMO = 0
@@ -20,16 +19,13 @@ const LOW_PRECIP_PCT = 10
 const LIGHT_WIND_KMH = 12
 const WESTERLY_DEG = 270
 
-const isoDay = (offsetDays: number) =>
-  new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, ISO_DATE_LENGTH)
-
 const repeat = <T>(length: number, value: T) => Array.from({ length }, () => value)
 
 function forecast() {
   return {
     elevation: FORECAST_GRID_ELEVATION_M,
     daily: {
-      time: Array.from({ length: FORECAST_DAYS }, (_, i) => isoDay(i)),
+      time: Array.from({ length: FORECAST_DAYS }, (_, i) => isoDateFromToday(i)),
       temperature_2m_max: repeat(FORECAST_DAYS, MILD_HIGH_C),
       temperature_2m_min: repeat(FORECAST_DAYS, MILD_LOW_C),
       precipitation_probability_max: repeat(FORECAST_DAYS, LOW_PRECIP_PCT),

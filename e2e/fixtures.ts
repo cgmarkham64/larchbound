@@ -6,6 +6,7 @@ import { stubExternalNetwork } from './networkStubs'
 
 export const TEST_PASSWORD = 'larch-e2e-1234'
 const AUTH_STORAGE_KEY = 'larchbound-auth'
+const SEEDED_FLAG_KEY = 'e2e-auth-seeded'
 // zustand's persist middleware wraps the state with the store version.
 const AUTH_STORE_VERSION = 0
 
@@ -37,12 +38,21 @@ export function apiAs(user: TestUser) {
   })
 }
 
-/** Seeds the persisted auth store before any page script runs. */
+/**
+ * Seeds the persisted auth store before the first page script runs. Init
+ * scripts run on every load, so a sessionStorage flag (which survives reloads
+ * and navigations in the tab) makes it seed once — otherwise a sign-out would
+ * be undone by the very next load.
+ */
 export async function signInAs(page: Page, { token, user }: TestUser) {
   const stored = JSON.stringify({ state: { token, user }, version: AUTH_STORE_VERSION })
   await page.addInitScript(
-    ([key, value]) => window.localStorage.setItem(key, value),
-    [AUTH_STORAGE_KEY, stored] as const,
+    ([authKey, value, flagKey]) => {
+      if (window.sessionStorage.getItem(flagKey)) return
+      window.localStorage.setItem(authKey, value)
+      window.sessionStorage.setItem(flagKey, 'true')
+    },
+    [AUTH_STORAGE_KEY, stored, SEEDED_FLAG_KEY] as const,
   )
 }
 

@@ -1,13 +1,5 @@
 import type { Page } from '@playwright/test'
-import { localIsoDate } from '../src/lib/dates'
 import { expect } from './fixtures'
-
-/** `yyyy-mm-dd` for the local calendar day `offsetDays` from today, as a date input wants it. */
-export function isoDateFromToday(offsetDays: number) {
-  const d = new Date()
-  d.setDate(d.getDate() + offsetDays)
-  return localIsoDate(d)
-}
 
 export interface TripSetup {
   title: string
@@ -31,14 +23,21 @@ export async function startPlan(page: Page, setup: TripSetup) {
   return new URL(page.url()).searchParams.get('id') ?? ''
 }
 
+// Autosave PUTs shared stages to /api/trips/:id and the caller's own food to /api/trips/:id/food.
+const AUTOSAVE_PATH = /^\/api\/trips\/[0-9a-f]{24}(\/food)?$/
+
 /**
- * Waits out one autosave cycle: the indicator leaves "saved" as soon as an edit
- * is queued (the debounce keeps it there ≥ 800 ms), then returns once it lands.
+ * Runs `edit`, then waits for the autosave it triggers to land and for nothing
+ * else to be pending. Listens for the PUT before editing, so a save that
+ * finishes quickly can't be missed.
  */
-export async function expectAutosaved(page: Page) {
-  const status = page.getByRole('status', { name: 'Save status' })
-  await expect(status).not.toHaveText('saved')
-  await expect(status).toHaveText('saved')
+export async function expectAutosaved(page: Page, edit: () => Promise<void>) {
+  const saved = page.waitForResponse(
+    (res) => res.request().method() === 'PUT' && AUTOSAVE_PATH.test(new URL(res.url()).pathname),
+  )
+  await edit()
+  expect((await saved).ok()).toBe(true)
+  await expect(page.getByRole('status', { name: 'Save status' })).toHaveText('saved')
 }
 
 export async function nextStage(page: Page, heading: string) {

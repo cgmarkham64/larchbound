@@ -39,7 +39,8 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      // Drops the e2e DB first (the script refuses anything but a local *-e2e DB).
+      // Drops the e2e DB first (the script refuses anything but a local *-e2e DB). Only on a
+      // fresh start: locally, an e2e API still running from an earlier run is reused as is.
       command: 'npx tsx scripts/reset-e2e-db.ts && npx tsx src/index.ts',
       cwd: 'server',
       url: `${API_URL}/health`,

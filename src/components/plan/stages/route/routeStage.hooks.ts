@@ -276,8 +276,9 @@ function useSunTimesFetch(
     const seq = ++sunFetchSeqRef.current
     try {
       // slice(0,10) normalises both "2025-05-25" and "2025-05-25T00:00:00.000Z"
-      const base = trip?.startDate?.slice(0, ISO_DATE_LENGTH) ?? localIsoDate()
+      const base = trip?.startDate?.slice(0, ISO_DATE_LENGTH) || localIsoDate()
       const d = new Date(base + 'T00:00:00')
+      if (Number.isNaN(d.getTime())) throw new Error(`Invalid trip start date "${base}"`)
       d.setDate(d.getDate() + segN - 1)
       const date = localIsoDate(d)
       const result = await fetchSunTimes(end[0], end[1], date)

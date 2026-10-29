@@ -28,6 +28,9 @@ test('signing out then back in keeps the session across a reload', async ({ logg
   await page.goto('/trips')
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/$/)
+  // Signed out for real: the app sends a signed-out visit back to the login page.
+  await page.goto('/trips')
+  await expect(page).toHaveURL(/\/login$/)
 
   await fillLogin(page, testUser.user.email, testUser.password)
   await signedInToTrips(page)

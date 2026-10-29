@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures'
-import { expectAutosaved, importGpx, isoDateFromToday, nextStage, openStage, startPlan } from './planWizard'
+import { isoDateFromToday } from './dates'
+import { expectAutosaved, importGpx, nextStage, openStage, startPlan } from './planWizard'
 
 const GPX_FIXTURE = 'e2e/fixtures/enchantments.gpx'
 const TRIP = {
@@ -27,34 +28,34 @@ test('plans a trip from Route through Food, and it all survives a reload', async
 
   await test.step('Route — import a planned .gpx', async () => {
     await page.getByRole('button', { name: 'Open Route stage' }).click()
-    await importGpx(page, GPX_FIXTURE)
+    await expectAutosaved(page, () => importGpx(page, GPX_FIXTURE))
     await expect(stageRail).toContainText(PLANNED_ROUTE_FILE)
-    await expectAutosaved(page)
   })
 
   await test.step('Weather — stubbed forecast, then a note', async () => {
     await nextStage(page, STAGE.weather.heading)
     await expect(page.getByText('No significant weather risks in the forecast window.')).toBeVisible()
-    await page.getByPlaceholder('Conditions, concerns, or anything worth noting…').fill(WEATHER_NOTE)
-    await expectAutosaved(page)
+    await expectAutosaved(page, () =>
+      page.getByPlaceholder('Conditions, concerns, or anything worth noting…').fill(WEATHER_NOTE))
   })
 
   await test.step('Permits — mark the trip permit-free', async () => {
     await nextStage(page, STAGE.permits.heading)
-    await page.getByRole('button', { name: 'Mark as permit-free →' }).click()
+    await expectAutosaved(page, () => page.getByRole('button', { name: 'Mark as permit-free →' }).click())
     await expect(page.getByRole('button', { name: 'Mark as permit-free →' })).toBeHidden()
-    await expectAutosaved(page)
   })
 
   await test.step('Food — add a dinner on day 1', async () => {
     await nextStage(page, STAGE.food.heading)
     await dayOne.click()
     await page.getByRole('button', { name: 'Add item' }).nth(2).click()
-    await page.getByPlaceholder('Item name…').fill(DINNER.name)
-    await page.getByLabel('kcal').fill(DINNER.kcal)
-    await page.getByRole('button', { name: 'Done' }).click()
+    // The dialog may save as you type, so the whole edit goes inside the wait.
+    await expectAutosaved(page, async () => {
+      await page.getByPlaceholder('Item name…').fill(DINNER.name)
+      await page.getByLabel('kcal').fill(DINNER.kcal)
+      await page.getByRole('button', { name: 'Done' }).click()
+    })
     await expect(dayOne).toContainText(DINNER.kcal)
-    await expectAutosaved(page)
   })
 
   await test.step('everything is still there after a reload', async () => {
