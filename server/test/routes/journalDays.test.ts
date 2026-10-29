@@ -55,6 +55,20 @@ describe('journal days', () => {
     expect(String((await JournalDay.findById(dayId).lean())?.tripId)).toBe(tripId)
   })
 
+  // Regressions: each used to 500 (and page us) instead of rejecting the input — or, for a repeated tripId, slip past the check.
+  it.each([
+    ['GET with a malformed tripId', 400, () => as.owner.get('/api/journal-days?tripId=bad')],
+    ['GET with a repeated tripId', 400, () => as.owner.get(`/api/journal-days?tripId=${tripId}&tripId=${tripId}`)],
+    ['POST with a malformed tripId', 400, () => as.owner.post('/api/journal-days').send({ ...newDay(), tripId: 'bad' })],
+    ['POST without required fields', 400, () => as.owner.post('/api/journal-days').send({ tripId })],
+    ['POST of a day that already exists', 409, () => as.owner.post('/api/journal-days').send({ tripId, date: '2026-09-10', dayNumber: 1 })],
+    ['PUT with a malformed id', 400, () => as.owner.put('/api/journal-days/bad').send({})],
+    ['PUT with a bad date', 400, () => as.owner.put(`/api/journal-days/${dayId}`).send({ date: 'someday' })],
+    ['DELETE with a malformed id', 400, () => as.owner.delete('/api/journal-days/bad')],
+  ] as const)('%s → %d', async (_case, status, send) => {
+    expect((await send()).status).toBe(status)
+  })
+
   it('deletes a trip’s days with the trip', async () => {
     await as.owner.delete(`/api/trips/${tripId}`)
     expect(await JournalDay.countDocuments()).toBe(0)

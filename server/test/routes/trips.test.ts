@@ -40,6 +40,14 @@ describe('trip CRUD', () => {
     ])
   })
 
+  // Regressions: Mongoose validation errors used to surface as 500s.
+  it.each([
+    ['a create missing required fields', () => as.owner.post('/api/trips').send({ title: 'No dates' })],
+    ['an update with an invalid date', () => as.owner.put(`/api/trips/${tripId}`).send({ startDate: 'not-a-date' })],
+  ])('400s %s', async (_case, send) => {
+    expect((await send()).status).toBe(400)
+  })
+
   it('400s a malformed id and 404s a missing trip', async () => {
     expect((await as.owner.get('/api/trips/not-an-id')).status).toBe(400)
     expect((await as.owner.get('/api/trips/0123456789abcdef01234567')).status).toBe(404)

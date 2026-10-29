@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { toError } from '../utils/logger'
+import { clientErrorFor } from '../utils/routeHelpers'
 
 const HTTP_SERVER_ERROR = 500
 
@@ -19,6 +20,11 @@ function statusOf(err: unknown): number {
 export function errorHandler(err: unknown, _req: Request, res: Response, next: NextFunction) {
   if (res.headersSent) {
     next(err)
+    return
+  }
+  const clientError = clientErrorFor(err)
+  if (clientError) {
+    res.status(clientError.status).json({ error: clientError.message })
     return
   }
   const status = statusOf(err)

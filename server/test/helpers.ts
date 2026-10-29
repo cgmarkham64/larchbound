@@ -32,12 +32,16 @@ async function clearCollections() {
 
 /**
  * Connects mongoose to a fresh database on the in-memory server for this test
- * file, clears every collection after each test, and drops it at the end.
+ * file with every model's indexes built, clears every collection after each
+ * test (indexes survive), and drops it at the end.
  * Pure unit tests don't call this, so they never touch Mongo.
  */
 export function setupTestDb() {
   beforeAll(async () => {
     await mongoose.connect(inject('mongoUri'), { dbName: `test-${randomUUID()}` })
+    // Unique indexes (e.g. one journal day per trip + date) build in the
+    // background; wait for them so tests see the same constraints as prod.
+    await mongoose.connection.syncIndexes()
   })
   afterEach(clearCollections)
   afterAll(async () => {

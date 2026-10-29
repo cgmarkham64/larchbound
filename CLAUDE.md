@@ -175,20 +175,22 @@ server/
                   #   Notification.ts (toSub, fromSub, fromName, type, tripId, tripTitle, read, status),
                   #   AiUsage.ts (sub, yearMonth, count, tripId? — per-user rows + a GLOBAL_USAGE_SUB sentinel row for the global monthly ceiling),
                   #   PlanFood.ts (tripId, sub, data — each person's own Food stage; unique per trip+sub)
-                  #   Migration.ts (_id = migration name, completedAt — marks one-off startup migrations done)
+                  #   Migration.ts (_id = migration name, completedAt — marks one-off startup migrations done; services/migrationService.ts `runOnce`)
     routes/       # auth.ts (register + login local-dev only; GET /me, PUT/DELETE /me/avatar, PUT /me/preferences),
                   #   trips.ts (+ GET/PUT /:id/food, POST /:id/permits/suggest, POST /:id/permits/lookup, POST /:id/permits/zone-product),
                   #   loadouts.ts, gearItems.ts, journalDays.ts, journalScan.ts,
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
                   #   food.ts (POST /macros — AI-assisted macro lookup), aiUsage.ts (GET / — per-user quota summary)
     utils/        # logger.ts (pino — JSON in prod, pino-pretty in dev; toError), lifecycleLogging.ts (process + Mongo events),
-                  #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*), clientErrorReport.ts,
+                  #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*; clientErrorFor maps
+                  #     Mongoose cast/validation errors → 400 and duplicate keys → 409, so bad input never logs as a 500), clientErrorReport.ts,
+                  #   objectId.ts (validObjectId; rejectInvalidId for `router.param('id', …)`),
                   #   rateLimit.ts (createRateLimiter — every limiter skips when RATE_LIMITS_DISABLED=true, tests only, NEVER in SSM/prod),
                   #   isPlainObject.ts (shared non-null, non-array object guard),
                   #   waypoints.ts (WAYPOINT_TYPES enum mirrored from src/types + parseWaypoints validator)
     app.ts        # createApp() — Express app, no DB connect/listen (tests drive it via supertest); trust proxy 1 (CloudFront);
                   #   /api/auth, /health, /api/health, /api/client-errors public, all other routes behind requireAuth
-    index.ts      # dotenv, lifecycle logging, MongoDB connect, legacy food migration, then listen
+    index.ts      # dotenv, lifecycle logging, MongoDB connect, startup migrations (legacy food, legacy bare-sub sharedWith → { sub, role }), then listen
   test/           # Vitest (outside rootDir, so not in the build/image): globalSetup.ts (one MongoMemoryServer, mongod 8.0),
                   #   helpers.ts (tokenFor, authed; setupTestDb() — per-file DB, cleared afterEach; pure unit tests skip it),
                   #   fixtures.ts (owner/editor/viewer/stranger USERS, clientsFor(app), seedSharedTrip()), routes/ (supertest route tests),

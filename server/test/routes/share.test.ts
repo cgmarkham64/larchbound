@@ -57,6 +57,8 @@ describe('inviting', () => {
     ['a bad role', { sub: newcomer.sub, role: 'admin' }, 400],
     ['the owner themselves', { sub: USERS.owner.sub }, 400],
     ['an unknown user', { sub: 'ghost' }, 404],
+    // Regression: an object reached UserProfile.findOne as a query operator.
+    ['an operator object as the sub', { sub: { $ne: null } }, 400],
   ])('rejects %s', async (_case, body, status) => {
     expect((await as.owner.post(`/api/trips/${tripId}/share`).send(body)).status).toBe(status)
   })

@@ -36,8 +36,19 @@ describe('local auth', () => {
   it.each([
     ['a missing name', { email: signup.email, password: signup.password }],
     ['a short password', { ...signup, password: 'short' }],
+    ['a non-string email', { ...signup, email: 123 }],
+    ['a non-string password', { ...signup, password: 12345678 }],
   ])('400s %s', async (_case, body) => {
     expect((await register(body)).status).toBe(400)
+  })
+
+  it.each([
+    ['an operator object as the email', { email: { $gt: '' }, password: signup.password }],
+    ['a non-string password', { email: signup.email, password: { $gt: '' } }],
+    ['an empty body', {}],
+  ])('401s login with %s rather than erroring', async (_case, body) => {
+    await register()
+    expect((await request(app).post('/api/auth/login').send(body)).status).toBe(401)
   })
 
   it('401s a wrong password and an unknown email with the same message', async () => {
