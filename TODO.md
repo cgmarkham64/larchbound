@@ -111,7 +111,7 @@ The frontend (PR 1) and server (PR 2) Vitest suites run in the CI `frontend` and
 **PR sequence**
 1. - [x] Vitest frontend setup + plan-save / food logic + `src/lib/` and Route → Food `*.helpers.ts` tests; `npm test` in the CI `frontend` job; `src/test/factories.ts` has `makeTrip`
 2. - [x] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests; `npm test` in the CI `server` job (`authed(app, token)` helper waits for PR 3, where it's first used)
-3. - [x] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications); `server/test/fixtures.ts` has the owner / editor / viewer / stranger users, `clientsFor(app)` and `seedSharedTrip()`. AI service tests (Server tests item 3) aren't in any PR yet
+3. - [x] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications); `server/test/fixtures.ts` has the owner / editor / viewer / stranger users, `clientsFor(app)` and `seedSharedTrip()`. AI service tests (Server tests item 3) followed in their own PR
 4. - [x] Frontend hook + component tests — `src/test/renderWithProviders.tsx` (`renderWithProviders`, `renderHookWithProviders`, `TEST_USER`) and `src/test/queryClientSpies.ts` (`spyOnInvalidations`). `makeJournalDay` still waits for its first use
 5. - [x] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job. Differs from the plan below: own ports (API 8100, Vite 5174) instead of 5173, so `reuseExistingServer` can't pick up a dev server on the dev DB; the API runs on a fresh in-memory mongod (`server/scripts/e2e-api.ts`, same binary as the server tests) instead of a `mongo:8` service container + `e2e/global-setup.ts` dropping a local DB — the service container was unreachable in CI, and this also drops the local MongoDB requirement. Labels added to auth, trip-setup and food-item fields, plus `aria-label`s on sign-out and stage prev/next
 6. - [x] Remaining Playwright specs (share, journal, delete, not-found), `aria-label` additions, docs — `e2e/trips.ts` seeds via the API, `pageAs(user)` drives a second person. `plan-roles.spec.ts` isn't written yet
@@ -158,7 +158,7 @@ The frontend (PR 1) and server (PR 2) Vitest suites run in the CI `frontend` and
    - Notifications — read-all skips pending invites; dismiss
    - `/api/client-errors` — body cap; error if signed in vs warn if anonymous
    - `/health` — 503 when Mongo disconnected
-3. AI services (`permitService`, `foodMacrosService`, `scanService`) — `vi.mock('@anthropic-ai/sdk')`, test output parsing/validation + `aiUsageService` quota. Never hit the real API
+3. - [x] AI services (`permitService`, `foodMacrosService`, `scanService`) — `vi.mock('@anthropic-ai/sdk')`, test output parsing/validation + `aiUsageService` quota. Never hit the real API. Response builders in `server/test/anthropic.ts`
 
 **CI** — `npm test` in the `frontend` job (after lint, from PR 1) and `server` job (after `tsc`, from PR 2); cache `~/.cache/mongodb-binaries`. No coverage threshold at first.
 
@@ -218,6 +218,12 @@ Add Weight Carried and Max Elevation as manual input fields when creating/editin
 Add a tooltip to each day button in DaySelector showing the entry title if one exists, or a prompt to write one if it doesn't.
 
 ### AI Features (Claude API)
+
+**Model + web search update** (own branch/PR). The services are a generation behind: `scanService` uses `claude-opus-4-6`, `foodMacrosService` `claude-haiku-4-5-20251001`, and `permitService` `claude-sonnet-4-6` (×3) with the older `web_search_20250305` tool (×2). Current models are `claude-opus-5-5`, `claude-sonnet-5-5` and `claude-haiku-5-5`. `web_search_20260209` filters search results before they reach the model; it needs Sonnet 4.6+ or Opus 4.6+, so it works on the current model too. Run `/claude-api migrate` on `server/src/services/` — it walks through the breaking changes for each model. Things to check:
+- Opus 5.5 and Haiku 5.5 default to `medium` effort, so set `output_config.effort` explicitly, and decide per call (the scan and macro normalization are simple; the permit lookups need judgment)
+- Newer models can return a `refusal` stop reason: handle it before reading `content`, and consider the server-side `fallbacks` parameter
+- Changing the model changes quality and cost. Compare a few real scans and permit lookups before and after, and check that `PER_USER_MONTHLY_LIMIT` still fits the budget
+- The AI service tests (`server/test/services/`) don't pin model IDs, so they should pass unchanged. Drop the `as any` on the web search tool once the SDK types include the new tool version
 
 **Food suggestions** — (1) autopopulate per-day kcal from food selections entered in the meal grid; (2) recommend foods for each meal slot based on expected calorie needs (mileage, elevation gain, tough-day flags from Route segments). Endpoint: `POST /api/plan/food-suggest`.
 

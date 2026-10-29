@@ -240,24 +240,27 @@ function buildLookupMessage(permitName: string, trip: TripPermitInput, links: Pe
 }
 
 const HOURS_PER_12H_CLOCK = 12
+const MAX_HOUR = 23
+const MAX_MINUTE = 59
+// "08:00", "8:30 p.m.", "8am", "12 PM MT" — anything after the time (a timezone) is ignored.
+const TIME_OF_DAY_RE = /^(\d{1,2})(?::(\d{2}))?\s*([ap])?(?:\.?m\.?)?/i
+
+function to24Hour(hour: number, meridiem: string | undefined): number {
+  if (!meridiem) return hour
+  const isPm = meridiem.toLowerCase() === 'p'
+  if (hour === HOURS_PER_12H_CLOCK) return isPm ? HOURS_PER_12H_CLOCK : 0
+  return isPm ? hour + HOURS_PER_12H_CLOCK : hour
+}
 
 function normalizeTimeStr(raw: unknown): string | undefined {
-  if (typeof raw !== 'string' || !raw) return undefined
-  const s = raw.trim()
-  // Already HH:MM
-  const colonMatch = s.match(/^(\d{1,2}):(\d{2})/)
-  if (colonMatch) return `${colonMatch[1].padStart(2, '0')}:${colonMatch[2]}`
-  // "8 a.m.", "8am", "8:30 p.m." style — strip timezone suffix first
-  const ampm = s.replace(/\s+[A-Z]{2,4}$/, '').match(/^(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)/i)
-  if (ampm) {
-    let hour = Number(ampm[1])
-    const min  = ampm[2] ?? '00'
-    const isPm = ampm[3].toLowerCase().replace(/\./g, '').startsWith('p')
-    if (isPm && hour < HOURS_PER_12H_CLOCK) hour += HOURS_PER_12H_CLOCK
-    if (!isPm && hour === HOURS_PER_12H_CLOCK) hour = 0
-    return `${String(hour).padStart(2, '0')}:${min}`
-  }
-  return undefined
+  if (typeof raw !== 'string') return undefined
+  const match = raw.trim().match(TIME_OF_DAY_RE)
+  // A bare number ("8") could be either half of the day.
+  if (!match || (!match[2] && !match[3])) return undefined
+  const hour = to24Hour(Number(match[1]), match[3])
+  const minute = match[2] ?? '00'
+  if (hour > MAX_HOUR || Number(minute) > MAX_MINUTE) return undefined
+  return `${String(hour).padStart(2, '0')}:${minute}`
 }
 
 function coerceLookupDates(raw: unknown): LookupCriticalDate[] {
@@ -278,6 +281,21 @@ function coerceLookupDates(raw: unknown): LookupCriticalDate[] {
         tone,
       }
     })
+}
+
+type ResponseBlock = Anthropic.Messages.ContentBlock
+
+/**
+ * The model's final answer: every text block after its last web search, joined.
+ * Cited spans come back as separate text blocks, so one block alone can be a
+ * fragment of the JSON.
+ */
+function answerText(content: ResponseBlock[]): string {
+  const lastSearch = content.reduce((last, b, i) => (b.type === 'web_search_tool_result' ? i : last), -1)
+  return content
+    .slice(lastSearch + 1)
+    .flatMap(b => (b.type === 'text' ? [b.text] : []))
+    .join('')
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> | null {
@@ -307,10 +325,7 @@ export async function lookupPermit(
     messages:   [{ role: 'user', content: buildLookupMessage(permitName, trip, links) }],
   })
 
-  const textBlocks = response.content.filter(b => b.type === 'text')
-  const raw        = textBlocks.length > 0
-    ? (textBlocks[textBlocks.length - 1] as { type: 'text'; text: string }).text
-    : ''
+  const raw = answerText(response.content)
 
   const parsed = extractJsonObject(raw)
   if (!parsed) {
@@ -425,10 +440,7 @@ export async function pickZoneProduct(input: ZoneProductInput, partySize: number
     messages:   [{ role: 'user', content: buildZoneProductMessage(input, partySize) }],
   })
 
-  const textBlocks = response.content.filter(b => b.type === 'text')
-  const raw        = textBlocks.length > 0
-    ? (textBlocks[textBlocks.length - 1] as { type: 'text'; text: string }).text
-    : ''
+  const raw = answerText(response.content)
 
   const parsed = extractJsonObject(raw)
   if (!parsed) return ZONE_PRODUCT_FALLBACK(input, partySize)
@@ -463,10 +475,7 @@ export async function suggestPermits(
     messages:   [{ role: 'user', content: buildUserMessage(trip) }],
   })
 
-  const textBlocks = response.content.filter(b => b.type === 'text')
-  const raw        = textBlocks.length > 0
-    ? (textBlocks[textBlocks.length - 1] as { type: 'text'; text: string }).text
-    : ''
+  const raw = answerText(response.content)
 
   const cleaned = raw
     .replace(/^```(?:json)?\s*/i, '')
