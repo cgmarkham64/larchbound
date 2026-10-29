@@ -1,5 +1,6 @@
 import { expect, registerUser, test } from './fixtures'
-import { pendingInviteTo, seedTrip } from './trips'
+import { pendingInviteTo, seedSharedTrip, seedTrip } from './trips'
+import type { ShareRole } from './trips'
 import { openTrip } from './tripsPage'
 
 const ENTRY = {
@@ -57,3 +58,19 @@ test('a journal entry needs field notes before it saves', async ({ loggedInPage:
 
   await expect(page.getByText('Write something before saving')).toBeVisible()
 })
+
+// Journal writes are owner-only on the server, so editors get the read-only view too.
+for (const role of ['read', 'edit'] satisfies ShareRole[]) {
+  test(`a collaborator with ${role} access sees the journal read-only`, async ({ request, pageAs }) => {
+    const owner = await registerUser(request, 'Trip Owner')
+    const member = await registerUser(request, 'Trail Buddy')
+    const trip = await seedSharedTrip(owner, member, role)
+
+    const page = await pageAs(member)
+    await openTrip(page, trip.title)
+
+    await expect(page.getByText('View only — only the trip owner can write the journal')).toBeVisible()
+    await expect(page.getByLabel('Field notes')).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Save entry' })).toBeDisabled()
+  })
+}

@@ -23,6 +23,12 @@ test('deleting a trip from its detail view removes it for good', async ({ logged
   await page.reload()
   await expect(tripCard(page, trip.title)).toBeHidden()
   expect(await getTripStatus(testUser, trip._id)).toBe(HTTP_NOT_FOUND)
+
+  // An old link to the trip's plan says it's gone, and leads back to Trips.
+  await page.goto(`/plan?id=${trip._id}`)
+  await expect(page.getByText("This trip isn't here anymore")).toBeVisible()
+  await page.getByRole('link', { name: 'Back to Trips' }).click()
+  await expect(page).toHaveURL(/\/trips$/)
 })
 
 test('the sidebar delete button asks first, and Cancel keeps the trip', async ({ loggedInPage: page, testUser }) => {

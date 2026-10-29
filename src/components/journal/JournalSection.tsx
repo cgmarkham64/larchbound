@@ -39,7 +39,7 @@ export function JournalSection({ trip, readOnly }: Props) {
 
       {readOnly && (
         <div className="mb-4 px-3 py-2 rounded border border-border bg-surface-2 font-mono text-label tracking-[0.12em] uppercase text-text-dim">
-          View only — you have view access to this trip
+          View only — only the trip owner can write the journal
         </div>
       )}
 

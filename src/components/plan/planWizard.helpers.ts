@@ -1,4 +1,4 @@
-import { HTTP_FORBIDDEN, httpStatusOf } from '../../lib/utils'
+import { HTTP_FORBIDDEN, HTTP_NOT_FOUND, httpStatusOf } from '../../lib/utils'
 import type { Trip } from '../../types'
 import type { PlanData, PlanMeta, Stage } from './types'
 import type { StageChecklists } from './stageChecklists'
@@ -6,8 +6,14 @@ import type { StageChecklists } from './stageChecklists'
 export const ISO_DATE_LENGTH = 10
 const DAY_MS = 86_400_000
 
-export function isForbiddenError(error: unknown): boolean {
-  return httpStatusOf(error) === HTTP_FORBIDDEN
+export type PlanLoadFailure = 'forbidden' | 'not-found' | 'error'
+
+/** Why a plan didn't load: access removed, the trip is gone (deleted, or a bad link), or anything else. */
+export function planLoadFailure(error: unknown): PlanLoadFailure {
+  const status = httpStatusOf(error)
+  if (status === HTTP_FORBIDDEN) return 'forbidden'
+  if (status === HTTP_NOT_FOUND) return 'not-found'
+  return 'error'
 }
 
 function formatDateRange(start: string, end: string): string {

@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { z } from 'zod'
 
 export const HTTP_FORBIDDEN = 403
+export const HTTP_NOT_FOUND = 404
 const HTTP_CLIENT_ERROR_MIN = 400
 const HTTP_SERVER_ERROR_MIN = 500
 const HTTP_REQUEST_TIMEOUT = 408
