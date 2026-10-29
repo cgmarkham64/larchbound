@@ -8,7 +8,7 @@
 
 The closed beta is live (production setup in `CLAUDE.md` → Production (AWS); runbooks in the README). These affect testers today — real GPX imports from watches, CalTopo and Gaia — or gate widening the beta.
 
-- [ ] **Start here: tests** — top priority after the Oct 26 per-person food / share-roles work needed five review fix-ups (save races, data loss, a dotted-key bypass). PR 1 (frontend Vitest, 359 tests) and the fixes for the bugs it found are merged (with #49 and #51). Next: PR 2 under Planned Features → **Tests** (server `createApp` split + Vitest).
+- [ ] **Start here: tests** — top priority after the Oct 26 per-person food / share-roles work needed five review fix-ups (save races, data loss, a dotted-key bypass). PR 1 (frontend Vitest, 359 tests) and the fixes for the bugs it found are merged (with #49 and #51). PR 2 (server Vitest setup + unit tests) is done. Next: PR 3 under Planned Features → **Tests** (server route tests).
 - [ ] **Invite the rest of the beta**: after a few quiet days of logs/alarms from the first testers (cap: `MAX_BETA_USERS` in SSM)
 - [ ] **Validate GPX geometry server-side**: `PUT /api/trips/:id` stores `gpxPlanned` (and `gpxTracks`, written raw via `Trip.collection.updateOne`) as `Mixed` with no shape check, so any JSON a client sends is persisted, bounded only by the 10 MB body limit. Add a Zod schema in a service (LineString `type`, `[lon, lat, ele]` tuples with lon ∈ [-180, 180], lat ∈ [-90, 90], finite ele, ≥ 2 points, a max point count), 400 on failure, `null` still allowed for removal
 - [ ] **Add Zod to the server** (own branch/PR, together with the GPX validation above): the server hand-rolls its input checks (`waypoints.ts`, `clientErrorReport`, `planFoodService`, `permitService`, notifications) despite the "Zod at system boundaries" rule. Add `zod` to `server/package.json` (same 4.x as the frontend) and a `parseBody(schema, body)` helper that turns a `ZodError` into a 400 `HttpError` with a readable message. Convert `server/src/utils/waypoints.ts` first as the pattern, then give trip create/update a strict body schema — today `createTrip`/`updateTrip` accept any real Trip field with any value (`status`, `loadoutId`, dates…). Convert the other hand-rolled guards as they're touched. `PUT /:id/food` stores the food blob's contents unchecked: validate meals / resupply stops strictly on write, then tighten the client's `storedFoodSchema` so an unrecognisable meal object is dropped instead of loading as a blank legacy day (flip the test in `src/lib/planFood.test.ts`). Don't share schemas with the client yet: `server/` deploys and builds on its own, so that needs a workspace setup; keep the mirror comments (e.g. `WAYPOINT_TYPES`) for now
@@ -103,13 +103,13 @@ Local JWT covers the threat model for invited friends. Revisit if the beta opens
 
 ### Tests
 
-The frontend has a Vitest suite (PR 1) that runs in the CI `frontend` job; the server has none yet. Playwright reuses the server's `createApp` split and rate-limit flag. Both gate every PR in CI.
+The frontend (PR 1) and server (PR 2) Vitest suites run in the CI `frontend` and `server` jobs. Playwright reuses the server's `createApp` split and rate-limit flag. Both gate every PR in CI.
 
 **Scope** — plan-wizard tests cover the polished stages only: Route, Weather, Permits, Food. Gear, Depart and Journal stages wait until their gaps (see Wizard Stage Gaps) are closed, so tests don't pin stub behaviour. Trips, sharing/roles, notifications and auth stay in scope — Food depends on them. One topic per PR.
 
 **PR sequence**
 1. - [x] Vitest frontend setup + plan-save / food logic + `src/lib/` and Route → Food `*.helpers.ts` tests; `npm test` in the CI `frontend` job; `src/test/factories.ts` has `makeTrip` (`renderWithProviders` and `makeJournalDay` wait for PR 4, where they're first used)
-2. - [ ] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests; `npm test` in the CI `server` job
+2. - [x] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests; `npm test` in the CI `server` job (`authed(app, token)` helper waits for PR 3, where it's first used)
 3. - [ ] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications)
 4. - [ ] Frontend hook + component tests
 5. - [ ] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job
@@ -136,10 +136,10 @@ The frontend has a Vitest suite (PR 1) that runs in the CI `frontend` job; the s
 6. A few components — `NotificationBell` (badge, accept/decline), `ShareDialog` (optimistic collaborator list), `ConfirmDialog`
 
 **Server setup**
-- Dev deps (`server/`): `vitest`, `supertest`, `@types/supertest`, `mongodb-memory-server`
+- Dev deps (`server/`): `vitest`, `supertest`, `@types/supertest`, `mongodb-memory-server-core` (the `-core` package has no postinstall, so Docker's `npm ci` doesn't download mongod)
 - Split `server/src/index.ts` → `server/src/app.ts` exporting `createApp()`; `index.ts` keeps env, lifecycle logging, `mongoose.connect`, `listen` (no behaviour change)
 - `server/src/utils/rateLimit.ts` — shared limiter factory that skips when `RATE_LIMITS_DISABLED === 'true'` (register is capped at 5/hr/IP). **Never set in SSM/prod**
-- `server/vitest.config.ts` (`globalSetup` starts `MongoMemoryServer`); tests live in `server/test/` so the `tsc` build and Docker image are unchanged; collections cleared `afterEach`
+- `server/vitest.config.mts` (`globalSetup` starts `MongoMemoryServer`); tests live in `server/test/` so the `tsc` build and Docker image are unchanged; collections cleared `afterEach`
 - Test env: `JWT_SECRET=test-secret`, no `KEYCLOAK_JWKS_URI` (HS256), `AI_FEATURES_ENABLED=false`, `RATE_LIMITS_DISABLED=true`, logger silent
 - `server/test/helpers.ts` — `tokenFor(sub, name, email)`, `authed(app, token)`
 

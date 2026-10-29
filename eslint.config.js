@@ -101,7 +101,7 @@ export default defineConfig([
   },
   {
     // describe/it blocks are long by nature, and fixture values read best inline.
-    files: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    files: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'server/test/**'],
     rules: {
       '@typescript-eslint/no-magic-numbers': 'off',
       'max-lines-per-function': 'off',

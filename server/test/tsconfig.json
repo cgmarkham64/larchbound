@@ -1,0 +1,11 @@
+{
+  // Type-checks the tests (CI: `npx tsc --noEmit -p test`); the build tsconfig only covers src/.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["**/*.ts", "../src", "../vitest.config.mts"]
+}
