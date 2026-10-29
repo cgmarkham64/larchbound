@@ -111,7 +111,7 @@ The frontend (PR 1) and server (PR 2) Vitest suites run in the CI `frontend` and
 **PR sequence**
 1. - [x] Vitest frontend setup + plan-save / food logic + `src/lib/` and Route → Food `*.helpers.ts` tests; `npm test` in the CI `frontend` job; `src/test/factories.ts` has `makeTrip`
 2. - [x] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests; `npm test` in the CI `server` job (`authed(app, token)` helper waits for PR 3, where it's first used)
-3. - [x] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications); `server/test/fixtures.ts` has the owner / editor / viewer / stranger users, `clientsFor(app)` and `seedSharedTrip()`. AI service tests (Server tests item 3) aren't in any PR yet
+3. - [x] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications); `server/test/fixtures.ts` has the owner / editor / viewer / stranger users, `clientsFor(app)` and `seedSharedTrip()`. AI service tests (Server tests item 3) followed in their own PR
 4. - [x] Frontend hook + component tests — `src/test/renderWithProviders.tsx` (`renderWithProviders`, `renderHookWithProviders`, `TEST_USER`) and `src/test/queryClientSpies.ts` (`spyOnInvalidations`). `makeJournalDay` still waits for its first use
 5. - [x] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job. Differs from the plan below: own ports (API 8100, Vite 5174) instead of 5173, so `reuseExistingServer` can't pick up a dev server on the dev DB; the API runs on a fresh in-memory mongod (`server/scripts/e2e-api.ts`, same binary as the server tests) instead of a `mongo:8` service container + `e2e/global-setup.ts` dropping a local DB — the service container was unreachable in CI, and this also drops the local MongoDB requirement. Labels added to auth, trip-setup and food-item fields, plus `aria-label`s on sign-out and stage prev/next
 6. - [x] Remaining Playwright specs (share, journal, delete, not-found), `aria-label` additions, docs — `e2e/trips.ts` seeds via the API, `pageAs(user)` drives a second person. `plan-roles.spec.ts` isn't written yet
@@ -158,7 +158,7 @@ The frontend (PR 1) and server (PR 2) Vitest suites run in the CI `frontend` and
    - Notifications — read-all skips pending invites; dismiss
    - `/api/client-errors` — body cap; error if signed in vs warn if anonymous
    - `/health` — 503 when Mongo disconnected
-3. AI services (`permitService`, `foodMacrosService`, `scanService`) — `vi.mock('@anthropic-ai/sdk')`, test output parsing/validation + `aiUsageService` quota. Never hit the real API
+3. - [x] AI services (`permitService`, `foodMacrosService`, `scanService`) — `vi.mock('@anthropic-ai/sdk')`, test output parsing/validation + `aiUsageService` quota. Never hit the real API. Response builders in `server/test/anthropic.ts`
 
 **CI** — `npm test` in the `frontend` job (after lint, from PR 1) and `server` job (after `tsc`, from PR 2); cache `~/.cache/mongodb-binaries`. No coverage threshold at first.
 

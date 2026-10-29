@@ -214,6 +214,7 @@ server/
   test/           # Vitest (outside rootDir, so not in the build/image): globalSetup.ts (one MongoMemoryServer, mongod 8.0),
                   #   helpers.ts (tokenFor, authed; setupTestDb() — per-file DB, cleared afterEach; pure unit tests skip it),
                   #   fixtures.ts (owner/editor/viewer/stranger USERS, clientsFor(app), seedSharedTrip()), routes/ (supertest route tests),
+                  #   anthropic.ts (canned Messages API responses — each AI service test vi.mocks '@anthropic-ai/sdk'; never the real API),
                   #   own tsconfig.json (CI: `npx tsc --noEmit -p test`); env set in vitest.config.mts, server/.env never loaded
   .env            # PORT=8000, MONGODB_URI, ANTHROPIC_API_KEY, JWT_SECRET, CORS_ORIGIN, AI_FEATURES_ENABLED
   .env.example    # committed template — copy to .env and fill in secrets
