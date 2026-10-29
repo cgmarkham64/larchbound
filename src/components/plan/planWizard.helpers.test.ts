@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { AxiosError, AxiosHeaders } from 'axios'
-import { buildMeta, computeStages, isForbiddenError, planFrom } from './planWizard.helpers'
+import { buildMeta, computeStages, planFrom, planLoadFailure } from './planWizard.helpers'
 import { createStages } from './constants'
 
 function httpError(status: number) {
@@ -9,11 +9,12 @@ function httpError(status: number) {
   return new AxiosError('Request failed', 'ERR_BAD_REQUEST', config, null, { status, statusText: '', headers: {}, config, data: {} })
 }
 
-describe('isForbiddenError', () => {
-  it('is true only for a 403 response', () => {
-    expect(isForbiddenError(httpError(403))).toBe(true)
-    expect(isForbiddenError(httpError(404))).toBe(false)
-    expect(isForbiddenError(new Error('network down'))).toBe(false)
+describe('planLoadFailure', () => {
+  it('tells a removed collaborator, a missing trip and anything else apart', () => {
+    expect(planLoadFailure(httpError(403))).toBe('forbidden')
+    expect(planLoadFailure(httpError(404))).toBe('not-found')
+    expect(planLoadFailure(httpError(500))).toBe('error')
+    expect(planLoadFailure(new Error('network down'))).toBe('error')
   })
 })
 

@@ -72,6 +72,7 @@ export function NotificationItem(props: NotificationItemProps) {
             onClick={onDismiss}
             className="text-text-dim hover:text-amber shrink-0 leading-none text-body-sm mt-[1px] transition-colors duration-100"
             title="Dismiss"
+            aria-label="Dismiss"
           >
             ×
           </button>

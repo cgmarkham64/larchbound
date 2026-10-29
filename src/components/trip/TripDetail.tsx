@@ -28,7 +28,7 @@ export function TripDetail({ trip, onEdit, onDelete, onLeave, onTripUpdated }: P
   const days = tripDays(trip.startDate, trip.endDate)
   const [activeTab, setActiveTab] = useState<Tab>('journal')
   const [showShare, setShowShare] = useState(false)
-  const { canEdit } = useTripAccess(trip)
+  const { isOwner, canEdit } = useTripAccess(trip)
 
   return (
     <div className="trip-detail">
@@ -51,7 +51,8 @@ export function TripDetail({ trip, onEdit, onDelete, onLeave, onTripUpdated }: P
           {activeTab === 'journal' ? (
             <>
               {trip.description && <p className="trip-description">{trip.description}</p>}
-              <JournalSection trip={trip} />
+              {/* Journal writes are owner-only on the server, editors included */}
+              <JournalSection trip={trip} readOnly={!isOwner} />
             </>
           ) : activeTab === 'map' ? (
             <MapTab trip={trip} canEdit={canEdit} onTripUpdated={onTripUpdated} />

@@ -25,6 +25,7 @@ export function JournalEntryHeader({ register, dayNumber, scanning, scanError, o
         <input
           {...register('title')}
           placeholder="Add a title…"
+          aria-label="Entry title"
           className="font-heading text-lg font-semibold text-text bg-transparent border-0 outline-none flex-1 min-w-30 p-0"
         />
         <button

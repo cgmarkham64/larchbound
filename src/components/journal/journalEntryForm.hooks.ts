@@ -44,9 +44,14 @@ export function useJournalEntrySave(trip: Trip, selectedDate: string, dayNumber:
   const [saving, setSaving] = useState(false)
   const [savedFeedback, setSavedFeedback] = useState(false)
   const saveStartRef = useRef(0)
+  const inFlightRef = useRef(false)
   const { pendingInviteCount, addPendingShare, flushPendingShares } = usePendingShares(trip._id)
 
   async function submit(data: FormValues, sys: 'imperial' | 'metric', wildlife: string[], companions: string[]) {
+    // One save at a time: Save entry disables itself mid-save, which blurs the form and
+    // fires the blur autosave — a second POST of a new entry would 409.
+    if (inFlightRef.current) return
+    inFlightRef.current = true
     setSaving(true)
     saveStartRef.current = Date.now()
     try {
@@ -56,7 +61,10 @@ export function useJournalEntrySave(trip: Trip, selectedDate: string, dayNumber:
       await flushPendingShares()
       setSavedFeedback(true)
       setTimeout(() => setSavedFeedback(false), SAVED_FEEDBACK_TIMEOUT_MS)
+    } catch {
+      // Shown as "Save failed" via save.isError; rethrowing would be an unhandled rejection.
     } finally {
+      inFlightRef.current = false
       setSaving(false)
     }
   }

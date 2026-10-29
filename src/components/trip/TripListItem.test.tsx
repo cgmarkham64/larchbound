@@ -22,8 +22,8 @@ describe('TripListItem', () => {
 
   it('edits and deletes without also opening the trip', async () => {
     const { trip, onSelect, onEdit, onDelete } = renderItem()
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(screen.getByRole('button', { name: `Edit ${trip.title}` }))
+    await userEvent.click(screen.getByRole('button', { name: `Delete ${trip.title}` }))
     expect(onEdit).toHaveBeenCalledWith(trip)
     expect(onDelete).toHaveBeenCalledWith(trip)
     expect(onSelect).not.toHaveBeenCalled()

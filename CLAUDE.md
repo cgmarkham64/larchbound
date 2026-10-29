@@ -168,13 +168,16 @@ playwright.config.ts  # webServer: server/scripts/e2e-api.ts (in-memory mongod 8
                       #   own ports (e2e/e2e.constants.ts) so a running dev:all is never reused; blanks out Keycloak/AI/origin env
 e2e/
   fixtures.ts     # test.extend — registerUser (unique e2e-<uuid>@test.local per test), testUser, loggedInPage (seeds larchbound-auth once per tab, so sign-out sticks),
-                  #   signInAs, apiAs(user) for seeding via the API; every context gets the network stubs
+                  #   signInAs, apiAs(user) for seeding via the API, pageAs(user) for a second person (own context); every context gets the network stubs
   networkStubs.ts # canned open-meteo / nominatim / overpass / open-elevation / tile responses; any other off-localhost request is
                   #   aborted with a "[e2e] blocked unstubbed request" warning — add a stub when the app calls a new API
   planWizard.ts   # startPlan, nextStage, openStage, importGpx, expectAutosaved(page, edit) (waits for the autosave PUT, then the "Save status" indicator)
+  trips.ts        # API seeding: seedTrip (a past `complete` trip, so it opens in TripDetail), inviteToTrip, acceptInviteTo, seedSharedTrip, notificationsFor
+  tripsPage.ts    # openTrip, tripCard (exact title match — the card's Edit/Delete are named "Edit <title>"), notificationBell, openNotifications
   dates.ts        # isoDateFromToday (local days, via src/lib/dates.ts)
   fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
-  *.spec.ts       # auth, trip-plan (Route → Food + reload); prefer getByRole/getByLabel — add aria-labels rather than test ids
+  *.spec.ts       # auth, trip-plan (Route → Food + reload), share (accept / decline / remove / leave), journal, trip-delete, not-found;
+                  #   prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 
 ### Backend

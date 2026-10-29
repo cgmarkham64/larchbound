@@ -103,6 +103,7 @@ function InviteSearchInput({ query, onQueryChange, onKeyDown, onFocus, showDropd
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         placeholder="Search by name or email…"
+        aria-label="Invite someone"
         className="w-full px-3 py-2 border border-border focus:border-border-mid rounded-sm text-body-sm bg-surface-2 text-text outline-none transition-[border-color] duration-[140ms] placeholder:text-text-dim"
         autoComplete="off"
       />

@@ -16,7 +16,7 @@ import { useMyFood } from '../../hooks/useMyFood'
 import { useJournalDays } from '../../hooks/useJournalDays'
 import { useAuthStore } from '../../store/auth'
 import { PlanAccessError } from './PlanAccessError'
-import { buildMeta, planFrom, isForbiddenError } from './planWizard.helpers'
+import { buildMeta, planFrom, planLoadFailure } from './planWizard.helpers'
 import { deriveAccess } from '../../lib/tripAccess'
 import { useAutosave } from './useAutosave'
 import { useChecklistContext, useStageProgress, useCompletionGate } from './planWizard.hooks'
@@ -56,7 +56,7 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
     useCompletionGate(planId, doUpdate, journalEntries.length)
 
   if (isError) {
-    return <PlanAccessError is403={isForbiddenError(error)} />
+    return <PlanAccessError failure={planLoadFailure(error)} />
   }
 
   if (isLoading || myFoodLoading || !savedPlan) {

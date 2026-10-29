@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import { isoDateFromToday } from './dates'
 import { expectAutosaved, importGpx, nextStage, openStage, startPlan } from './planWizard'
+import { tripCard } from './tripsPage'
 
 const GPX_FIXTURE = 'e2e/fixtures/enchantments.gpx'
 const TRIP = {
@@ -72,7 +73,7 @@ test('plans a trip from Route through Food, and it all survives a reload', async
   // A fresh user has exactly one trip, so the status chip is unambiguous.
   await test.step('the trip is listed as Planning on Trips, and a click on the card reopens it', async () => {
     await page.goto('/trips')
-    await expect(page.getByRole('button', { name: TRIP.title })).toBeVisible()
+    await expect(tripCard(page, TRIP.title)).toBeVisible()
     await expect(page.getByText('Planning', { exact: true })).toBeVisible()
     // A click on the location line, not the title: the title button's overlay covers the whole
     // card, so Playwright (rightly) sees it intercepting — `force` clicks the spot regardless.

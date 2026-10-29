@@ -1,4 +1,4 @@
-import type { Trip } from '../types'
+import type { JournalDay, Trip } from '../types'
 
 let nextId = 1
 
@@ -16,6 +16,18 @@ export function makeTrip(overrides: Partial<Trip> = {}): Trip {
     sharedWith: [],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+/** A minimal journal entry: day 1 of `makeTrip()`'s dates. */
+export function makeJournalDay(overrides: Partial<JournalDay> = {}): JournalDay {
+  return {
+    _id: `journal-${nextId++}`,
+    tripId: 'trip-1',
+    date: '2026-08-10T00:00:00.000Z',
+    dayNumber: 1,
+    body: 'Up and over the pass.',
     ...overrides,
   }
 }
