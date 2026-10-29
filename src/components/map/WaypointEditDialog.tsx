@@ -23,6 +23,7 @@ export function WaypointEditDialog({
 }) {
   return (
     <Modal
+      label="Edit waypoint"
       onClose={onClose}
       zIndexClassName="z-1002"
       backdropClassName="bg-[rgba(0,0,0,0.55)]"

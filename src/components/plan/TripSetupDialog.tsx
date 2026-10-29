@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useUpdatePlan } from '../../hooks/usePlans'
 import { Modal } from '../ui/Modal'
 import { TripSetupFields } from './TripSetupFields'
+import { localIsoDate } from '../../lib/dates'
 
 interface Props {
   tripId: string
@@ -12,12 +13,6 @@ interface Props {
   initialLocation?: string
   initialStartDate?: string
   initialEndDate?: string
-}
-
-const ISO_DATE_LENGTH = 10
-
-function todayIso() {
-  return new Date().toISOString().slice(0, ISO_DATE_LENGTH)
 }
 
 export function TripSetupDialog({
@@ -31,7 +26,7 @@ export function TripSetupDialog({
 }: Props) {
   const { mutateAsync: updatePlan, isPending } = useUpdatePlan()
 
-  const today = todayIso()
+  const today = localIsoDate()
   const [title,     setTitle]     = useState(initialTitle)
   const [location,  setLocation]  = useState(initialLocation)
   const [startDate, setStartDate] = useState(initialStartDate ?? today)
@@ -55,6 +50,7 @@ export function TripSetupDialog({
 
   return (
     <Modal
+      label={isEditing ? 'Edit trip details' : 'Name your trip'}
       zIndexClassName="z-[1200]"
       backdropClassName="bg-[rgba(0,0,0,0.72)]"
       panelClassName="bg-surface border border-border-mid rounded-lg w-full max-w-[400px] mx-4 overflow-hidden"

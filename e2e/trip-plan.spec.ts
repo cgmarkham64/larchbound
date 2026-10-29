@@ -1,13 +1,13 @@
 import { expect, test } from './fixtures'
-import { expectAutosaved, importGpx, localIsoDate, nextStage, openStage, startPlan } from './planWizard'
+import { expectAutosaved, importGpx, isoDateFromToday, nextStage, openStage, startPlan } from './planWizard'
 
 const GPX_FIXTURE = 'e2e/fixtures/enchantments.gpx'
 const TRIP = {
   title: 'Enchantments',
   location: 'Alpine Lakes Wilderness, WA',
   // Inside the 14-day forecast window, so Weather shows the stubbed forecast.
-  startDate: localIsoDate(5),
-  endDate: localIsoDate(7),
+  startDate: isoDateFromToday(5),
+  endDate: isoDateFromToday(7),
 }
 const PLANNED_ROUTE_FILE = /Planned Route\s*10\.4 mi · GPX/
 const WEATHER_NOTE = 'Larches should be peak gold'
@@ -68,10 +68,14 @@ test('plans a trip from Route through Food, and it all survives a reload', async
     await expect(dayOne).toContainText(DINNER.kcal)
   })
 
-  // A fresh user has exactly one trip, so the title and status chip are unambiguous.
-  await test.step('the trip is listed as Planning on Trips', async () => {
+  // A fresh user has exactly one trip, so the status chip is unambiguous.
+  await test.step('the trip is listed as Planning on Trips, and a click on the card reopens it', async () => {
     await page.goto('/trips')
-    await expect(page.getByText(TRIP.title, { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: TRIP.title })).toBeVisible()
     await expect(page.getByText('Planning', { exact: true })).toBeVisible()
+    // A click on the location line, not the title: the title button's overlay covers the whole
+    // card, so Playwright (rightly) sees it intercepting — `force` clicks the spot regardless.
+    await page.getByText(TRIP.location, { exact: true }).click({ force: true })
+    await expect(page).toHaveURL(new RegExp(`/plan\\?id=${tripId}`))
   })
 })

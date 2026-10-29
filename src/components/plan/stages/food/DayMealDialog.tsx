@@ -29,7 +29,7 @@ export function DayMealDialog({ day, dayIndex, totalDays, onSave, onCopyTo, onCl
   const allItems = SLOTS.flatMap(s => slots[s])
 
   return (
-    <Modal onClose={onClose} panelClassName="bg-surface border border-border rounded-lg w-full max-w-[680px] mx-4 flex flex-col max-h-[82vh]">
+    <Modal label={`Day ${day.n} meal plan`} onClose={onClose} panelClassName="bg-surface border border-border rounded-lg w-full max-w-[680px] mx-4 flex flex-col max-h-[82vh]">
       <DayMealDialogHeader dayNumber={day.n} weightUnit={weightUnit} onWeightUnitChange={setWeightUnit} onClose={onClose} />
 
       <MealSlotsList
