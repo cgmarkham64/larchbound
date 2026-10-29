@@ -1,6 +1,9 @@
 import type { Trip } from '../../types'
 import { useDeleteTrip } from '../../hooks/useTrips'
 import { ConfirmDialog } from './ConfirmDialog'
+import { useConfirmAction } from './useConfirmAction'
+
+const DELETE_FAILED = "Couldn't delete the trip. Try again."
 
 interface Props {
   trip: Trip
@@ -10,11 +13,7 @@ interface Props {
 
 export function DeleteConfirm({ trip, onClose, onDeleted }: Props) {
   const { mutateAsync, isPending } = useDeleteTrip()
-
-  async function handleConfirm() {
-    await mutateAsync(trip._id)
-    onDeleted()
-  }
+  const { error, confirm } = useConfirmAction(() => mutateAsync(trip._id), onDeleted, DELETE_FAILED)
 
   return (
     <ConfirmDialog
@@ -30,7 +29,8 @@ export function DeleteConfirm({ trip, onClose, onDeleted }: Props) {
       confirmLabel="Delete"
       pendingLabel="Deleting…"
       isPending={isPending}
-      onConfirm={handleConfirm}
+      error={error}
+      onConfirm={confirm}
       onClose={onClose}
     />
   )

@@ -30,6 +30,12 @@ export function ShareDialog({ trip, onClose }: Props) {
     setCollaborators((prev) => prev.filter((c) => c.sub !== sub))
   }
 
+  function handleRestore(collaborator: Collaborator, index: number) {
+    setCollaborators((prev) => (prev.some((c) => c.sub === collaborator.sub)
+      ? prev
+      : [...prev.slice(0, index), collaborator, ...prev.slice(index)]))
+  }
+
   return (
     <Modal
       onClose={onClose}
@@ -53,7 +59,7 @@ export function ShareDialog({ trip, onClose }: Props) {
         </button>
       </div>
 
-      <ShareCollaboratorList tripId={trip._id} collaborators={collaborators} onRemove={handleRemove} />
+      <ShareCollaboratorList tripId={trip._id} collaborators={collaborators} onRemove={handleRemove} onRestore={handleRestore} />
       <ShareInviteSection tripId={trip._id} onInvited={handleInvited} />
       <ShareUtilities />
     </Modal>

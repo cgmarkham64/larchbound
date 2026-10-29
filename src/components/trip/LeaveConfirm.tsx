@@ -1,6 +1,9 @@
 import type { Trip } from '../../types'
 import { useLeaveTrip } from '../../hooks/useTrips'
 import { ConfirmDialog } from './ConfirmDialog'
+import { useConfirmAction } from './useConfirmAction'
+
+const LEAVE_FAILED = "Couldn't leave the trip. Try again."
 
 interface Props {
   trip: Trip
@@ -10,11 +13,7 @@ interface Props {
 
 export function LeaveConfirm({ trip, onClose, onLeft }: Props) {
   const { mutateAsync, isPending } = useLeaveTrip()
-
-  async function handleConfirm() {
-    await mutateAsync(trip._id)
-    onLeft()
-  }
+  const { error, confirm } = useConfirmAction(() => mutateAsync(trip._id), onLeft, LEAVE_FAILED)
 
   return (
     <ConfirmDialog
@@ -32,7 +31,8 @@ export function LeaveConfirm({ trip, onClose, onLeft }: Props) {
       confirmLabel="Leave trip"
       pendingLabel="Leaving…"
       isPending={isPending}
-      onConfirm={handleConfirm}
+      error={error}
+      onConfirm={confirm}
       onClose={onClose}
     />
   )
