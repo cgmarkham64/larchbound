@@ -92,6 +92,8 @@ export function NotificationBell() {
     <div ref={wrapRef} className="rail-tip-wrap shrink-0">
       <button
         onClick={handleOpen}
+        aria-label="Notifications"
+        aria-expanded={open}
         className="rail-btn relative"
         style={open ? { background: 'var(--surface-2)', color: 'var(--text-mid)' } : undefined}
       >
