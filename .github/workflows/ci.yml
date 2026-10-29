@@ -1,6 +1,6 @@
 # Runs on every PR and every push to main. No secrets — safe for any branch.
 # Frontend: lint + unit tests + type-check + Vite build. Server: tsc type-check + unit tests.
-# E2E: Playwright against the real API + Vite, with a throwaway MongoDB.
+# E2E: Playwright against the real API + Vite, on an in-memory MongoDB.
 name: CI
 
 on:
@@ -60,18 +60,12 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/test/globalSetup.ts') }}
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/test/mongoVersion.ts') }}
       - run: npm test
 
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
-    services:
-      # playwright.config.ts drops and reuses larchbound-e2e on this instance.
-      mongodb:
-        image: mongo:8
-        ports:
-          - 27017:27017
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -85,6 +79,11 @@ jobs:
       - run: npm ci
         working-directory: server
       - run: npx tsc --noEmit -p e2e
+      # The e2e API's in-memory mongod (server/scripts/e2e-api.ts) — same binary as the server job.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/test/mongoVersion.ts') }}
       # Keyed on the lockfile, so a Playwright upgrade fetches the matching browser.
       - uses: actions/cache@v4
         with:

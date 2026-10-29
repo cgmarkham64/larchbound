@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 import { API_PORT, API_URL, JWT_SECRET, WEB_PORT, WEB_URL } from './e2e/e2e.constants'
 
-const E2E_MONGODB_URI = process.env.E2E_MONGODB_URI ?? 'mongodb://127.0.0.1:27017/larchbound-e2e'
 const SERVER_START_TIMEOUT_MS = 120_000
 const CI_RETRIES = 2
 const IS_CI = !!process.env.CI
@@ -10,7 +9,6 @@ const IS_CI = !!process.env.CI
 // variable), so e2e can't reach Keycloak, the AI APIs or the origin check.
 const API_ENV = {
   PORT: String(API_PORT),
-  MONGODB_URI: E2E_MONGODB_URI,
   CORS_ORIGIN: WEB_URL,
   JWT_SECRET,
   AI_FEATURES_ENABLED: 'false',
@@ -39,9 +37,9 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      // Drops the e2e DB first (the script refuses anything but a local *-e2e DB). Only on a
-      // fresh start: locally, an e2e API still running from an earlier run is reused as is.
-      command: 'npx tsx scripts/reset-e2e-db.ts && npx tsx src/index.ts',
+      // A fresh in-memory mongod per start (first run downloads it, ~80 MB). Locally, an e2e
+      // API still running from an earlier run is reused as is, data and all.
+      command: 'npx tsx scripts/e2e-api.ts',
       cwd: 'server',
       url: `${API_URL}/health`,
       env: API_ENV,
