@@ -44,6 +44,13 @@ describe('suggestPermits', () => {
     await expect(suggestPermits(TRIP)).resolves.toEqual({ links: [] })
   })
 
+  // Regression: cited spans come back as separate text blocks, and only the last was parsed.
+  it('reads an answer split across text blocks by citations', async () => {
+    create.mockResolvedValue(webSearchResponse('[{"url": "https://recreation.gov/permits/233273", "title": "', 'Enchantment Permit Area', '"}]'))
+    const { links } = await suggestPermits(TRIP)
+    expect(links).toEqual([{ url: 'https://recreation.gov/permits/233273', title: 'Enchantment Permit Area', description: '', tier: 'official' }])
+  })
+
   it('tells the model about a known long-distance trail and the route\'s shape', async () => {
     create.mockResolvedValue(webSearchResponse('[]'))
     const coords = Array.from({ length: 300 }, (_, i): [number, number, number] => [-120 - i / 1000, 47 + i / 1000, 1500 + i])
@@ -82,6 +89,12 @@ describe('lookupPermit', () => {
     create.mockResolvedValue(webSearchResponse('Here is what I found:\n{"name": "Mount Whitney Permit", "type": "lottery"}\nGood luck!'))
     const result = await lookupPermit('whitney', TRIP, [])
     expect(result).toMatchObject({ name: 'Mount Whitney Permit', type: 'lottery' })
+  })
+
+  it('reads an answer split across text blocks by citations', async () => {
+    create.mockResolvedValue(webSearchResponse('{"name": "', 'Enchantment Permit Area', '", "type": "lottery", "confidence": "high"}'))
+    const result = await lookupPermit('enchantments', TRIP, [])
+    expect(result).toMatchObject({ name: 'Enchantment Permit Area', type: 'lottery', confidence: 'high' })
   })
 
   it('replaces unknown or missing values with safe defaults', async () => {
@@ -123,6 +136,23 @@ describe('lookupPermit', () => {
     const result = await lookupPermit('nonexistent', TRIP, [])
     expect(result).toMatchObject({ name: 'nonexistent', type: 'reservation', confidence: 'low', criticalDates: [] })
     expect(result.verificationNote).toMatch(/verify permit requirements directly/)
+  })
+})
+
+// Regression: an HH:MM time ignored its am/pm, so "7:30 p.m." became 07:30.
+describe('lookupPermit critical-date times', () => {
+  it.each([
+    ['7:30pm', '19:30'],
+    ['8:30 p.m. MT', '20:30'],
+    ['12:00 a.m.', '00:00'],
+    ['12:15 PM', '12:15'],
+    ['6 AM PST', '06:00'],
+    ['25:00', undefined],
+    ['8', undefined],
+  ])('%s → %s', async (timeStr, expected) => {
+    create.mockResolvedValue(textResponse(JSON.stringify({ criticalDates: [{ label: 'Opens', timeStr, tone: 'sky' }] })))
+    const { criticalDates } = await lookupPermit('x', TRIP, [])
+    expect(criticalDates[0]?.timeStr).toBe(expected)
   })
 })
 
