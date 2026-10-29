@@ -1,18 +1,19 @@
 import { Router } from 'express'
-import rateLimit from 'express-rate-limit'
 import { UserProfile } from '../models/UserProfile'
 import { asyncRoute } from '../utils/routeHelpers'
+import { createRateLimiter } from '../utils/rateLimit'
 
 const router = Router()
 
 const SEARCH_RESULT_LIMIT = 8
 
-const searchLimiter = rateLimit({
-  windowMs: 60_000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many searches — try again in a minute' },
+const SEARCH_WINDOW_MINUTES = 1
+const SEARCH_MAX_PER_WINDOW = 20
+
+const searchLimiter = createRateLimiter({
+  windowMinutes: SEARCH_WINDOW_MINUTES,
+  max: SEARCH_MAX_PER_WINDOW,
+  message: 'Too many searches — try again in a minute',
 })
 
 // GET /api/users/search?q=<query>

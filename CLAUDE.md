@@ -58,6 +58,7 @@ These principles apply to all new code and refactors across the entire codebase 
 npm run dev      # Start Vite dev server (frontend only)
 npm run build    # Type-check + build
 npm run lint     # Run ESLint
+npm test         # Frontend Vitest suite (cd server && npm test for the API suite — in-memory MongoDB, no .env)
 npm run preview  # Preview production build
 npm run icons    # Regenerate favicon, PNG app icons + og-image.png from brandMark.geometry.ts (commit the output)
 npm run api:dev  # Start Express API only
@@ -182,10 +183,15 @@ server/
                   #   food.ts (POST /macros — AI-assisted macro lookup), aiUsage.ts (GET / — per-user quota summary)
     utils/        # logger.ts (pino — JSON in prod, pino-pretty in dev; toError), lifecycleLogging.ts (process + Mongo events),
                   #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*), clientErrorReport.ts,
+                  #   rateLimit.ts (createRateLimiter — every limiter skips when RATE_LIMITS_DISABLED=true, tests only, NEVER in SSM/prod),
                   #   isPlainObject.ts (shared non-null, non-array object guard),
                   #   waypoints.ts (WAYPOINT_TYPES enum mirrored from src/types + parseWaypoints validator)
-    index.ts      # Express app, MongoDB connect; trust proxy 1 (CloudFront); /api/auth, /health, /api/health,
-                  #   /api/client-errors public, all other routes behind requireAuth
+    app.ts        # createApp() — Express app, no DB connect/listen (tests drive it via supertest); trust proxy 1 (CloudFront);
+                  #   /api/auth, /health, /api/health, /api/client-errors public, all other routes behind requireAuth
+    index.ts      # dotenv, lifecycle logging, MongoDB connect, legacy food migration, then listen
+  test/           # Vitest (outside rootDir, so not in the build/image): globalSetup.ts (one MongoMemoryServer, mongod 8.0),
+                  #   helpers.ts (tokenFor; setupTestDb() — per-file DB, cleared afterEach; pure unit tests skip it),
+                  #   own tsconfig.json (CI: `npx tsc --noEmit -p test`); env set in vitest.config.mts, server/.env never loaded
   .env            # PORT=8000, MONGODB_URI, ANTHROPIC_API_KEY, JWT_SECRET, CORS_ORIGIN, AI_FEATURES_ENABLED
   .env.example    # committed template — copy to .env and fill in secrets
   Dockerfile      # multi-stage: tsc build → node:22-alpine runtime

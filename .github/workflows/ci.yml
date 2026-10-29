@@ -1,5 +1,5 @@
 # Runs on every PR and every push to main. No secrets — safe for any branch.
-# Frontend: lint + unit tests + type-check + Vite build. Server: tsc type-check.
+# Frontend: lint + unit tests + type-check + Vite build. Server: tsc type-check + unit tests.
 name: CI
 
 on:
@@ -40,7 +40,7 @@ jobs:
           VITE_LOCAL_AUTH: 'true'
 
   server:
-    name: Server (type-check)
+    name: Server (type-check + test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -54,3 +54,10 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: npx tsc --noEmit -p test
+      # mongodb-memory-server downloads a mongod binary on first run (~80 MB).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/test/globalSetup.ts') }}
+      - run: npm test

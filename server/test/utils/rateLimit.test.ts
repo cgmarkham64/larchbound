@@ -1,0 +1,41 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import express from 'express'
+import request from 'supertest'
+import { createRateLimiter } from '../../src/utils/rateLimit'
+
+function limitedApp() {
+  const app = express()
+  app.get('/', createRateLimiter({ windowMinutes: 1, max: 2, message: 'Slow down' }), (_req, res) => {
+    res.json({ ok: true })
+  })
+  return app
+}
+
+async function statuses(app: express.Express, count: number) {
+  const results: number[] = []
+  for (let i = 0; i < count; i++) results.push((await request(app).get('/')).status)
+  return results
+}
+
+describe('createRateLimiter', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('429s with the JSON message once the cap is reached', async () => {
+    vi.stubEnv('RATE_LIMITS_DISABLED', '')
+    const app = limitedApp()
+    expect(await statuses(app, 2)).toEqual([200, 200])
+    const res = await request(app).get('/')
+    expect(res.status).toBe(429)
+    expect(res.body).toEqual({ error: 'Slow down' })
+  })
+
+  it('never limits when RATE_LIMITS_DISABLED is "true"', async () => {
+    vi.stubEnv('RATE_LIMITS_DISABLED', 'true')
+    expect(await statuses(limitedApp(), 4)).toEqual([200, 200, 200, 200])
+  })
+
+  it('only treats the exact string "true" as disabled', async () => {
+    vi.stubEnv('RATE_LIMITS_DISABLED', '1')
+    expect(await statuses(limitedApp(), 3)).toEqual([200, 200, 429])
+  })
+})

@@ -2,16 +2,15 @@ import { Router } from 'express'
 import { randomUUID } from 'crypto'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import rateLimit from 'express-rate-limit'
 import { LocalUser } from '../models/LocalUser'
 import { UserProfile } from '../models/UserProfile'
 import { getRegistrationStatus, requireRegistrationOpen } from '../services/betaCapService'
 import { asyncRoute, HttpError, formatUserResponse } from '../utils/routeHelpers'
+import { createRateLimiter } from '../utils/rateLimit'
 
 const router = Router()
 
 const MIN_PASSWORD_LENGTH = 8
-const MS_PER_MINUTE = 60_000
 const BCRYPT_SALT_ROUNDS = 10
 
 const LOGIN_WINDOW_MINUTES = 15
@@ -20,20 +19,16 @@ const LOGIN_MAX_ATTEMPTS = 10
 const REGISTER_WINDOW_MINUTES = 60
 const REGISTER_MAX_ATTEMPTS = 5
 
-const loginLimiter = rateLimit({
-  windowMs: LOGIN_WINDOW_MINUTES * MS_PER_MINUTE,
+const loginLimiter = createRateLimiter({
+  windowMinutes: LOGIN_WINDOW_MINUTES,
   max: LOGIN_MAX_ATTEMPTS,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many login attempts — try again in 15 minutes' },
+  message: 'Too many login attempts — try again in 15 minutes',
 })
 
-const registerLimiter = rateLimit({
-  windowMs: REGISTER_WINDOW_MINUTES * MS_PER_MINUTE,
+const registerLimiter = createRateLimiter({
+  windowMinutes: REGISTER_WINDOW_MINUTES,
   max: REGISTER_MAX_ATTEMPTS,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many accounts created from this address — try again in an hour' },
+  message: 'Too many accounts created from this address — try again in an hour',
 })
 
 function signToken(sub: string, email: string, name: string): string {

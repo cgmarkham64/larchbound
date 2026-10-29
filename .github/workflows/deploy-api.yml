@@ -10,6 +10,9 @@ on:
     branches: [main]
     paths:
       - 'server/**'
+      # Test-only changes don't affect the running API.
+      - '!server/test/**'
+      - '!server/vitest.config.mts'
       - 'docker-compose.prod.yml'
       - '.github/workflows/deploy-api.yml'
   workflow_dispatch:
@@ -62,7 +65,8 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       # --delete keeps the box in sync with the repo, but the excludes protect
-      # the box-only files: .env (secrets) and build/install output.
+      # the box-only files: .env (secrets) and build/install output. Tests aren't
+      # needed on the box.
       - name: Rsync server + compose file
         env:
           HOST: ${{ secrets.LIGHTSAIL_HOST }}
@@ -70,6 +74,7 @@ jobs:
           RSH="ssh -i $SSH_KEY_PATH"
           rsync -az --delete -e "$RSH" \
             --exclude '.env' --exclude 'node_modules' --exclude 'dist' \
+            --exclude '/test' --exclude '/vitest.config.mts' \
             server/ "$REMOTE_USER@$HOST:$REMOTE_DIR/server/"
           rsync -az -e "$RSH" docker-compose.prod.yml "$REMOTE_USER@$HOST:$REMOTE_DIR/"
 
