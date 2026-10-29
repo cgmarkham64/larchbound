@@ -219,6 +219,12 @@ Add a tooltip to each day button in DaySelector showing the entry title if one e
 
 ### AI Features (Claude API)
 
+**Model + web search update** (own branch/PR). The services are a generation behind: `scanService` uses `claude-opus-4-6`, `foodMacrosService` `claude-haiku-4-5-20251001`, and `permitService` `claude-sonnet-4-6` (×3) with the older `web_search_20250305` tool (×2). Current models are `claude-opus-5-5`, `claude-sonnet-5-5` and `claude-haiku-5-5`. `web_search_20260209` filters search results before they reach the model; it needs Sonnet 4.6+ or Opus 4.6+, so it works on the current model too. Run `/claude-api migrate` on `server/src/services/` — it walks through the breaking changes for each model. Things to check:
+- Opus 5.5 and Haiku 5.5 default to `medium` effort, so set `output_config.effort` explicitly, and decide per call (the scan and macro normalization are simple; the permit lookups need judgment)
+- Newer models can return a `refusal` stop reason: handle it before reading `content`, and consider the server-side `fallbacks` parameter
+- Changing the model changes quality and cost. Compare a few real scans and permit lookups before and after, and check that `PER_USER_MONTHLY_LIMIT` still fits the budget
+- The AI service tests (`server/test/services/`) don't pin model IDs, so they should pass unchanged. Drop the `as any` on the web search tool once the SDK types include the new tool version
+
 **Food suggestions** — (1) autopopulate per-day kcal from food selections entered in the meal grid; (2) recommend foods for each meal slot based on expected calorie needs (mileage, elevation gain, tough-day flags from Route segments). Endpoint: `POST /api/plan/food-suggest`.
 
 ### Bear Canister Improvements
