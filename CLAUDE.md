@@ -313,7 +313,6 @@ docker compose.yml  # Four services on larchbound-net:
 
 See `TODO.md` for detailed task breakdowns. Feature direction:
 
-- **Tests** — Vitest unit tests (`utils.ts`, filter predicates, `useDebounce`) + Playwright E2E golden paths (register → trip → share → journal).
 - **Trip planning** *(all seven stages complete + persistence)* — Seven-stage wizard (`Route → Weather → Permits → Food → Gear → Depart → Journal`) fully built at `/plan` (`src/components/plan/`). Plans are persisted as `planStages` on the Trip model via `/api/trips` and autosaved (debounced 800 ms) on any stage change. `PlanPage` auto-creates a planning Trip on first visit and stores the ID in `?id=` search param. `StageHeader` shows live save state. Shared atoms: `Ring`, `Pill`, `JumpChip`, `ProgressBar`, `CheckItem`. Icons centralized in `src/components/icons.tsx`. Stage specs and known gaps in `TODO.md`. Flow: plan → execution → post-trip journal.
 - **PDF export** — Trip report from Share dialog: hero stats, journal entries, GPX map, gear summary, photos. Dark amber/mono aesthetic via `@react-pdf/renderer` or print stylesheet.
 - **Photo EXIF** — Parse EXIF client-side on upload (exifr): GPS coords, camera settings, timestamp. Store alongside photo in MongoDB.
