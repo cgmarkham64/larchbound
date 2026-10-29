@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfirmDialog } from './ConfirmDialog'
 
-function renderDialog(isPending = false) {
+function renderDialog(isPending = false, error?: string) {
   const onConfirm = vi.fn()
   const onClose = vi.fn()
   render(
@@ -13,6 +13,7 @@ function renderDialog(isPending = false) {
       confirmLabel="Delete"
       pendingLabel="Deleting…"
       isPending={isPending}
+      error={error}
       onConfirm={onConfirm}
       onClose={onClose}
     />,
@@ -55,5 +56,16 @@ describe('ConfirmDialog', () => {
     renderDialog(true)
     expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  })
+
+  it('can’t be closed from the backdrop while pending', async () => {
+    const { onClose } = renderDialog(true)
+    await userEvent.click(screen.getByRole('heading').closest('.fixed')!)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('shows why the last confirm failed', () => {
+    renderDialog(false, 'Not found')
+    expect(screen.getByRole('alert')).toHaveTextContent('Not found')
   })
 })

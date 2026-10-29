@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { renderWithProviders } from '../../test/renderWithProviders'
@@ -73,6 +73,25 @@ describe('ShareDialog collaborator list', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(vi.mocked(tripsApi.unshareTrip)).toHaveBeenCalledWith(trip._id, VERA.sub)
     expect(screen.queryByText('Vera Viewer')).not.toBeInTheDocument()
+  })
+})
+
+describe('ShareDialog failed removal', () => {
+  it('puts a collaborator back in place and says so when the server refuses', async () => {
+    vi.mocked(tripsApi.unshareTrip).mockRejectedValue(new Error('offline'))
+    renderDialog(makeTrip({ sharedWith: [{ ...EDDIE, role: 'edit' }, { ...VERA, role: 'read' }] }))
+    await userEvent.click(within(rowFor('Eddie Editor')).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't remove Eddie Editor")
+    const names = screen.getAllByText(/^(Eddie Editor|Vera Viewer)$/).map((el) => el.textContent)
+    expect(names).toEqual(['Eddie Editor', 'Vera Viewer'])
+  })
+
+  it('a failed invite cancel keeps the invite listed as pending', async () => {
+    vi.mocked(tripsApi.unshareTrip).mockRejectedValue(new Error('offline'))
+    renderDialog(makeTrip({ pendingInvites: [{ ...VERA, role: 'read' }] }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't cancel the invite to Vera Viewer")
+    expect(rowFor('Vera Viewer')).toHaveTextContent('PENDING')
   })
 })
 

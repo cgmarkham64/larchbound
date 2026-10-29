@@ -130,4 +130,16 @@ describe('NotificationBell panel', () => {
     expect(bell).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('No notifications')).not.toBeInTheDocument()
   })
+
+  it('only the invite being accepted shows as busy', async () => {
+    let finish!: () => void
+    vi.mocked(notificationsApi.acceptInvite).mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
+    const bell = await renderBell([invite({ tripTitle: 'First' }), invite({ tripTitle: 'Second' })])
+    await userEvent.click(bell)
+    const [first, second] = await screen.findAllByRole('button', { name: 'Accept' })
+    await userEvent.click(first)
+    await waitFor(() => expect(screen.getByRole('button', { name: '…' })).toBeDisabled())
+    expect(second).toBeEnabled()
+    finish()
+  })
 })

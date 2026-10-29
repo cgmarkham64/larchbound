@@ -142,9 +142,9 @@ src/
     trip/         # TripDetail.tsx, TripHero.tsx (owner-gated Share/Delete; "Shared trip" badge for non-owners),
                   #   TripSidebar.tsx (search + filter popover: ownership, miles range, elev range, date range),
                   #   TripModal.tsx, TripRightPanel.tsx, ElevationProfile.tsx, GpxMapSection.tsx,
-                  #   ShareDialog.tsx (People with access + Invite someone + utilities; optimistic collaborator list),
-                  #   ConfirmDialog.tsx (reusable confirm modal base),
-                  #   DeleteConfirm.tsx, LeaveConfirm.tsx (use ConfirmDialog)
+                  #   ShareDialog.tsx (People with access + Invite someone + utilities; optimistic collaborator list, put back if a remove fails),
+                  #   ConfirmDialog.tsx (reusable confirm modal base; `error` prop; no backdrop close while pending),
+                  #   DeleteConfirm.tsx, LeaveConfirm.tsx (use ConfirmDialog + useConfirmAction — failures stay open with the reason)
     ui/           # HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts,
                   #   Wordmark.tsx (LarchBound brand text — Bitter via `font-brand`, pine→gold "Larch", snow "Bound";
                   #     `variant="hero"` swaps the L for the BrandMark glyph;
