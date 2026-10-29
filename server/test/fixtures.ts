@@ -21,8 +21,13 @@ export function seedProfiles() {
 
 /** A signed-in supertest client per fixture user. */
 export function clientsFor(app: Express): Record<Role, AuthedClient> {
-  const entries = Object.entries(USERS).map(([role, u]) => [role, authed(app, tokenFor(u.sub, u.name, u.email))])
-  return Object.fromEntries(entries)
+  const clientFor = ({ sub, name, email }: (typeof USERS)[Role]) => authed(app, tokenFor(sub, name, email))
+  return {
+    owner: clientFor(USERS.owner),
+    editor: clientFor(USERS.editor),
+    viewer: clientFor(USERS.viewer),
+    stranger: clientFor(USERS.stranger),
+  }
 }
 
 export const tripBody = {

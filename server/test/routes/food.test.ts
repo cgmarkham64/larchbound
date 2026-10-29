@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Types } from 'mongoose'
 import { createApp } from '../../src/app'
 import { Migration } from '../../src/models/Migration'
 import { PlanFood } from '../../src/models/PlanFood'
@@ -107,6 +106,6 @@ describe('migrateAllLegacyFood', () => {
   it('leaves trips without personal food alone', async () => {
     await Trip.collection.insertOne({ ...tripBody, ownerSub: USERS.owner.sub, sharedWith: [], planStages: { food: { bearCanNeed: 'no' } } })
     expect(await migrateAllLegacyFood()).toBe(0)
-    expect(await PlanFood.countDocuments({ tripId: { $ne: new Types.ObjectId(tripId) } })).toBe(0)
+    expect(await PlanFood.countDocuments()).toBe(0)
   })
 })

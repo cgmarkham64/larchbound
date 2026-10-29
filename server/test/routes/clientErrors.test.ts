@@ -3,7 +3,7 @@ import request from 'supertest'
 import type { Logger } from 'pino'
 import { createApp } from '../../src/app'
 import { logger } from '../../src/utils/logger'
-import { tokenFor } from '../helpers'
+import { authed, tokenFor } from '../helpers'
 import { USERS } from '../fixtures'
 
 const app = createApp()
@@ -37,9 +37,9 @@ describe('POST /api/client-errors', () => {
 
   it('logs a signed-in report at error with the caller’s sub', async () => {
     const logs = spyOnRequestLogs()
-    await request(app).post('/api/client-errors')
-      .set('Authorization', `Bearer ${tokenFor(owner.sub, owner.name, owner.email)}`)
-      .send(report)
+    const res = await authed(app, tokenFor(owner.sub, owner.name, owner.email)).post('/api/client-errors').send(report)
+    expect(res.status).toBe(204)
+    expect(logs).toHaveLength(1)
     expect(logs[0]).toMatchObject({ level: 'error', obj: { source: 'client', userSub: owner.sub } })
   })
 

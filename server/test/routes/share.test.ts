@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../src/app'
 import { Notification } from '../../src/models/Notification'
-import { Trip } from '../../src/models/Trip'
 import { setupTestDb } from '../helpers'
 import { clientsFor, seedProfiles, seedSharedTrip, USERS } from '../fixtures'
 
@@ -19,8 +18,9 @@ beforeEach(async () => {
 
 const invite = (role = 'read') => as.owner.post(`/api/trips/${tripId}/share`).send({ sub: newcomer.sub, role })
 const pendingInvite = () => Notification.findOne({ toSub: newcomer.sub, type: 'trip_share_invite' }).lean()
+// Read through the API (populated { sub, name, role }) rather than casting the Mixed field.
 const partySubs = async () =>
-  ((await Trip.findById(tripId).lean())?.sharedWith as Array<{ sub: string; role: string }>)
+  (await as.owner.get(`/api/trips/${tripId}`)).body.sharedWith.map(({ sub, role }: { sub: string; role: string }) => ({ sub, role }))
 
 describe('inviting', () => {
   it('creates one pending invite however often the owner sends it, without adding to the party', async () => {
@@ -29,6 +29,14 @@ describe('inviting', () => {
     expect(await Notification.countDocuments({ toSub: newcomer.sub })).toBe(1)
     expect(await pendingInvite()).toMatchObject({ status: 'pending', role: 'read', fromName: USERS.owner.name })
     expect(await partySubs()).toHaveLength(2)
+  })
+
+  it('defaults an invite with no role to edit, and the invitee joins as an editor', async () => {
+    await as.owner.post(`/api/trips/${tripId}/share`).send({ sub: newcomer.sub })
+    const pending = await pendingInvite()
+    expect(pending?.role).toBe('edit')
+    await as.stranger.post(`/api/notifications/${String(pending?._id)}/accept`)
+    expect(await partySubs()).toContainEqual({ sub: newcomer.sub, role: 'edit' })
   })
 
   it('shows the invite to the owner as pending', async () => {
