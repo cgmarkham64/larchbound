@@ -28,6 +28,11 @@ describe('ConfirmDialog', () => {
     expect(screen.getByText('Enchantments will be permanently deleted.')).toBeInTheDocument()
   })
 
+  it('is a modal dialog named by its title', () => {
+    renderDialog()
+    expect(screen.getByRole('dialog', { name: 'Delete trip?' })).toHaveAttribute('aria-modal', 'true')
+  })
+
   it('confirms', async () => {
     const { onConfirm, onClose } = renderDialog()
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))

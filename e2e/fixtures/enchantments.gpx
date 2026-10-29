@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="LarchBound e2e" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>Enchantments Traverse</name></metadata>
+  <trk>
+    <name>Enchantments Traverse</name>
+    <trkseg>
+      <trkpt lat="47.5290" lon="-120.8170"><ele>1040</ele></trkpt>
+      <trkpt lat="47.5160" lon="-120.8050"><ele>1350</ele></trkpt>
+      <trkpt lat="47.5020" lon="-120.7980"><ele>1680</ele></trkpt>
+      <trkpt lat="47.4900" lon="-120.7860"><ele>2050</ele></trkpt>
+      <trkpt lat="47.4780" lon="-120.7720"><ele>2300</ele></trkpt>
+      <trkpt lat="47.4850" lon="-120.7500"><ele>2100</ele></trkpt>
+      <trkpt lat="47.5000" lon="-120.7300"><ele>1750</ele></trkpt>
+      <trkpt lat="47.5150" lon="-120.7150"><ele>1400</ele></trkpt>
+      <trkpt lat="47.5300" lon="-120.7000"><ele>1050</ele></trkpt>
+      <trkpt lat="47.5450" lon="-120.6850"><ele>650</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

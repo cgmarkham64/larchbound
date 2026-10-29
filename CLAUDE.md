@@ -59,6 +59,7 @@ npm run dev      # Start Vite dev server (frontend only)
 npm run build    # Type-check + build
 npm run lint     # Run ESLint
 npm test         # Frontend Vitest suite (cd server && npm test for the API suite — in-memory MongoDB, no .env)
+npm run test:e2e # Playwright (Chromium) — starts its own API :8100 (on a fresh in-memory mongod, `server/scripts/e2e-api.ts`) + Vite :5174; no local MongoDB needed. Locally an e2e API still running from an earlier run is reused, data and all — stop it for a clean DB. test:e2e:ui for the UI runner
 npm run preview  # Preview production build
 npm run icons    # Regenerate favicon, PNG app icons + og-image.png from brandMark.geometry.ts (commit the output)
 npm run api:dev  # Start Express API only
@@ -85,6 +86,7 @@ src/
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
                   #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema),
                   #   utils.ts (initials, extractApiError — shared across components),
+                  #   dates.ts (localIsoDate — the browser-local yyyy-mm-dd; never toISOString().slice(0, 10) for a calendar day),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
   routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips unless `?home` search param is set),
                   #   trips.tsx, login.tsx, register.tsx,
@@ -158,6 +160,21 @@ src/
                   #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips),
                   #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage)
   router.tsx      # TanStack Router instance
+```
+
+### E2E (Playwright)
+```
+playwright.config.ts  # webServer: server/scripts/e2e-api.ts (in-memory mongod 8.0.12 — version in server/test/mongoVersion.ts — then src/index), plus Vite;
+                      #   own ports (e2e/e2e.constants.ts) so a running dev:all is never reused; blanks out Keycloak/AI/origin env
+e2e/
+  fixtures.ts     # test.extend — registerUser (unique e2e-<uuid>@test.local per test), testUser, loggedInPage (seeds larchbound-auth once per tab, so sign-out sticks),
+                  #   signInAs, apiAs(user) for seeding via the API; every context gets the network stubs
+  networkStubs.ts # canned open-meteo / nominatim / overpass / open-elevation / tile responses; any other off-localhost request is
+                  #   aborted with a "[e2e] blocked unstubbed request" warning — add a stub when the app calls a new API
+  planWizard.ts   # startPlan, nextStage, openStage, importGpx, expectAutosaved(page, edit) (waits for the autosave PUT, then the "Save status" indicator)
+  dates.ts        # isoDateFromToday (local days, via src/lib/dates.ts)
+  fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
+  *.spec.ts       # auth, trip-plan (Route → Food + reload); prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 
 ### Backend

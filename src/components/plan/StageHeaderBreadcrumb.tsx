@@ -25,7 +25,7 @@ export function StageHeaderBreadcrumb({ stage, saveState, onJump }: {
         Stage {stage.n} · {stage.label}
       </span>
       <span className="w-1 h-1 rounded-full bg-text-dim" />
-      <span className={`font-mono text-label ${saveState === 'unsaved' ? 'text-amber' : 'text-text-dim'}`}>
+      <span role="status" aria-label="Save status" className={`font-mono text-label ${saveState === 'unsaved' ? 'text-amber' : 'text-text-dim'}`}>
         {saveState === 'saving' ? 'saving…' : saveState === 'unsaved' ? 'unsaved' : 'saved'}
       </span>
 

@@ -23,6 +23,7 @@ export function FreeformDialog({ onClose, onSave, partySize, initialPermit, aiPr
 
   return (
     <Modal
+      label={d.isEditing ? 'Edit permit' : 'Add permit'}
       backdropClassName="p-6 bg-(--color-scrim)"
       panelClassName="bg-surface border border-border rounded-xl w-full max-w-160 shadow-2xl flex flex-col max-h-[90vh]"
     >

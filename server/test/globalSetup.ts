@@ -1,8 +1,6 @@
 import { MongoMemoryServer } from 'mongodb-memory-server-core'
 import type { TestProject } from 'vitest/node'
-
-// Matches local dev (Homebrew mongodb-community@8.0) and Atlas.
-const MONGO_VERSION = '8.0.12'
+import { MONGO_VERSION } from './mongoVersion'
 
 declare module 'vitest' {
   export interface ProvidedContext {

@@ -1,11 +1,6 @@
 import { api } from './api'
 import type { Trip } from '../types'
-
-const ISO_DATE_LENGTH = 10
-
-function todayIso() {
-  return new Date().toISOString().slice(0, ISO_DATE_LENGTH)
-}
+import { localIsoDate } from './dates'
 
 export async function fetchPlans(): Promise<Trip[]> {
   const { data } = await api.get<Trip[]>('/api/trips')
@@ -18,7 +13,7 @@ export async function fetchPlan(id: string): Promise<Trip> {
 }
 
 export async function createPlan(): Promise<Trip> {
-  const today = todayIso()
+  const today = localIsoDate()
   const { data } = await api.post<Trip>('/api/trips', {
     title: 'Untitled Trip',
     location: '',

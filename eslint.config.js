@@ -55,7 +55,7 @@ const TRANSCRIBED_FORMULA_FILES = [
 ]
 
 export default defineConfig([
-  globalIgnores(['dist', 'server/dist']),
+  globalIgnores(['dist', 'server/dist', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -103,6 +103,16 @@ export default defineConfig([
     // describe/it blocks are long by nature, and fixture values read best inline.
     files: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'server/test/**'],
     rules: {
+      '@typescript-eslint/no-magic-numbers': 'off',
+      'max-lines-per-function': 'off',
+    },
+  },
+  {
+    // Playwright runs in Node, and its fixture callback `use` isn't a React hook.
+    files: ['e2e/**/*.ts', 'playwright.config.ts'],
+    languageOptions: { globals: globals.node },
+    rules: {
+      'react-hooks/rules-of-hooks': 'off',
       '@typescript-eslint/no-magic-numbers': 'off',
       'max-lines-per-function': 'off',
     },
