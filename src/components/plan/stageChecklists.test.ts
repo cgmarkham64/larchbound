@@ -4,7 +4,7 @@ import { allStageChecklists, stageChecklist, type ChecklistContext, type Checkli
 import type { PlanData, PlanRouteData, PlanWeatherData } from './types'
 import type { StoredFood } from '../../lib/planFood'
 
-// Gear, Depart and Journal are out of test scope until their stage gaps close (TODO.md → Tests).
+// Gear, Depart and Journal are out of test scope until their stage gaps close (TODO.md → Wizard Stage Gaps).
 
 const NO_CTX: ChecklistContext = { resupplyWaypointIds: [] }
 

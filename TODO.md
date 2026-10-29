@@ -8,7 +8,6 @@
 
 The closed beta is live (production setup in `CLAUDE.md` → Production (AWS); runbooks in the README). These affect testers today — real GPX imports from watches, CalTopo and Gaia — or gate widening the beta.
 
-- [ ] **Start here: tests** — top priority after the Oct 26 per-person food / share-roles work needed five review fix-ups (save races, data loss, a dotted-key bypass). PR 1 (frontend Vitest, 359 tests) and the fixes for the bugs it found are merged (with #49 and #51). PR 2 (server Vitest setup + unit tests), PR 3 (server route tests) and the fixes for what PR 3 found (bad input 500ing, legacy bare-sub collaborators keeping access) are done. Next: PR 4 under Planned Features → **Tests** (frontend hook + component tests).
 - [ ] **Make `updateTrip` one write**: it saves the plain fields with `trip.save()`, then `$set`s waypoints / gpxTracks / planStages with a second `Trip.collection.updateOne`. If the second write fails (transient Mongo error, 16 MB document limit) the client gets a 500 but the first half is already stored. Build one `$set` for both, or wrap them in a transaction (Atlas M0 supports them)
 - [ ] **Invite the rest of the beta**: after a few quiet days of logs/alarms from the first testers (cap: `MAX_BETA_USERS` in SSM)
 - [ ] **Validate GPX geometry server-side**: `PUT /api/trips/:id` stores `gpxPlanned` (and `gpxTracks`, written raw via `Trip.collection.updateOne`) as `Mixed` with no shape check, so any JSON a client sends is persisted, bounded only by the 10 MB body limit. Add a Zod schema in a service (LineString `type`, `[lon, lat, ele]` tuples with lon ∈ [-180, 180], lat ∈ [-90, 90], finite ele, ≥ 2 points, a max point count), 400 on failure, `null` still allowed for removal
@@ -29,6 +28,8 @@ Every trip in LarchBound starts as a plan. The Plan Wizard IS how trips are crea
 ### Wizard Stage Gaps
 
 All seven stages render with internal state. The items below are UI stubs, disconnected wiring, or hardcoded values that need real data before the wizard is production-ready.
+
+When a stage's gaps close, add its tests: Vitest for its `*.helpers.ts` and checklist (`stageChecklists.ts`), and a step in `e2e/trip-plan.spec.ts` / `plan-roles.spec.ts`. Gear, Depart and Journal were left out of the test suite so it wouldn't lock in stub behaviour.
 
 **All stages**
 - ⚠ `Stage.done / Stage.total` are wired for Route, Weather, Permits, and Food — Gear and Depart still need their checklists connected to `onProgress`.
@@ -101,96 +102,6 @@ Local JWT covers the threat model for invited friends. Revisit if the beta opens
 ---
 
 ## Planned Features
-
-### Tests
-
-The frontend (PR 1) and server (PR 2) Vitest suites run in the CI `frontend` and `server` jobs. Playwright reuses the server's `createApp` split and rate-limit flag. Both gate every PR in CI.
-
-**Scope** — plan-wizard tests cover the polished stages only: Route, Weather, Permits, Food. Gear, Depart and Journal stages wait until their gaps (see Wizard Stage Gaps) are closed, so tests don't pin stub behaviour. Trips, sharing/roles, notifications and auth stay in scope — Food depends on them. One topic per PR.
-
-**PR sequence**
-1. - [x] Vitest frontend setup + plan-save / food logic + `src/lib/` and Route → Food `*.helpers.ts` tests; `npm test` in the CI `frontend` job; `src/test/factories.ts` has `makeTrip`
-2. - [x] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests; `npm test` in the CI `server` job (`authed(app, token)` helper waits for PR 3, where it's first used)
-3. - [x] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications); `server/test/fixtures.ts` has the owner / editor / viewer / stranger users, `clientsFor(app)` and `seedSharedTrip()`. AI service tests (Server tests item 3) followed in their own PR
-4. - [x] Frontend hook + component tests — `src/test/renderWithProviders.tsx` (`renderWithProviders`, `renderHookWithProviders`, `TEST_USER`) and `src/test/queryClientSpies.ts` (`spyOnInvalidations`). `makeJournalDay` still waits for its first use
-5. - [x] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job. Differs from the plan below: own ports (API 8100, Vite 5174) instead of 5173, so `reuseExistingServer` can't pick up a dev server on the dev DB; the API runs on a fresh in-memory mongod (`server/scripts/e2e-api.ts`, same binary as the server tests) instead of a `mongo:8` service container + `e2e/global-setup.ts` dropping a local DB — the service container was unreachable in CI, and this also drops the local MongoDB requirement. Labels added to auth, trip-setup and food-item fields, plus `aria-label`s on sign-out and stage prev/next
-6. - [x] Remaining Playwright specs (share, journal, delete, not-found), `aria-label` additions, docs — `e2e/trips.ts` seeds via the API, `pageAs(user)` drives a second person. `plan-roles.spec.ts` followed in its own PR
-
-#### Unit + API tests (Vitest)
-
-**Frontend setup**
-- Dev deps: `vitest`, `@vitest/coverage-v8`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`
-- `test` block in `vite.config.ts` (jsdom default, `setupFiles: ['src/test/setup.ts']`, `include: ['src/**/*.test.{ts,tsx}']`); pure-logic files can opt into `// @vitest-environment node`
-- `src/test/setup.ts` (jest-dom, cleanup), `src/test/renderWithProviders.tsx` (fresh `QueryClient` with retries off + seeded auth store), `src/test/factories.ts` (`makeTrip(overrides)`, `makeJournalDay()`)
-- Scripts: `test`, `test:watch`, `test:coverage`. Co-locate tests (`utils.ts` → `utils.test.ts`), explicit `vitest` imports (no globals)
-
-**Frontend tests (priority order)**
-1. Plan save + food (highest risk — where the Oct 26 review bugs were)
-   - `src/components/plan/autosaveQueue.ts` — `vi.useFakeTimers()` + a fake `SendBatch`: 800 ms debounce coalesces edits; one batch in flight, mid-flight edits go after it settles, in order; partial failure (stages ok, food rejected) retries only the failed part; a retried batch never overwrites newer pending edits; backoff 2s → 5s → 15s → 30s repeating; `dispose()` flushes and stops after one pass; `onState` saved / saving / unsaved
-   - `src/lib/planFood.ts` — export `storedFoodSchema` and test it directly: legacy meal shapes accepted; one bad meal / resupply stop is dropped per element, never blanks the list (regression for 396bc42); bad leaf values default
-   - `src/lib/tripAccess.ts` `deriveAccess` — owner / edit / read / stranger
-   - `src/components/plan/stageChecklists.ts` — Route, Weather, Permits, Food checklists from `PlanData` fixtures
-2. Route → Food `*.helpers.ts` — `routeStage`, `weatherStage`, `zoneDetection`, `criticalDates`, `criticalDatesCard`, `freeformDialog`, `foodStage`, `dayMealDialog`, `resupplyLabel`, `planWizard`, `planOverview`; then `tripSidebar.helpers.ts` (`matchesFilters` date overlap / min-max edges / ownership, `sortTrips`, `hasActiveFilters`, `formatDateRange`)
-3. `src/lib/` pure logic — `utils.ts` (`initials`, `extractApiError`, `httpStatusOf`, `isClientError`, `isSafeExternalUrl`, `isOwnedBy`), `units.ts`, `gpx.ts` (fixture `.gpx`; pins current behaviour before the GPX-hardening items in Beta land), `geo.ts`, `sun.ts`, `trailDifficulty.ts`, `zoneGeometry.ts`, `localCache.ts`
-4. `errorReporting.ts` — dedupe + per-page cap (mock `api.post`)
-5. Hooks — `useDebounce` (fake timers + `renderHook`); `useAutosave` (queue wiring, `beforeunload` warning, online retry); `useMyFood` (background refetch doesn't overwrite unsaved edits); `useTrips` / `usePlans` mutations invalidate the right queries
-6. A few components — `NotificationBell` (badge, accept/decline), `ShareDialog` (optimistic collaborator list), `ConfirmDialog`
-
-**Server setup**
-- Dev deps (`server/`): `vitest`, `supertest`, `@types/supertest`, `mongodb-memory-server-core` (the `-core` package has no postinstall, so Docker's `npm ci` doesn't download mongod)
-- Split `server/src/index.ts` → `server/src/app.ts` exporting `createApp()`; `index.ts` keeps env, lifecycle logging, `mongoose.connect`, `listen` (no behaviour change)
-- `server/src/utils/rateLimit.ts` — shared limiter factory that skips when `RATE_LIMITS_DISABLED === 'true'` (register is capped at 5/hr/IP). **Never set in SSM/prod**
-- `server/vitest.config.mts` (`globalSetup` starts `MongoMemoryServer`); tests live in `server/test/` so the `tsc` build and Docker image are unchanged; collections cleared `afterEach`
-- Test env: `JWT_SECRET=test-secret`, no `KEYCLOAK_JWKS_URI` (HS256), `AI_FEATURES_ENABLED=false`, `RATE_LIMITS_DISABLED=true`, logger silent
-- `server/test/helpers.ts` — `tokenFor(sub, name, email)`, `authed(app, token)`
-
-**Server tests (priority order)**
-1. Pure units — `parseWaypoints` (`utils/waypoints.ts`: unknown type, out-of-range lat/lon, non-string id/label), `sharedFoodPatch` (`planFoodService`: strips personal keys), `tripService` (`canRead`, `canWrite` per role, `normalizeShared`, `partySizeFor`), `parseClientErrorReport`, `asyncRoute` (`HttpError` → status, else 500 + `res.err`), `requireOwner`, `betaCapService` (env parsing, exempt emails), `originVerify` (no-op unset, 403 mismatch), `auth` middleware (valid / expired / garbage token; `optionalAuth` never rejects)
-2. Route tests (supertest + memory Mongo):
-   - Auth — register → login → `GET /me`; duplicate email 409; beta cap 403
-   - Fixtures mirror `server/scripts/seed-test-users.ts` (owner / editor / viewer)
-   - Trips — owner-scoped CRUD; `edit` collaborator can GET/PUT not DELETE; `read` collaborator PUT → 403; non-owner can't overwrite `sharedWith`; stranger 403/404; bad ObjectId 400; bad waypoint on POST or PUT → 400
-   - Plan stage patches — two collaborators patch different `planStages` keys and neither clobbers the other; unknown stage key 400; dotted / `$` keys 400 (regression for 396bc42)
-   - Food — `GET/PUT /:id/food` is private per caller (viewers included); personal keys in a `planStages.food` patch are stripped; PlanFood removed on trip delete, leave and collaborator removal
-   - Legacy food migration — `migrateAllLegacyFood` moves trip-level meals into the owner's PlanFood, writes the `migrations` marker, and a second run is a no-op
-   - Share flow — `POST /:id/share` pending notification (idempotent) → accept adds to `sharedWith` + notifies owner; decline; `DELETE /:id/share/:sub` cancels pending invite
-   - Journal days — read follows trip access, writes owner-only
-   - Notifications — read-all skips pending invites; dismiss
-   - `/api/client-errors` — body cap; error if signed in vs warn if anonymous
-   - `/health` — 503 when Mongo disconnected
-3. - [x] AI services (`permitService`, `foodMacrosService`, `scanService`) — `vi.mock('@anthropic-ai/sdk')`, test output parsing/validation + `aiUsageService` quota. Never hit the real API. Response builders in `server/test/anthropic.ts`
-
-**CI** — `npm test` in the `frontend` job (after lint, from PR 1) and `server` job (after `tsc`, from PR 2); cache `~/.cache/mongodb-binaries`. No coverage threshold at first.
-
-#### E2E tests (Playwright)
-
-**Setup**
-- Root dev dep `@playwright/test`, Chromium only
-- `playwright.config.ts` — `testDir: 'e2e'`, `baseURL: http://localhost:5173`, `retries: CI ? 2 : 0`, `trace: 'on-first-retry'`, `screenshot: 'only-on-failure'`
-- `webServer` array: API (`MONGODB_URI=…/larchbound-e2e`, `JWT_SECRET`, `AI_FEATURES_ENABLED=false`, `RATE_LIMITS_DISABLED=true`, `MAX_BETA_USERS=1000`, waits on `/health`) + Vite (`VITE_LOCAL_AUTH=true`); `reuseExistingServer` locally
-- Separate `larchbound-e2e` DB, dropped in `e2e/global-setup.ts` — never the dev DB
-- Scripts `test:e2e`, `test:e2e:ui`; `e2e/tsconfig.json`; gitignore `playwright-report/`, `test-results/`
-
-**Fixtures (`e2e/fixtures.ts`)**
-- `registerUser(request)` — unique `e2e-<uuid>@test.local` via API, so tests are independent and parallel-safe
-- `loggedInPage` — seeds `larchbound-auth` in localStorage via `addInitScript`; only the auth spec drives the real forms
-- `apiAs(user)` — Bearer-authed request context for seeding data
-- Stub external network with `page.route` — open-meteo, nominatim, overpass, open-elevation, map tiles → canned JSON / 1×1 PNG from `e2e/fixtures/`
-
-**Selectors** — prefer `getByRole` / `getByLabel` / `getByText`; add `aria-label`s to icon-only buttons (`IconRail`, `TripHero`, `NotificationBell`); `data-testid` as a last resort
-
-**Specs (~10–15 tests)**
-- `auth.spec.ts` — register → Trips; sign out → log in → persists across reload; bad password error; unauthenticated `/plan` → `/login`
-- `trip-plan.spec.ts` — `/plan` auto-creates trip with `?id=` → Route (import fixture `.gpx`) → Weather → Permits → Food (add a meal) → save indicator "saved" → reload persists → Planning chip in sidebar
-- `plan-roles.spec.ts` — owner shares with a viewer → viewer sees no edit controls in Route → Food and can't see the owner's meals; an editor's Route edit and the owner's Weather edit both survive
-- `share.spec.ts` — two browser contexts: share → invitee bell badge → accept → "Shared trip" badge, Share/Delete hidden; decline; owner removes collaborator; invitee leaves
-- `journal.spec.ts` — add day (title, miles, wildlife, companion chip) → reload persists; shared non-owner sees read-only
-- `trip-delete.spec.ts` — `DeleteConfirm` → gone from list; direct URL shows not-found/forbidden
-- `not-found.spec.ts` — unknown route renders "Off trail"
-
-**CI** — new `e2e` job: `mongo:8` service container, `npm ci` root + `server/`, `npx playwright install --with-deps chromium` (cache `~/.cache/ms-playwright`), `npx playwright test`, upload `playwright-report/` on failure. ~3–5 min, parallel with existing jobs.
-
-**Verify** — tests fail when an assertion is deliberately broken; `npm run build` + server build unchanged; `dev:all` still works after `createApp` split; `--repeat-each=3` stays green; `RATE_LIMITS_DISABLED` absent from `deploy/fetch-env.sh` / SSM. Update CLAUDE.md Commands when each lands.
 
 ### Photo Upload + EXIF
 Use `exifr` to parse EXIF in the browser before uploading. Extract GPS coordinates, camera settings, and timestamp client-side. Store alongside the photo reference in MongoDB.
@@ -282,6 +193,7 @@ Full gear inventory system:
 
 ## Done
 
+- **Test suite** (Oct 27–28, PRs #49–#71) — added after the Oct 26 per-person food / share-roles work needed five review fix-ups. Every PR runs in CI: frontend Vitest (`npm test`, ~466 tests — `src/lib/`, Route → Food helpers, autosave queue, hooks, components; `src/test/` has `renderWithProviders`, `makeTrip` / `makeJournalDay`, `spyOnInvalidations`), server Vitest (`cd server && npm test`, ~227 tests on an in-memory mongod — unit, supertest route tests for every role, AI services with the Anthropic SDK mocked) and Playwright (`npm run test:e2e`, 19 tests — auth, trip-plan Route → Food, plan-roles, share, journal, trip-delete, not-found; own ports + in-memory API, external network stubbed). Writing the tests turned up ~20 real bugs, each fixed on its own branch with a regression test — among them bad input returning 500s, legacy collaborators keeping access after removal, unlabelled dialogs, keyboard-unreachable trip cards, UTC-shifted trip dates, a double POST on journal save, permit times 12 hours off, and cited web-search answers parsing as empty. How to run and extend the suites: `CLAUDE.md` → Commands and E2E.
 - **Pending invites survive a reload** — `GET /api/trips` and `/:id` return the owner's unaccepted invites as `pendingInvites` (`pendingInviteService.ts`); the Partners card and Share dialog read them from the trip instead of local state, and the Share dialog marks them PENDING. The Partners card's "Add partner" now opens the Share dialog (role toggle) instead of an inline search, and lists each person's role.
 - **Closed-beta launch follow-ups** — first beta testers (a few friends) invited; pine/red text contrast leftover from the theme pass resolved.
 - **Plan Wizard shell** — `/plan` route, `StageRail`, `StageHeader`, `PlanOverview` (2×3 card grid + critical path), six stage stubs, `PlanWizard` managing view/stage state.
