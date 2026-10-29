@@ -14,8 +14,8 @@ export function TripSetupFields({
 }) {
   return (
     <>
-      <div>
-        <label className={labelCls}>Trip name *</label>
+      <label className="block">
+        <span className={labelCls}>Trip name *</span>
         <input
           type="text"
           value={title}
@@ -24,10 +24,10 @@ export function TripSetupFields({
           className={inputCls}
           autoFocus
         />
-      </div>
+      </label>
 
-      <div>
-        <label className={labelCls}>Location</label>
+      <label className="block">
+        <span className={labelCls}>Location</span>
         <input
           type="text"
           value={location}
@@ -35,20 +35,20 @@ export function TripSetupFields({
           placeholder="e.g. John Muir Wilderness, CA"
           className={inputCls}
         />
-      </div>
+      </label>
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={labelCls}>Start date *</label>
+        <label className="block">
+          <span className={labelCls}>Start date *</span>
           <input
             type="date"
             value={startDate}
             onChange={(e) => { setStartDate(e.target.value); if (endDate < e.target.value) setEndDate(e.target.value) }}
             className={inputCls}
           />
-        </div>
-        <div>
-          <label className={labelCls}>End date *</label>
+        </label>
+        <label className="block">
+          <span className={labelCls}>End date *</span>
           <input
             type="date"
             value={endDate}
@@ -56,7 +56,7 @@ export function TripSetupFields({
             onChange={(e) => setEndDate(e.target.value)}
             className={inputCls}
           />
-        </div>
+        </label>
       </div>
     </>
   )

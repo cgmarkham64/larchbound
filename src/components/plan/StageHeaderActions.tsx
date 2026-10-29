@@ -25,6 +25,7 @@ export function StageHeaderActions({ stageIdx, tripStatus, isOwner, onStatusChan
       />
       <button
         onClick={onPrev}
+        aria-label="Previous stage"
         disabled={stageIdx === 0}
         className="inline-flex items-center gap-1.5 font-heading text-caption font-bold tracking-widest uppercase px-2.5 py-1.5 rounded border border-border text-text cursor-pointer bg-transparent hover:border-border-mid transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >
@@ -33,6 +34,7 @@ export function StageHeaderActions({ stageIdx, tripStatus, isOwner, onStatusChan
       <span className="font-mono text-label text-text-dim px-1.5">{stageIdx + 1} / {STAGES.length}</span>
       <button
         onClick={onNext}
+        aria-label="Next stage"
         disabled={stageIdx === STAGES.length - 1}
         className="inline-flex items-center gap-1.5 font-heading text-caption font-bold tracking-widest uppercase px-2.5 py-1.5 rounded border border-border text-text cursor-pointer bg-transparent hover:border-border-mid transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >

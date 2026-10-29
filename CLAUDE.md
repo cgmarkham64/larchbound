@@ -59,6 +59,7 @@ npm run dev      # Start Vite dev server (frontend only)
 npm run build    # Type-check + build
 npm run lint     # Run ESLint
 npm test         # Frontend Vitest suite (cd server && npm test for the API suite — in-memory MongoDB, no .env)
+npm run test:e2e # Playwright (Chromium) — starts its own API :8100 + Vite :5174 on a local `larchbound-e2e` DB (dropped each run); needs local MongoDB. test:e2e:ui for the UI runner
 npm run preview  # Preview production build
 npm run icons    # Regenerate favicon, PNG app icons + og-image.png from brandMark.geometry.ts (commit the output)
 npm run api:dev  # Start Express API only
@@ -158,6 +159,20 @@ src/
                   #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips),
                   #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage)
   router.tsx      # TanStack Router instance
+```
+
+### E2E (Playwright)
+```
+playwright.config.ts  # webServer: server/scripts/reset-e2e-db.ts (refuses anything but a local *-e2e DB) then the API, plus Vite;
+                      #   own ports (e2e/e2e.constants.ts) so a running dev:all is never reused; blanks out Keycloak/AI/origin env
+e2e/
+  fixtures.ts     # test.extend — registerUser (unique e2e-<uuid>@test.local per test), testUser, loggedInPage (seeds larchbound-auth),
+                  #   signInAs, apiAs(user) for seeding via the API; every context gets the network stubs
+  networkStubs.ts # canned open-meteo / nominatim / overpass / open-elevation / tile responses; any other off-localhost request is
+                  #   aborted with a "[e2e] blocked unstubbed request" warning — add a stub when the app calls a new API
+  planWizard.ts   # startPlan, nextStage, openStage, importGpx, expectAutosaved (waits on the "Save status" indicator)
+  fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
+  *.spec.ts       # auth, trip-plan (Route → Food + reload); prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 
 ### Backend

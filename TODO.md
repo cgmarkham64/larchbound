@@ -113,7 +113,7 @@ The frontend (PR 1) and server (PR 2) Vitest suites run in the CI `frontend` and
 2. - [x] Server `createApp` split + `RATE_LIMITS_DISABLED` flag + Vitest server setup + unit tests; `npm test` in the CI `server` job (`authed(app, token)` helper waits for PR 3, where it's first used)
 3. - [x] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications); `server/test/fixtures.ts` has the owner / editor / viewer / stranger users, `clientsFor(app)` and `seedSharedTrip()`. AI service tests (Server tests item 3) aren't in any PR yet
 4. - [x] Frontend hook + component tests — `src/test/renderWithProviders.tsx` (`renderWithProviders`, `renderHookWithProviders`, `TEST_USER`) and `src/test/queryClientSpies.ts` (`spyOnInvalidations`). `makeJournalDay` still waits for its first use
-5. - [ ] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job
+5. - [x] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job. Differs from the plan below: own ports (API 8100, Vite 5174) instead of 5173, so `reuseExistingServer` can't pick up a dev server on the dev DB; the DB is dropped by `server/scripts/reset-e2e-db.ts` before the API starts (so Mongoose rebuilds indexes) instead of `e2e/global-setup.ts`. Labels added to auth, trip-setup and food-item fields, plus `aria-label`s on sign-out and stage prev/next
 6. - [ ] Remaining Playwright specs (share, journal, delete, not-found), `aria-label` additions, docs
 
 #### Unit + API tests (Vitest)

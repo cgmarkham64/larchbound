@@ -1,0 +1,77 @@
+import { expect, test } from './fixtures'
+import { expectAutosaved, importGpx, localIsoDate, nextStage, openStage, startPlan } from './planWizard'
+
+const GPX_FIXTURE = 'e2e/fixtures/enchantments.gpx'
+const TRIP = {
+  title: 'Enchantments',
+  location: 'Alpine Lakes Wilderness, WA',
+  // Inside the 14-day forecast window, so Weather shows the stubbed forecast.
+  startDate: localIsoDate(5),
+  endDate: localIsoDate(7),
+}
+const PLANNED_ROUTE_FILE = /Planned Route\s*10\.4 mi · GPX/
+const WEATHER_NOTE = 'Larches should be peak gold'
+const DINNER = { name: 'Chili mac', kcal: '650' }
+
+const STAGE = {
+  route: { n: 1, heading: 'Pick your route.' },
+  weather: { n: 2, heading: 'Check the forecast.' },
+  permits: { n: 3, heading: 'Partners & permits.' },
+  food: { n: 4, heading: 'Plan the food.' },
+}
+
+test('plans a trip from Route through Food, and it all survives a reload', async ({ loggedInPage: page }) => {
+  const tripId = await startPlan(page, TRIP)
+  const stageRail = page.getByRole('complementary').filter({ hasText: 'This stage' })
+  const dayOne = page.getByRole('button', { name: /^D1/ })
+
+  await test.step('Route — import a planned .gpx', async () => {
+    await page.getByRole('button', { name: 'Open Route stage' }).click()
+    await importGpx(page, GPX_FIXTURE)
+    await expect(stageRail).toContainText(PLANNED_ROUTE_FILE)
+    await expectAutosaved(page)
+  })
+
+  await test.step('Weather — stubbed forecast, then a note', async () => {
+    await nextStage(page, STAGE.weather.heading)
+    await expect(page.getByText('No significant weather risks in the forecast window.')).toBeVisible()
+    await page.getByPlaceholder('Conditions, concerns, or anything worth noting…').fill(WEATHER_NOTE)
+    await expectAutosaved(page)
+  })
+
+  await test.step('Permits — mark the trip permit-free', async () => {
+    await nextStage(page, STAGE.permits.heading)
+    await page.getByRole('button', { name: 'Mark as permit-free →' }).click()
+    await expect(page.getByRole('button', { name: 'Mark as permit-free →' })).toBeHidden()
+    await expectAutosaved(page)
+  })
+
+  await test.step('Food — add a dinner on day 1', async () => {
+    await nextStage(page, STAGE.food.heading)
+    await dayOne.click()
+    await page.getByRole('button', { name: 'Add item' }).nth(2).click()
+    await page.getByPlaceholder('Item name…').fill(DINNER.name)
+    await page.getByLabel('kcal').fill(DINNER.kcal)
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(dayOne).toContainText(DINNER.kcal)
+    await expectAutosaved(page)
+  })
+
+  await test.step('everything is still there after a reload', async () => {
+    await openStage(page, tripId, STAGE.route.n, STAGE.route.heading)
+    await expect(stageRail).toContainText(PLANNED_ROUTE_FILE)
+    await openStage(page, tripId, STAGE.weather.n, STAGE.weather.heading)
+    await expect(page.getByPlaceholder('Conditions, concerns, or anything worth noting…')).toHaveValue(WEATHER_NOTE)
+    await openStage(page, tripId, STAGE.permits.n, STAGE.permits.heading)
+    await expect(page.getByRole('button', { name: 'Mark as permit-free →' })).toBeHidden()
+    await openStage(page, tripId, STAGE.food.n, STAGE.food.heading)
+    await expect(dayOne).toContainText(DINNER.kcal)
+  })
+
+  // A fresh user has exactly one trip, so the title and status chip are unambiguous.
+  await test.step('the trip is listed as Planning on Trips', async () => {
+    await page.goto('/trips')
+    await expect(page.getByText(TRIP.title, { exact: true })).toBeVisible()
+    await expect(page.getByText('Planning', { exact: true })).toBeVisible()
+  })
+})
