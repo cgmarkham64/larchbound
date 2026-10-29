@@ -6,23 +6,17 @@ import { Notification } from '../models/Notification'
 import { asyncRoute, requireOwner, HttpError } from '../utils/routeHelpers'
 import {
   normalizeShared, fetchTripForRead, fetchTripForEdit, partySizeFor, SharedEntry,
-  listTripsForUser, getTripForUser, createTrip, updateTrip,
+  listTripsForUser, getTripForUser, createTrip, updateTrip, removeMember,
 } from '../services/tripService'
 import { getMyFood, saveMyFood, deleteTripFood, deleteMemberFood } from '../services/planFoodService'
 import { suggestPermits, lookupPermit, pickZoneProduct } from '../services/permitService'
 import type { PermitLink, ZoneProductInput } from '../services/permitService'
-import { validObjectId } from '../utils/objectId'
+import { rejectInvalidId } from '../utils/objectId'
 import { withAiQuota } from '../services/aiUsageService'
 
 const router = Router()
 
-router.param('id', (req, res, next, id) => {
-  if (!validObjectId(id)) {
-    res.status(400).json({ error: 'Invalid id' })
-    return
-  }
-  next()
-})
+router.param('id', rejectInvalidId)
 
 router.get('/', asyncRoute(async (req, res) => {
   res.json(await listTripsForUser(req.user.sub))
@@ -59,7 +53,7 @@ router.post('/:id/share', asyncRoute(async (req, res) => {
   requireOwner(trip.ownerSub, req.user.sub)
 
   const { sub, role = 'edit' } = req.body
-  if (!sub) throw new HttpError(400, 'sub required')
+  if (typeof sub !== 'string' || !sub) throw new HttpError(400, 'sub required')
   if (!['read', 'edit'].includes(role)) throw new HttpError(400, 'role must be read or edit')
   if (sub === req.user.sub) throw new HttpError(400, 'Cannot share with yourself')
 
@@ -95,7 +89,7 @@ router.delete('/:id/leave', asyncRoute(async (req, res) => {
   const shared = normalizeShared(trip.sharedWith as Array<SharedEntry | string>)
   if (!shared.some((e) => e.sub === req.user.sub)) throw new HttpError(400, 'Not a collaborator')
 
-  await Trip.collection.updateOne({ _id: trip._id }, { $pull: { sharedWith: { sub: req.user.sub } } } as never)
+  await removeMember(trip._id, req.user.sub)
   await deleteMemberFood(req.params.id as string, req.user.sub)
   res.status(204).send()
 }))
@@ -105,7 +99,7 @@ router.delete('/:id/share/:sub', asyncRoute(async (req, res) => {
   if (!trip) throw new HttpError(404, 'Not found')
   requireOwner(trip.ownerSub, req.user.sub)
 
-  await Trip.collection.updateOne({ _id: trip._id }, { $pull: { sharedWith: { sub: req.params.sub } } } as never)
+  await removeMember(trip._id, req.params.sub as string)
   await deleteMemberFood(req.params.id as string, req.params.sub as string)
 
   // Cancel any pending invite so the removed user can't accept it after revocation

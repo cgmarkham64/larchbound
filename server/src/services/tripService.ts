@@ -1,3 +1,4 @@
+import { Types } from 'mongoose'
 import { Trip } from '../models/Trip'
 import { UserProfile } from '../models/UserProfile'
 import { HttpError } from '../utils/routeHelpers'
@@ -5,6 +6,7 @@ import { isPlainObject } from '../utils/isPlainObject'
 import { sharedFoodPatch } from './planFoodService'
 import { parseWaypoints } from '../utils/waypoints'
 import { withPendingInvites } from './pendingInviteService'
+import { runOnce } from './migrationService'
 
 // Keys allowed under planStages — also guards the `planStages.<key>` update
 // paths against client-supplied dots or `$` operators.
@@ -87,9 +89,9 @@ export async function fetchTripForOwner(tripId: string, sub: string): Promise<Tr
   return trip
 }
 
-/** Lists the caller's owned + shared trips. */
+/** Lists the caller's owned + shared trips — shared in either sharedWith shape. */
 export async function listTripsForUser(sub: string) {
-  const trips = await Trip.find({ $or: [{ ownerSub: sub }, { 'sharedWith.sub': sub }] })
+  const trips = await Trip.find({ $or: [{ ownerSub: sub }, { 'sharedWith.sub': sub }, { sharedWith: sub }] })
     .populate('loadoutId')
     .lean<TripLean[]>()
   return withPendingInvites(await Promise.all(trips.map(populateTripUsers)), sub)
@@ -156,4 +158,33 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
   const result = await Trip.findById(trip._id).populate('loadoutId').lean<TripLean>()
   if (!result) throw new HttpError(500, 'Internal server error')
   return populateTripUsers(result)
+}
+/**
+ * Drops a member from sharedWith in either shape (legacy bare sub or
+ * { sub, role }) — a `$pull: { sharedWith: { sub } }` misses the bare form and
+ * would leave a removed member with access. `$literal` keeps a sub that starts
+ * with `$` from being read as a field path.
+ */
+export async function removeMember(tripId: Types.ObjectId, sub: string): Promise<void> {
+  const notMember = { $and: [{ $ne: ['$$this', { $literal: sub }] }, { $ne: ['$$this.sub', { $literal: sub }] }] }
+  await Trip.collection.updateOne(
+    { _id: tripId },
+    [{ $set: { sharedWith: { $filter: { input: '$sharedWith', cond: notMember } } } }],
+  )
+}
+
+const LEGACY_SHARED_WITH_MIGRATION_ID = 'legacy-shared-with-to-entries'
+
+/** Rewrites legacy bare-sub sharedWith entries as { sub, role: 'edit' } — the role normalizeShared gives them. */
+export function migrateLegacySharedWith(): Promise<number> {
+  const toEntry = {
+    $cond: [{ $eq: [{ $type: '$$this' }, 'string'] }, { sub: '$$this', role: EDIT_ROLE }, '$$this'],
+  }
+  return runOnce(LEGACY_SHARED_WITH_MIGRATION_ID, async () => {
+    const { modifiedCount } = await Trip.collection.updateMany(
+      { sharedWith: { $type: 'string' } },
+      [{ $set: { sharedWith: { $map: { input: '$sharedWith', in: toEntry } } } }],
+    )
+    return modifiedCount
+  })
 }

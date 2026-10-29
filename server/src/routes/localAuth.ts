@@ -31,6 +31,10 @@ const registerLimiter = createRateLimiter({
   message: 'Too many accounts created from this address — try again in an hour',
 })
 
+function isFilledString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0
+}
+
 function signToken(sub: string, email: string, name: string): string {
   return jwt.sign({ sub, email, name }, process.env.JWT_SECRET!, { expiresIn: '7d' })
 }
@@ -41,8 +45,10 @@ router.get('/registration-status', asyncRoute(async (_req, res) => {
 
 router.post('/register', registerLimiter, asyncRoute(async (req, res) => {
   const { name, email, password } = req.body
-  if (!name || !email || !password) throw new HttpError(400, 'name, email, and password are required')
-  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+  if (!isFilledString(name) || !isFilledString(email) || typeof password !== 'string') {
+    throw new HttpError(400, 'name, email, and password are required')
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
     throw new HttpError(400, `password must be at least ${MIN_PASSWORD_LENGTH} characters`)
   }
 
@@ -65,8 +71,9 @@ router.post('/register', registerLimiter, asyncRoute(async (req, res) => {
 
 router.post('/login', loginLimiter, asyncRoute(async (req, res) => {
   const { email, password } = req.body
-  const localUser = await LocalUser.findOne({ email: email?.toLowerCase() })
-  if (!localUser || !(await bcrypt.compare(password ?? '', localUser.passwordHash))) {
+  // Non-strings get the same 401 as a wrong password — and never reach the query as operators.
+  const localUser = typeof email === 'string' ? await LocalUser.findOne({ email: email.toLowerCase() }) : null
+  if (!localUser || typeof password !== 'string' || !(await bcrypt.compare(password, localUser.passwordHash))) {
     throw new HttpError(401, 'Invalid email or password')
   }
   const profile = await UserProfile.findOne({ sub: localUser.sub })

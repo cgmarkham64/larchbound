@@ -1,7 +1,7 @@
 import { Types } from 'mongoose'
 import { Trip } from '../models/Trip'
 import { PlanFood } from '../models/PlanFood'
-import { Migration } from '../models/Migration'
+import { runOnce } from './migrationService'
 import { HttpError } from '../utils/routeHelpers'
 import { isPlainObject } from '../utils/isPlainObject'
 
@@ -84,16 +84,16 @@ async function applyLegacyMoves(moves: LegacyMove[]): Promise<void> {
  * keys and reject dotted paths, so no new legacy food can appear.
  * Returns how many trips were migrated.
  */
-export async function migrateAllLegacyFood(): Promise<number> {
-  if (await Migration.exists({ _id: LEGACY_FOOD_MIGRATION_ID })) return 0
-  const legacy = await Trip.collection
-    .find({ $or: PERSONAL_FOOD_KEYS.map((k) => ({ [`planStages.food.${k}`]: { $exists: true } })) })
-    .project<LegacyTrip>({ ownerSub: 1, 'planStages.food': 1 })
-    .toArray()
-  const moves = legacy.map(legacyMoveFor).filter((m): m is LegacyMove => m !== null)
-  await applyLegacyMoves(moves)
-  await Migration.create({ _id: LEGACY_FOOD_MIGRATION_ID, completedAt: new Date() })
-  return moves.length
+export function migrateAllLegacyFood(): Promise<number> {
+  return runOnce(LEGACY_FOOD_MIGRATION_ID, async () => {
+    const legacy = await Trip.collection
+      .find({ $or: PERSONAL_FOOD_KEYS.map((k) => ({ [`planStages.food.${k}`]: { $exists: true } })) })
+      .project<LegacyTrip>({ ownerSub: 1, 'planStages.food': 1 })
+      .toArray()
+    const moves = legacy.map(legacyMoveFor).filter((m): m is LegacyMove => m !== null)
+    await applyLegacyMoves(moves)
+    return moves.length
+  })
 }
 
 /** The caller's own food for a trip they can read — viewers plan their own food too. */

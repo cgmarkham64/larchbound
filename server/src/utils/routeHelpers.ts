@@ -1,4 +1,5 @@
 import { Request, Response, RequestHandler } from 'express'
+import mongoose from 'mongoose'
 import type { UserPreferences } from '../models/UserProfile'
 import { toError } from './logger'
 
@@ -19,13 +20,33 @@ export class HttpError extends Error {
   }
 }
 
+const DUPLICATE_KEY_CODE = 11000
+
+/**
+ * The client's fault, not ours: a value Mongoose couldn't cast or validate
+ * (bad id, date, missing required field) is a 400, a unique-index clash a 409.
+ * Mapping them here keeps bad input from logging as a 500 — which pages us.
+ */
+export function clientErrorFor(err: unknown): HttpError | null {
+  if (err instanceof HttpError) return err
+  if (err instanceof mongoose.Error.CastError) return new HttpError(400, `Invalid ${err.path}`)
+  if (err instanceof mongoose.Error.ValidationError) {
+    return new HttpError(400, `Invalid ${Object.keys(err.errors).join(', ')}`)
+  }
+  if (err instanceof mongoose.mongo.MongoServerError && err.code === DUPLICATE_KEY_CODE) {
+    return new HttpError(409, 'Already exists')
+  }
+  return null
+}
+
 type AsyncHandler = (req: Request, res: Response) => Promise<unknown>
 
 export function asyncRoute(fn: AsyncHandler): RequestHandler {
   return (req, res) => {
     fn(req, res).catch((err: unknown) => {
-      if (err instanceof HttpError) {
-        res.status(err.status).json({ error: err.message })
+      const clientError = clientErrorFor(err)
+      if (clientError) {
+        res.status(clientError.status).json({ error: clientError.message })
       } else {
         // pino-http attaches res.err (stack included) to this request's log line.
         res.err = toError(err)
