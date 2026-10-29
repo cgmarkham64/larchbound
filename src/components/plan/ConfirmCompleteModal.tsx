@@ -6,6 +6,7 @@ export function ConfirmCompleteModal({ onAddEntries, onCompleteAnyway }: {
 }) {
   return (
     <Modal
+      label="No journal entries yet"
       backdropClassName="bg-black/60"
       panelClassName="bg-surface border border-border-mid rounded-xl p-6 w-full max-w-sm shadow-2xl"
     >

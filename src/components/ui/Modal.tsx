@@ -2,6 +2,8 @@ import type { ReactNode, MouseEvent } from 'react'
 
 interface Props {
   children: ReactNode
+  /** The dialog's accessible name — usually its visible title. */
+  label: string
   panelClassName: string
   backdropClassName?: string
   zIndexClassName?: string
@@ -13,6 +15,7 @@ const DEFAULT_Z_INDEX = 'z-50'
 
 export function Modal({
   children,
+  label,
   panelClassName,
   backdropClassName = DEFAULT_BACKDROP,
   zIndexClassName = DEFAULT_Z_INDEX,
@@ -23,7 +26,13 @@ export function Modal({
       className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center ${backdropClassName}`}
       onClick={onClose}
     >
-      <div className={panelClassName} onClick={(e: MouseEvent) => e.stopPropagation()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className={panelClassName}
+        onClick={(e: MouseEvent) => e.stopPropagation()}
+      >
         {children}
       </div>
     </div>

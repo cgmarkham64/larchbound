@@ -86,6 +86,7 @@ src/
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
                   #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema),
                   #   utils.ts (initials, extractApiError — shared across components),
+                  #   dates.ts (localIsoDate — the browser-local yyyy-mm-dd; never toISOString().slice(0, 10) for a calendar day),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
   routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips unless `?home` search param is set),
                   #   trips.tsx, login.tsx, register.tsx,

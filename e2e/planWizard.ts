@@ -1,14 +1,12 @@
 import type { Page } from '@playwright/test'
+import { localIsoDate } from '../src/lib/dates'
 import { expect } from './fixtures'
 
-const ISO_DATE_LENGTH = 10
-
-/** `yyyy-mm-dd` for a local calendar day `offsetDays` from today, as a date input wants it. */
-export function localIsoDate(offsetDays: number) {
+/** `yyyy-mm-dd` for the local calendar day `offsetDays` from today, as a date input wants it. */
+export function isoDateFromToday(offsetDays: number) {
   const d = new Date()
   d.setDate(d.getDate() + offsetDays)
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-  return d.toISOString().slice(0, ISO_DATE_LENGTH)
+  return localIsoDate(d)
 }
 
 export interface TripSetup {
@@ -22,11 +20,13 @@ export interface TripSetup {
 export async function startPlan(page: Page, setup: TripSetup) {
   await page.goto('/plan')
   await expect(page).toHaveURL(/[?&]id=[0-9a-f]{24}/)
-  await page.getByLabel('Trip name').fill(setup.title)
-  await page.getByLabel('Location').fill(setup.location)
-  await page.getByLabel('Start date').fill(setup.startDate)
-  await page.getByLabel('End date').fill(setup.endDate)
-  await page.getByRole('button', { name: 'Save & start planning' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Name your trip' })
+  await dialog.getByLabel('Trip name').fill(setup.title)
+  await dialog.getByLabel('Location').fill(setup.location)
+  await dialog.getByLabel('Start date').fill(setup.startDate)
+  await dialog.getByLabel('End date').fill(setup.endDate)
+  await dialog.getByRole('button', { name: 'Save & start planning' }).click()
+  await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { level: 1, name: setup.title })).toBeVisible()
   return new URL(page.url()).searchParams.get('id') ?? ''
 }

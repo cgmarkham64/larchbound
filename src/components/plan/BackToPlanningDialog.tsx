@@ -8,6 +8,7 @@ interface BackToPlanningDialogProps {
 export function BackToPlanningDialog({ onCancel, onConfirm }: BackToPlanningDialogProps) {
   return (
     <Modal
+      label="Back to planning?"
       backdropClassName="bg-black/60"
       panelClassName="bg-surface border border-border-mid rounded-xl p-6 w-full max-w-sm shadow-2xl"
     >

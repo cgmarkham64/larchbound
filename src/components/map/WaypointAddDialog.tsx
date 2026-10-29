@@ -22,6 +22,7 @@ export function WaypointAddDialog({
 }) {
   return (
     <Modal
+      label="New waypoint"
       onClose={onClose}
       zIndexClassName="z-1002"
       backdropClassName="bg-[rgba(0,0,0,0.55)]"

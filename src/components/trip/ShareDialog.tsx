@@ -38,6 +38,7 @@ export function ShareDialog({ trip, onClose }: Props) {
 
   return (
     <Modal
+      label="Share trip"
       onClose={onClose}
       backdropClassName="bg-black/70 backdrop-blur-sm"
       panelClassName="bg-surface border border-border-mid rounded-lg w-full max-w-[400px] mx-4 overflow-hidden"

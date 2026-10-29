@@ -26,6 +26,7 @@ export function AccountDialog({ onClose }: Props) {
 
   return (
     <Modal
+      label="Account"
       onClose={onClose}
       zIndexClassName="z-1001"
       backdropClassName="bg-black/70 backdrop-blur-sm"

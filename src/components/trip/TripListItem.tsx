@@ -39,11 +39,12 @@ function TripActions({
   onDelete,
 }: {
   isOwner: boolean
-  onEdit: (e: React.MouseEvent) => void
-  onDelete: (e: React.MouseEvent) => void
+  onEdit: () => void
+  onDelete: () => void
 }) {
+  // Above the title button's card-wide click target.
   return (
-    <div className="trip-actions flex gap-0.75 shrink-0">
+    <div className="trip-actions relative z-10 flex gap-0.75 shrink-0">
       <button onClick={onEdit} title="Edit" className="btn-icon-action edit">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -77,18 +78,22 @@ interface TripListItemProps {
 export function TripListItem({ trip, isSelected, isOwner, sys, onSelect, onEdit, onDelete }: TripListItemProps) {
   return (
     <div
-      onClick={() => onSelect(trip)}
       className={`trip-item${isSelected ? ' active' : ''}`}
       style={tripItemContainerStyle(isSelected)}
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 mb-0.5 min-w-0">
-          <span
-            className="font-heading text-body-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis flex-1 min-w-0"
+          {/* The title is the card's button; its ::before stretches over the whole card,
+              so a click anywhere opens the trip while Edit/Delete stay separate buttons. */}
+          <button
+            type="button"
+            onClick={() => onSelect(trip)}
+            aria-current={isSelected || undefined}
+            className="font-heading text-body-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis flex-1 min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer outline-none before:absolute before:inset-0 before:content-[''] focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-amber"
             style={{ color: isSelected ? 'var(--amber)' : 'var(--text)' }}
           >
             {trip.title}
-          </span>
+          </button>
           {trip.status && (
             <Pill tone={STATUS_TONE[trip.status as TripStatus]}>
               {STATUS_LABEL[trip.status as TripStatus]}
@@ -106,8 +111,8 @@ export function TripListItem({ trip, isSelected, isOwner, sys, onSelect, onEdit,
 
       <TripActions
         isOwner={isOwner}
-        onEdit={(e) => { e.stopPropagation(); onEdit(trip) }}
-        onDelete={(e) => { e.stopPropagation(); onDelete(trip) }}
+        onEdit={() => onEdit(trip)}
+        onDelete={() => onDelete(trip)}
       />
     </div>
   )
