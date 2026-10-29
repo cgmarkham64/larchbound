@@ -3,10 +3,12 @@ import { useState } from 'react'
 export function TagInput({
   tags,
   placeholder,
+  label,
   onChange,
 }: {
   tags: string[]
   placeholder: string
+  label: string
   onChange: (tags: string[]) => void
 }) {
   const [input, setInput] = useState('')
@@ -38,6 +40,7 @@ export function TagInput({
           <button
             type="button"
             onClick={() => onChange(tags.filter((t) => t !== tag))}
+            aria-label={`Remove ${tag}`}
             className="text-text-dim hover:text-amber leading-none"
           >
             ×
@@ -51,6 +54,7 @@ export function TagInput({
         onKeyDown={handleKeyDown}
         onBlur={() => { if (input.trim()) addTag(input) }}
         placeholder={tags.length === 0 ? placeholder : ''}
+        aria-label={label}
         className="flex-1 min-w-24 bg-transparent border-0 outline-none font-mono text-fine text-text placeholder:text-text-dim"
       />
     </div>

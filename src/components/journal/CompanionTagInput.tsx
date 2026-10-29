@@ -46,6 +46,7 @@ export function CompanionTagInput({
             if (input.trim() && !showDropdown) addTag(input)
           }}
           placeholder={tags.length === 0 ? 'Add names…' : ''}
+          aria-label="Companions"
           className="flex-1 min-w-24 bg-transparent border-0 outline-none font-mono text-fine text-text placeholder:text-text-dim"
         />
       </div>

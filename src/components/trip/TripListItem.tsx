@@ -34,10 +34,12 @@ function TripItemMeta({ trip, isOwner, sys }: TripItemMetaProps) {
 }
 
 function TripActions({
+  title,
   isOwner,
   onEdit,
   onDelete,
 }: {
+  title: string
   isOwner: boolean
   onEdit: () => void
   onDelete: () => void
@@ -45,14 +47,14 @@ function TripActions({
   // Above the title button's card-wide click target.
   return (
     <div className="trip-actions relative z-10 flex gap-0.75 shrink-0">
-      <button onClick={onEdit} title="Edit" className="btn-icon-action edit">
+      <button onClick={onEdit} title="Edit" aria-label={`Edit ${title}`} className="btn-icon-action edit">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
         </svg>
       </button>
       {isOwner && (
-        <button onClick={onDelete} title="Delete" className="btn-icon-action del">
+        <button onClick={onDelete} title="Delete" aria-label={`Delete ${title}`} className="btn-icon-action del">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <polyline points="3 6 5 6 21 6" />
             <path d="M19 6l-1 14H6L5 6" />
@@ -110,6 +112,7 @@ export function TripListItem({ trip, isSelected, isOwner, sys, onSelect, onEdit,
       </div>
 
       <TripActions
+        title={trip.title}
         isOwner={isOwner}
         onEdit={() => onEdit(trip)}
         onDelete={() => onDelete(trip)}

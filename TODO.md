@@ -114,7 +114,7 @@ The frontend (PR 1) and server (PR 2) Vitest suites run in the CI `frontend` and
 3. - [x] Server route tests (auth, trips + roles + stage patches, food, share, journal, notifications); `server/test/fixtures.ts` has the owner / editor / viewer / stranger users, `clientsFor(app)` and `seedSharedTrip()`. AI service tests (Server tests item 3) aren't in any PR yet
 4. - [x] Frontend hook + component tests — `src/test/renderWithProviders.tsx` (`renderWithProviders`, `renderHookWithProviders`, `TEST_USER`) and `src/test/queryClientSpies.ts` (`spyOnInvalidations`). `makeJournalDay` still waits for its first use
 5. - [x] Playwright setup, fixtures, network stubs, auth + trip-plan specs, CI `e2e` job. Differs from the plan below: own ports (API 8100, Vite 5174) instead of 5173, so `reuseExistingServer` can't pick up a dev server on the dev DB; the API runs on a fresh in-memory mongod (`server/scripts/e2e-api.ts`, same binary as the server tests) instead of a `mongo:8` service container + `e2e/global-setup.ts` dropping a local DB — the service container was unreachable in CI, and this also drops the local MongoDB requirement. Labels added to auth, trip-setup and food-item fields, plus `aria-label`s on sign-out and stage prev/next
-6. - [ ] Remaining Playwright specs (share, journal, delete, not-found), `aria-label` additions, docs
+6. - [x] Remaining Playwright specs (share, journal, delete, not-found), `aria-label` additions, docs — `e2e/trips.ts` seeds via the API, `pageAs(user)` drives a second person. `plan-roles.spec.ts` isn't written yet
 
 #### Unit + API tests (Vitest)
 

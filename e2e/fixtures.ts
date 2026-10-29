@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test as base, expect, request as playwrightRequest } from '@playwright/test'
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { API_URL } from './e2e.constants'
 import { stubExternalNetwork } from './networkStubs'
 
@@ -61,6 +61,8 @@ interface Fixtures {
   testUser: TestUser
   /** `page`, already signed in as `testUser`. */
   loggedInPage: Page
+  /** A page signed in as `user`, in a browser context of its own — for a second person in the same test. */
+  pageAs: (user: TestUser) => Promise<Page>
 }
 
 export const test = base.extend<Fixtures>({
@@ -75,6 +77,18 @@ export const test = base.extend<Fixtures>({
   loggedInPage: async ({ page, testUser }, use) => {
     await signInAs(page, testUser)
     await use(page)
+  },
+  pageAs: async ({ browser }, use) => {
+    const contexts: BrowserContext[] = []
+    await use(async (user) => {
+      const context = await browser.newContext()
+      contexts.push(context)
+      await stubExternalNetwork(context)
+      const page = await context.newPage()
+      await signInAs(page, user)
+      return page
+    })
+    await Promise.all(contexts.map((c) => c.close()))
   },
 })
 

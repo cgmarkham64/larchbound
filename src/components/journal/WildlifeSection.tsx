@@ -13,7 +13,7 @@ export function WildlifeSection({ wildlife, onChange }: WildlifeSectionProps) {
         <hr className="flex-1 border-0 border-t border-border" />
       </div>
       <div className="mb-5">
-        <TagInput tags={wildlife} placeholder="Bear, Marmot, Clark's Nutcracker…" onChange={onChange} />
+        <TagInput tags={wildlife} label="Wildlife" placeholder="Bear, Marmot, Clark's Nutcracker…" onChange={onChange} />
       </div>
     </>
   )

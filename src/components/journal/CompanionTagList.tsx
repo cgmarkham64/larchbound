@@ -17,6 +17,7 @@ export function CompanionTagList({ tags, onChange }: { tags: string[]; onChange:
             <button
               type="button"
               onClick={() => onChange(tags.filter((t) => t !== tag))}
+              aria-label={`Remove ${display}`}
               className="text-text-dim hover:text-amber leading-none"
             >
               ×

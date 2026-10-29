@@ -17,6 +17,7 @@ export function FieldNotesSection({ register, error }: FieldNotesSectionProps) {
         <textarea
           {...register('body')}
           rows={12}
+          aria-label="Field notes"
           placeholder="Write about your day — the terrain, how you felt, what you saw…"
           className="w-full bg-transparent border-0 outline-none resize-none font-sans italic text-sm leading-[1.82] text-text-mid p-0"
         />
