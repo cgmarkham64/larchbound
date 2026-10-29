@@ -1,6 +1,16 @@
 import type { Page } from '@playwright/test'
 import { expect } from './fixtures'
 
+/** `n` is the 1-based `?stage=` number; `heading` is the stage's h1. */
+export const STAGE = {
+  route: { n: 1, heading: 'Pick your route.' },
+  weather: { n: 2, heading: 'Check the forecast.' },
+  permits: { n: 3, heading: 'Partners & permits.' },
+  food: { n: 4, heading: 'Plan the food.' },
+}
+
+export const WEATHER_NOTES_PLACEHOLDER = 'Conditions, concerns, or anything worth noting…'
+
 export interface TripSetup {
   title: string
   location: string
@@ -55,4 +65,24 @@ export async function importGpx(page: Page, fixturePath: string) {
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import .gpx' }).click()
   await (await chooser).setFiles(fixturePath)
+}
+
+export interface FoodItem {
+  name: string
+  kcal: string
+}
+
+// Breakfast, lunch, dinner, snacks — each slot of the day dialog has its own "Add item".
+const DINNER_SLOT = 2
+
+/** On the Food stage: adds `item` as dinner on day `day`, and waits for it to autosave. */
+export async function addDinner(page: Page, day: number, item: FoodItem) {
+  await page.getByRole('button', { name: new RegExp(`^D${day}`) }).click()
+  await page.getByRole('button', { name: 'Add item' }).nth(DINNER_SLOT).click()
+  // The dialog may save as you type, so the whole edit goes inside the wait.
+  await expectAutosaved(page, async () => {
+    await page.getByPlaceholder('Item name…').fill(item.name)
+    await page.getByLabel('kcal').fill(item.kcal)
+    await page.getByRole('button', { name: 'Done' }).click()
+  })
 }

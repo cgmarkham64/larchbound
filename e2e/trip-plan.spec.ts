@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { isoDateFromToday } from './dates'
-import { expectAutosaved, importGpx, nextStage, openStage, startPlan } from './planWizard'
+import { addDinner, expectAutosaved, importGpx, nextStage, openStage, STAGE, startPlan, WEATHER_NOTES_PLACEHOLDER } from './planWizard'
 import { tripCard } from './tripsPage'
 
 const GPX_FIXTURE = 'e2e/fixtures/enchantments.gpx'
@@ -15,12 +15,6 @@ const PLANNED_ROUTE_FILE = /Planned Route\s*10\.4 mi · GPX/
 const WEATHER_NOTE = 'Larches should be peak gold'
 const DINNER = { name: 'Chili mac', kcal: '650' }
 
-const STAGE = {
-  route: { n: 1, heading: 'Pick your route.' },
-  weather: { n: 2, heading: 'Check the forecast.' },
-  permits: { n: 3, heading: 'Partners & permits.' },
-  food: { n: 4, heading: 'Plan the food.' },
-}
 
 test('plans a trip from Route through Food, and it all survives a reload', async ({ loggedInPage: page }) => {
   const tripId = await startPlan(page, TRIP)
@@ -37,7 +31,7 @@ test('plans a trip from Route through Food, and it all survives a reload', async
     await nextStage(page, STAGE.weather.heading)
     await expect(page.getByText('No significant weather risks in the forecast window.')).toBeVisible()
     await expectAutosaved(page, () =>
-      page.getByPlaceholder('Conditions, concerns, or anything worth noting…').fill(WEATHER_NOTE))
+      page.getByPlaceholder(WEATHER_NOTES_PLACEHOLDER).fill(WEATHER_NOTE))
   })
 
   await test.step('Permits — mark the trip permit-free', async () => {
@@ -48,14 +42,7 @@ test('plans a trip from Route through Food, and it all survives a reload', async
 
   await test.step('Food — add a dinner on day 1', async () => {
     await nextStage(page, STAGE.food.heading)
-    await dayOne.click()
-    await page.getByRole('button', { name: 'Add item' }).nth(2).click()
-    // The dialog may save as you type, so the whole edit goes inside the wait.
-    await expectAutosaved(page, async () => {
-      await page.getByPlaceholder('Item name…').fill(DINNER.name)
-      await page.getByLabel('kcal').fill(DINNER.kcal)
-      await page.getByRole('button', { name: 'Done' }).click()
-    })
+    await addDinner(page, 1, DINNER)
     await expect(dayOne).toContainText(DINNER.kcal)
   })
 
@@ -63,7 +50,7 @@ test('plans a trip from Route through Food, and it all survives a reload', async
     await openStage(page, tripId, STAGE.route.n, STAGE.route.heading)
     await expect(stageRail).toContainText(PLANNED_ROUTE_FILE)
     await openStage(page, tripId, STAGE.weather.n, STAGE.weather.heading)
-    await expect(page.getByPlaceholder('Conditions, concerns, or anything worth noting…')).toHaveValue(WEATHER_NOTE)
+    await expect(page.getByPlaceholder(WEATHER_NOTES_PLACEHOLDER)).toHaveValue(WEATHER_NOTE)
     await openStage(page, tripId, STAGE.permits.n, STAGE.permits.heading)
     await expect(page.getByRole('button', { name: 'Mark as permit-free →' })).toBeHidden()
     await openStage(page, tripId, STAGE.food.n, STAGE.food.heading)

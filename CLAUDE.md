@@ -171,12 +171,13 @@ e2e/
                   #   signInAs, apiAs(user) for seeding via the API, pageAs(user) for a second person (own context); every context gets the network stubs
   networkStubs.ts # canned open-meteo / nominatim / overpass / open-elevation / tile responses; any other off-localhost request is
                   #   aborted with a "[e2e] blocked unstubbed request" warning — add a stub when the app calls a new API
-  planWizard.ts   # startPlan, nextStage, openStage, importGpx, expectAutosaved(page, edit) (waits for the autosave PUT, then the "Save status" indicator)
+  planWizard.ts   # STAGE (?stage= numbers + headings), startPlan, nextStage, openStage, importGpx, addDinner, expectAutosaved(page, edit) (waits for the autosave PUT, then the "Save status" indicator)
   trips.ts        # API seeding: seedTrip (a past `complete` trip, so it opens in TripDetail), inviteToTrip, acceptInviteTo, seedSharedTrip, notificationsFor
   tripsPage.ts    # openTrip, tripCard (exact title match — the card's Edit/Delete are named "Edit <title>"), notificationBell, openNotifications
   dates.ts        # isoDateFromToday (local days, via src/lib/dates.ts)
   fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
-  *.spec.ts       # auth, trip-plan (Route → Food + reload), share (accept / decline / remove / leave), journal, trip-delete, not-found;
+  *.spec.ts       # auth, trip-plan (Route → Food + reload), plan-roles (viewer read-only, concurrent editor/owner stage edits),
+                  #   share (accept / decline / remove / leave), journal, trip-delete, not-found;
                   #   prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 
