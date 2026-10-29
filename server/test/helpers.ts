@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import { afterAll, afterEach, beforeAll, inject } from 'vitest'
 
-/** A local-auth (HS256) token, signed with the test JWT_SECRET from vitest.config.ts. */
+/** A local-auth (HS256) token, signed with the test JWT_SECRET from vitest.config.mts. */
 export function tokenFor(sub: string, name: string, email: string, options: jwt.SignOptions = {}): string {
   return jwt.sign({ sub, name, email }, process.env.JWT_SECRET ?? '', { expiresIn: '1h', ...options })
 }

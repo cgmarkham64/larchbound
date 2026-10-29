@@ -24,7 +24,7 @@ const badAuth: Array<[string, Record<string, string>, string]> = [
   ['an expired token', bearer(tokenFor(user.sub, user.name, user.email, { expiresIn: -10 })), 'Invalid or expired token'],
   ['the wrong secret', bearer(jwt.sign(user, 'other-secret')), 'Invalid or expired token'],
   ['an unsigned (alg none) token', bearer(jwt.sign(user, null, { algorithm: 'none' })), 'Invalid or expired token'],
-  ['a missing email claim', bearer(jwt.sign({ sub: user.sub, name: user.name }, 'test-secret')), 'Invalid or expired token'],
+  ['a missing email claim', bearer(jwt.sign({ sub: user.sub, name: user.name }, process.env.JWT_SECRET ?? '')), 'Invalid or expired token'],
   ['an empty sub claim', bearer(tokenFor('', user.name, user.email)), 'Invalid or expired token'],
 ]
 
