@@ -4,7 +4,7 @@ import type L from 'leaflet'
 import type { QueryClient } from '@tanstack/react-query'
 import type { RouteMapCardHandle } from './routeMapCard.types'
 import { api } from '../../../../lib/api'
-import { parseGpx, enrichWithElevation } from '../../../../lib/gpx'
+import { readGpxFile, enrichWithElevation } from '../../../../lib/gpx'
 import { DEFAULT_FORM } from '../../../map/constants'
 import type { Waypoint } from '../../../../types'
 import type { SegRow } from './routeStage.types'
@@ -20,8 +20,7 @@ async function runGpxImport(file: File, trip: StageBodyProps['trip'], qc: QueryC
   setUploadLabel('Importing…')
   setUploadError(null)
   try {
-    const text = await file.text()
-    const { track } = parseGpx(text)
+    const { track } = await readGpxFile(file)
     let coordinates = track.coordinates
     if (!coordinates.some(([, , ele]) => ele !== 0)) {
       setUploadLabel('Fetching elevation…')
