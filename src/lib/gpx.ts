@@ -64,6 +64,21 @@ export async function enrichWithElevation(
   return result
 }
 
+function firstLineWithPoints(doc: Document, lineTag: string, pointTag: string): Element[] | undefined {
+  return Array.from(doc.querySelectorAll(lineTag))
+    .map((line) => Array.from(line.querySelectorAll(pointTag)))
+    .find((points) => points.length > 0)
+}
+
+/**
+ * The one line a GPX file is imported as: its first track with points (all of
+ * that track's segments, in order), else its first route. Exports from CalTopo
+ * and Gaia can hold several of each, which don't join up into a single line.
+ */
+function selectLinePoints(doc: Document): Element[] {
+  return firstLineWithPoints(doc, 'trk', 'trkpt') ?? firstLineWithPoints(doc, 'rte', 'rtept') ?? []
+}
+
 export function parseGpx(gpxText: string): ParsedGpx {
   const parser = new DOMParser()
   const doc = parser.parseFromString(gpxText, 'application/xml')
@@ -71,7 +86,7 @@ export function parseGpx(gpxText: string): ParsedGpx {
   const parseError = doc.querySelector('parsererror')
   if (parseError) throw new Error('Invalid GPX file')
 
-  const trkpts = Array.from(doc.querySelectorAll('trkpt, rtept'))
+  const trkpts = selectLinePoints(doc)
   if (trkpts.length === 0) throw new Error('No track points found in GPX file')
 
   const coordinates: [number, number, number][] = trkpts.map((pt) => {
