@@ -4,7 +4,7 @@ import type L from 'leaflet'
 import type { QueryClient } from '@tanstack/react-query'
 import type { RouteMapCardHandle } from './routeMapCard.types'
 import { api } from '../../../../lib/api'
-import { readGpxFile, enrichWithElevation } from '../../../../lib/gpx'
+import { readGpxFile, enrichWithElevation, gpxImportErrorMessage } from '../../../../lib/gpx'
 import { DEFAULT_FORM } from '../../../map/constants'
 import type { Waypoint } from '../../../../types'
 import type { SegRow } from './routeStage.types'
@@ -30,7 +30,7 @@ async function runGpxImport(file: File, trip: StageBodyProps['trip'], qc: QueryC
     await api.put(`/api/trips/${trip._id}`, { gpxPlanned: { ...track, coordinates } })
     qc.invalidateQueries({ queryKey: ['plan', trip._id] })
   } catch (err) {
-    setUploadError(err instanceof Error ? err.message : 'Failed to import GPX')
+    setUploadError(gpxImportErrorMessage(err))
   } finally {
     setUploadLabel(null)
   }
@@ -74,7 +74,7 @@ function useGpxDragDrop(importFile: (file: File) => Promise<void>, canEdit: bool
     dragCounter.current = 0
     setIsDragging(false)
     if (!canEdit) return
-    const file = Array.from(e.dataTransfer.files).find(f => f.name.endsWith('.gpx'))
+    const file = Array.from(e.dataTransfer.files).find(f => f.name.toLowerCase().endsWith('.gpx'))
     if (!file) { setUploadError('Drop a .gpx file to import'); return }
     await importFile(file)
   }
@@ -88,7 +88,10 @@ export function useGpxImport(trip: StageBodyProps['trip'], qc: QueryClient, canE
   const fileInputRef = useRef<HTMLInputElement>(null)
   const setters: UploadSetters = { setUploadLabel, setUploadError }
 
-  const importFile = (file: File) => runGpxImport(file, trip, qc, setters)
+  // Ignored while busy: two imports would race, and whichever save landed last would win.
+  const importFile = async (file: File) => {
+    if (uploadLabel === null) await runGpxImport(file, trip, qc, setters)
+  }
   const drag = useGpxDragDrop(importFile, canEdit, setUploadError)
 
   async function handleGpxUpload(e: React.ChangeEvent<HTMLInputElement>) {

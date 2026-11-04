@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { enrichWithElevation, MAX_GPX_FILE_BYTES, parseGpx, readGpxFile } from './gpx'
+import { AxiosError } from 'axios'
+import { enrichWithElevation, gpxImportErrorMessage, MAX_GPX_FILE_BYTES, parseGpx, readGpxFile } from './gpx'
+import { makeHttpError } from '../test/factories'
 import colchuckGpx from '../test/fixtures/colchuck.gpx?raw'
 
 // Pins current parsing behaviour ahead of the GPX-hardening work in TODO.md → Beta.
@@ -235,6 +237,35 @@ describe('readGpxFile', () => {
     const read = vi.spyOn(file, 'text')
     await expect(readGpxFile(file)).rejects.toThrow('GPX file is too large (the limit is 50 MB)')
     expect(read).not.toHaveBeenCalled()
+  })
+})
+
+describe('gpxImportErrorMessage', () => {
+  const TOO_LARGE = 'This GPX data is too large to save. Try a shorter file.'
+  const FALLBACK = 'Failed to import GPX'
+
+  it.each([
+    ['from Express', { error: 'request entity too large' }],
+    ['from a proxy', '<html>413 Request Entity Too Large</html>'],
+  ])('explains a 413 %s', (_label, body) => {
+    expect(gpxImportErrorMessage(makeHttpError(413, body))).toBe(TOO_LARGE)
+  })
+
+  it("passes on the API's own message", () => {
+    expect(gpxImportErrorMessage(makeHttpError(400, { error: 'Bad waypoint' }))).toBe('Bad waypoint')
+  })
+
+  it('never shows the raw message from axios', () => {
+    expect(gpxImportErrorMessage(makeHttpError(502, '<html>Bad gateway</html>'))).toBe(FALLBACK)
+    expect(gpxImportErrorMessage(new AxiosError('Network Error', 'ERR_NETWORK'))).toBe(FALLBACK)
+  })
+
+  it('keeps messages from reading the file', () => {
+    expect(gpxImportErrorMessage(new Error('Invalid GPX file'))).toBe('Invalid GPX file')
+  })
+
+  it('falls back for anything else', () => {
+    expect(gpxImportErrorMessage('oops')).toBe(FALLBACK)
   })
 })
 

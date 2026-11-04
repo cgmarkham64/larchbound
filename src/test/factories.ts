@@ -1,6 +1,13 @@
+import { AxiosError, AxiosHeaders } from 'axios'
 import type { JournalDay, Trip } from '../types'
 
 let nextId = 1
+
+/** What axios rejects with when the server answers with this status and body. */
+export function makeHttpError(status: number, data: unknown = {}): AxiosError {
+  const config = { headers: new AxiosHeaders() }
+  return new AxiosError(`Request failed with status code ${status}`, 'ERR_BAD_REQUEST', config, null, { status, statusText: '', headers: {}, config, data })
+}
 
 /** A minimal valid Trip; each call gets a fresh id. */
 export function makeTrip(overrides: Partial<Trip> = {}): Trip {

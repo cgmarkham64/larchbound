@@ -1,12 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { AxiosError, AxiosHeaders } from 'axios'
+import { makeHttpError as httpError } from '../test/factories'
 import { extractApiError, httpStatusOf, initials, isClientError, isOwnedBy, isSafeExternalUrl, roleLabel } from './utils'
-
-function httpError(status: number, data: unknown = {}) {
-  const config = { headers: new AxiosHeaders() }
-  return new AxiosError('Request failed', 'ERR_BAD_REQUEST', config, null, { status, statusText: '', headers: {}, config, data })
-}
 
 describe('initials', () => {
   it.each([

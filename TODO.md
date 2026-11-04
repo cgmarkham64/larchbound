@@ -33,9 +33,6 @@ When a stage's gaps close, add its tests: Vitest for its `*.helpers.ts` and chec
 **Stage 1 - Route** 
 - ℹ Segment wake / on-trail / camp-by times saved before sun times moved to the trip location's clock time (`fetchSunTimes`, daylight saving included) are an hour early on DST dates, and stay that way until the segment is redrawn or its date changes. A one-off recalculation on plan load would fix existing plans if any beta trips rely on them.
 - On an out and back trip, the list of waypoints and water sources is a little off. I'd expect the water sources to appear twice in this case, in the order of encounter.
-- ⚠ GPX drag-and-drop check `f.name.endsWith('.gpx')` is case-sensitive — rejects `ROUTE.GPX` from some GPS units / Windows exports. Lowercase before comparing.
-- ⚠ Dropping a file while an import is in flight isn't blocked (only the Import button disables on `uploadLabel`), so two imports can race and the last PUT wins. Ignore drops while `uploadLabel !== null`.
-- ⚠ GPX import errors surface axios's raw "Request failed with status code 413". Route through `extractApiError` and give 413 a specific "route too large" message.
 
 **Stage 2 — Weather** *(replaces Days; full stage to be built)*
 - ℹ Sunrise/sunset times computed here should eventually feed the Depart one-pager's per-day schedule column.
@@ -184,6 +181,7 @@ Full gear inventory system:
 - **Contact / feedback form (low priority)** — No way for users to reach the builder yet (deliberately no public email, to avoid inbox overhead). When added, link it from the landing page — the builder's note in `landing.constants.ts` originally ended with "please reach out via the contact form if you have feedback to make it better", so restore that line too.
 - **Privacy policy (low priority)** — Write a privacy policy page and link it from the landing page footer (the footer has no Privacy link until one exists). Cover: trips are private until shared; which AI features send what to Anthropic (permit scan/lookup → route area, food lookup → food name, journal scan → the photo); user data is never sold; minimal, non-obtrusive ads are possible in future.
 - **Phone-width layout (low priority)** — The app has never been checked at phone widths (~375px). Start with the auth pages (the hero `Wordmark` in the auth header is sized with `clamp()` but untested narrow), then the `IconRail` + main layouts and the Plan wizard's fixed 280px `StageRail`. Check in real devtools device mode — headless Chrome clamps windows to ~500px, so screenshots from it below that width are misleading.
+- **Trip Detail GPX import race (low priority)** — From reading the code, not reproduced: `importing` only disables the row being imported, and each save PUTs the whole `gpxTracks` list from the same render (`applyGpxImport` in `gpxMapSection.actions.ts`). Two overlapping imports on different rows could therefore lose one track, and whichever save lands last wins. The window is short because each import starts from a file dialog. Block other imports while one runs, as the Route stage's `useGpxImport` now does.
 
 ---
 

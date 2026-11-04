@@ -1,5 +1,7 @@
+import { isAxiosError } from 'axios'
 import type { GpxTrack } from '../types'
 import { simplifyTrack } from './simplifyTrack'
+import { extractApiError, httpStatusOf } from './utils'
 
 export interface ParsedGpx {
   track: GpxTrack
@@ -12,6 +14,7 @@ interface LinePoint {
   time?: string
 }
 
+const HTTP_PAYLOAD_TOO_LARGE = 413
 const BYTES_PER_MB = 1_000_000
 const MAX_GPX_FILE_MB = 50
 export const MAX_GPX_FILE_BYTES = MAX_GPX_FILE_MB * BYTES_PER_MB
@@ -150,4 +153,17 @@ export function parseGpx(gpxText: string): ParsedGpx {
 export async function readGpxFile(file: File): Promise<ParsedGpx> {
   if (file.size > MAX_GPX_FILE_BYTES) throw new Error(`GPX file is too large (the limit is ${MAX_GPX_FILE_MB} MB)`)
   return parseGpx(await file.text())
+}
+
+/**
+ * What to tell the user when a GPX import fails. The status check comes first
+ * because a 413 can be Express's "request entity too large" or a proxy's HTML
+ * page, and axios's own messages ("Request failed with status code 502") mean
+ * nothing to a hiker. Errors from reading the file are already written for them.
+ */
+export function gpxImportErrorMessage(err: unknown): string {
+  if (httpStatusOf(err) === HTTP_PAYLOAD_TOO_LARGE) return 'This GPX data is too large to save. Try a shorter file.'
+  const apiError = extractApiError(err)
+  if (apiError) return apiError
+  return err instanceof Error && !isAxiosError(err) ? err.message : 'Failed to import GPX'
 }
