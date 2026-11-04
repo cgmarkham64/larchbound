@@ -75,9 +75,78 @@ describe('parseGpx', () => {
   })
 
   it('treats a missing elevation as 0 and a missing time as no timestamp', () => {
-    const { track, firstTimestamp } = parseGpx(gpx('<trk><trkseg><trkpt lat="47" lon="-120"/></trkseg></trk>'))
-    expect(track.coordinates).toEqual([[-120, 47, 0]])
+    const { track, firstTimestamp } = parseGpx(gpx('<trk><trkseg><trkpt lat="47" lon="-120"/><trkpt lat="48" lon="-120"/></trkseg></trk>'))
+    expect(track.coordinates).toEqual([[-120, 47, 0], [-120, 48, 0]])
     expect(firstTimestamp).toBeUndefined()
+  })
+
+  describe('malformed points', () => {
+    const FIRST = '<trkpt lat="47" lon="-120"/>'
+    const LAST = '<trkpt lat="48" lon="-121"/>'
+    const GOOD_COORDS = [[-120, 47, 0], [-121, 48, 0]]
+
+    function track(...points: string[]): string {
+      return gpx(`<trk><trkseg>${points.join('')}</trkseg></trk>`)
+    }
+
+    it.each([
+      ['a missing lat', '<trkpt lon="-120.5"/>'],
+      ['a missing lon', '<trkpt lat="47.5"/>'],
+      ['no coordinates at all', '<trkpt/>'],
+      ['a blank lat', '<trkpt lat=" " lon="-120.5"/>'],
+      ['an unparseable lat', '<trkpt lat="north" lon="-120.5"/>'],
+      ['a partly numeric lon', '<trkpt lat="47.5" lon="-120.5W"/>'],
+      ['a lat above 90', '<trkpt lat="90.1" lon="-120.5"/>'],
+      ['a lat below -90', '<trkpt lat="-90.1" lon="-120.5"/>'],
+      ['a lon above 180', '<trkpt lat="47.5" lon="180.1"/>'],
+      ['a lon below -180', '<trkpt lat="47.5" lon="-180.1"/>'],
+      ['an infinite lon', '<trkpt lat="47.5" lon="Infinity"/>'],
+      ['the 0,0 of a device with no GPS fix', '<trkpt lat="0" lon="0"/>'],
+    ])('drops a point with %s', (_label, bad) => {
+      expect(parseGpx(track(FIRST, bad, LAST)).track.coordinates).toEqual(GOOD_COORDS)
+    })
+
+    it('keeps a point on the equator or the prime meridian', () => {
+      const coords = parseGpx(track('<trkpt lat="0" lon="-120"/>', '<trkpt lat="47" lon="0"/>')).track.coordinates
+      expect(coords).toEqual([[-120, 0, 0], [0, 47, 0]])
+    })
+
+    it('keeps points exactly on the coordinate limits', () => {
+      const coords = parseGpx(track('<trkpt lat="90" lon="180"/>', '<trkpt lat="-90" lon="-180"/>')).track.coordinates
+      expect(coords).toEqual([[180, 90, 0], [-180, -90, 0]])
+    })
+
+    it('keeps a point with an unreadable elevation, as if it had none', () => {
+      const coords = parseGpx(track('<trkpt lat="47" lon="-120"><ele>high</ele></trkpt>', '<trkpt lat="48" lon="-121"><ele></ele></trkpt>')).track.coordinates
+      expect(coords).toEqual(GOOD_COORDS)
+    })
+
+    it('takes the first timestamp from the first valid point', () => {
+      const badStart = '<trkpt lon="-120"><time>2026-08-10T14:00:00Z</time></trkpt>'
+      const goodStart = '<trkpt lat="47" lon="-120"><time>2026-08-10T15:00:00Z</time></trkpt>'
+      expect(parseGpx(track(badStart, goodStart, LAST)).firstTimestamp).toBe('2026-08-10T15:00:00Z')
+    })
+
+    it('does not let a bad point at the start collapse a dense track', () => {
+      const METERS_PER_DEGREE = 111_195
+      const dense = Array.from({ length: 300 }, (_, i) => `<trkpt lat="${47 + i / METERS_PER_DEGREE}" lon="-120"/>`)
+      expect(parseGpx(track('<trkpt lat="bad" lon="-120"/>', ...dense)).track.coordinates.length).toBeGreaterThan(2)
+    })
+
+    it('rejects a line with fewer than 2 valid points', () => {
+      expect(() => parseGpx(track(FIRST))).toThrow('No valid track found in GPX file')
+      expect(() => parseGpx(track(FIRST, '<trkpt lat="bad" lon="-120"/>'))).toThrow('No valid track found in GPX file')
+    })
+
+    it('moves on to the next track when the first has too few valid points', () => {
+      const second = `<trk><trkseg>${FIRST}${LAST}</trkseg></trk>`
+      expect(parseGpx(gpx(`<trk><trkseg><trkpt lat="bad" lon="0"/></trkseg></trk>${second}`)).track.coordinates).toEqual(GOOD_COORDS)
+    })
+
+    it('falls back to a route when no track has enough valid points', () => {
+      const route = '<rte><rtept lat="47" lon="-120"/><rtept lat="48" lon="-121"/></rte>'
+      expect(parseGpx(gpx(`<trk><trkseg><trkpt lat="bad" lon="0"/></trkseg></trk>${route}`)).track.coordinates).toEqual(GOOD_COORDS)
+    })
   })
 
   it('rejects malformed XML', () => {
@@ -85,7 +154,7 @@ describe('parseGpx', () => {
   })
 
   it('rejects a file with no points', () => {
-    expect(() => parseGpx(gpx('<trk><name>Empty</name></trk>'))).toThrow('No track points found in GPX file')
+    expect(() => parseGpx(gpx('<trk><name>Empty</name></trk>'))).toThrow('No valid track found in GPX file')
   })
 })
 

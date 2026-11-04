@@ -7,7 +7,15 @@ export interface ParsedGpx {
   firstTimestamp?: string
 }
 
+interface LinePoint {
+  coordinate: [number, number, number]
+  time?: string
+}
+
 const ELEVATION_BATCH = 100
+const MAX_LATITUDE = 90
+const MAX_LONGITUDE = 180
+const MIN_LINE_POINTS = 2
 
 function interpolateElevations(
   result: [number, number, number][],
@@ -65,19 +73,40 @@ export async function enrichWithElevation(
   return result
 }
 
-function firstLineWithPoints(doc: Document, lineTag: string, pointTag: string): Element[] | undefined {
-  return Array.from(doc.querySelectorAll(lineTag))
-    .map((line) => Array.from(line.querySelectorAll(pointTag)))
-    .find((points) => points.length > 0)
+function readDegrees(pt: Element, attribute: string, maxAbs: number): number | null {
+  const text = pt.getAttribute(attribute)?.trim()
+  const degrees = text ? Number(text) : NaN
+  return Math.abs(degrees) <= maxAbs ? degrees : null
 }
 
 /**
- * The one line a GPX file is imported as: its first track with points (all of
- * that track's segments, in order), else its first route. Exports from CalTopo
- * and Gaia can hold several of each, which don't join up into a single line.
+ * A point with a missing, unparseable or out-of-range lat/lon is null, as is
+ * exactly 0,0, which some GPS devices write before they get a fix. A bad
+ * elevation just reads as missing.
  */
-function selectLinePoints(doc: Document): Element[] {
-  return firstLineWithPoints(doc, 'trk', 'trkpt') ?? firstLineWithPoints(doc, 'rte', 'rtept') ?? []
+function readPoint(pt: Element): LinePoint | null {
+  const lat = readDegrees(pt, 'lat', MAX_LATITUDE)
+  const lon = readDegrees(pt, 'lon', MAX_LONGITUDE)
+  if (lat === null || lon === null || (lat === 0 && lon === 0)) return null
+  const ele = parseFloat(pt.querySelector('ele')?.textContent ?? '')
+  const time = pt.querySelector('time')?.textContent?.trim() || undefined
+  return { coordinate: [lon, lat, Number.isFinite(ele) ? ele : 0], time }
+}
+
+function firstUsableLine(doc: Document, lineTag: string, pointTag: string): LinePoint[] | undefined {
+  return Array.from(doc.querySelectorAll(lineTag))
+    .map((line) => Array.from(line.querySelectorAll(pointTag)).map(readPoint).filter((pt) => pt !== null))
+    .find((points) => points.length >= MIN_LINE_POINTS)
+}
+
+/**
+ * The one line a GPX file is imported as: its first track with enough valid
+ * points (all of that track's segments, in order), else its first such route.
+ * Exports from CalTopo and Gaia can hold several of each, which don't join up
+ * into a single line.
+ */
+function selectLine(doc: Document): LinePoint[] | undefined {
+  return firstUsableLine(doc, 'trk', 'trkpt') ?? firstUsableLine(doc, 'rte', 'rtept')
 }
 
 export function parseGpx(gpxText: string): ParsedGpx {
@@ -87,19 +116,9 @@ export function parseGpx(gpxText: string): ParsedGpx {
   const parseError = doc.querySelector('parsererror')
   if (parseError) throw new Error('Invalid GPX file')
 
-  const trkpts = selectLinePoints(doc)
-  if (trkpts.length === 0) throw new Error('No track points found in GPX file')
+  const points = selectLine(doc)
+  if (!points) throw new Error('No valid track found in GPX file')
 
-  const coordinates: [number, number, number][] = trkpts.map((pt) => {
-    const lat = parseFloat(pt.getAttribute('lat') ?? '0')
-    const lon = parseFloat(pt.getAttribute('lon') ?? '0')
-    const eleEl = pt.querySelector('ele')
-    const ele = eleEl ? parseFloat(eleEl.textContent ?? '0') : 0
-    return [lon, lat, ele]
-  })
-
-  const firstTimeEl = trkpts[0]?.querySelector('time')
-  const firstTimestamp = firstTimeEl?.textContent?.trim() || undefined
-
-  return { track: { type: 'LineString', coordinates: simplifyTrack(coordinates) }, firstTimestamp }
+  const coordinates = simplifyTrack(points.map((pt) => pt.coordinate))
+  return { track: { type: 'LineString', coordinates }, firstTimestamp: points[0].time }
 }
