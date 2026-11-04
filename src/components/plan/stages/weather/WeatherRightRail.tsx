@@ -12,15 +12,14 @@ type WeatherRightRailProps = {
   forecastChecked: boolean
   risk: RiskLevel | null
   riskStyle: RiskStyle | null
-  onJump?: (stage: string) => void
 }
 
-export function WeatherRightRail({ checklist, inWindow, startDate, forecastChecked, risk, riskStyle, onJump }: WeatherRightRailProps) {
+export function WeatherRightRail({ checklist, inWindow, startDate, forecastChecked, risk, riskStyle }: WeatherRightRailProps) {
   return (
     <aside className="flex flex-col gap-3.5">
       <WeatherChecklistPanel checklist={checklist} inWindow={inWindow} startDate={startDate} />
       {forecastChecked && <WeatherReminderBanner />}
-      {risk && risk !== 'low' && riskStyle && <WeatherGearReviewBanner riskStyle={riskStyle} onJump={onJump} />}
+      {risk && risk !== 'low' && riskStyle && <WeatherGearReviewBanner riskStyle={riskStyle} />}
     </aside>
   )
 }

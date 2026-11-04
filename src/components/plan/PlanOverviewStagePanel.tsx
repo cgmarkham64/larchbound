@@ -19,9 +19,11 @@ const STATE_PILL: Record<StageState, { tone: 'pine' | 'amber' | 'red' | ''; labe
   blocked:  { tone: 'red',   label: 'Waiting' },
   progress: { tone: 'amber', label: 'In progress' },
   idle:     { tone: '',      label: 'Not started' },
+  soon:     { tone: '',      label: 'Coming soon' },
 }
 
 function emptyMessage(stage: Stage): string {
+  if (stage.comingSoon) return "There's nothing to do here yet."
   if (stage.id === 'journal') return 'Journal opens once the trip moves to On Trail.'
   return 'This stage sets up its checklist the first time you open it.'
 }

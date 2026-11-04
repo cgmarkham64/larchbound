@@ -14,7 +14,7 @@ import { WeatherDepartureCard } from './WeatherDepartureCard'
 import { WeatherNotesCard } from './WeatherNotesCard'
 import { WeatherRightRail } from './WeatherRightRail'
 
-export function WeatherStage({ plan, onChange, onProgress, trip, canEdit = true, onEditTrip, onJump }: StageBodyProps) {
+export function WeatherStage({ plan, onChange, onProgress, trip, canEdit = true, onEditTrip }: StageBodyProps) {
   const { user } = useAuthStore()
   const tolerances = user?.preferences?.weatherTolerances ?? DEFAULT_WEATHER_TOLERANCES
   const sys = useUnitSystem()
@@ -67,7 +67,7 @@ export function WeatherStage({ plan, onChange, onProgress, trip, canEdit = true,
 
         <WeatherRightRail
           checklist={checklist} inWindow={inWindow} startDate={startDate}
-          forecastChecked={wd.forecastChecked} risk={risk} riskStyle={riskStyle} onJump={onJump}
+          forecastChecked={wd.forecastChecked} risk={risk} riskStyle={riskStyle}
         />
       </div>
     </div>

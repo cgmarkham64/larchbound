@@ -18,6 +18,7 @@ export function nextUpStage(stages: Stage[]): Stage {
 
 export function stageStatusText(stage: Stage): string {
   const state = stageState(stage)
+  if (state === 'soon') return 'coming soon'
   if (state === 'blocked') return 'waiting'
   if (state === 'done') return 'done'
   if (stage.total === 0) return stage.id === 'journal' ? 'on trail' : 'not started'

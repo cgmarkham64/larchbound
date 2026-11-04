@@ -62,6 +62,11 @@ describe('computeStages', () => {
     expect(stages[indexOf('gear')]).toMatchObject({ done: 0, total: base[indexOf('gear')].total })
   })
 
+  it('leaves the coming-soon Gear stage out of the progress totals', () => {
+    expect(base[indexOf('gear')]).toMatchObject({ done: 0, total: 0, comingSoon: true })
+    expect(base[indexOf('gear')].blocked).toBeFalsy()
+  })
+
   it('lets live progress from an open stage win over the saved checklist', () => {
     const stages = computeStages(base, { food: [{ text: 'a', done: false }] }, { [indexOf('food')]: { done: 3, total: 4 } })
     expect(stages[indexOf('food')]).toMatchObject({ done: 3, total: 4 })

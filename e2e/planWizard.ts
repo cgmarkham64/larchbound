@@ -7,6 +7,7 @@ export const STAGE = {
   weather: { n: 2, heading: 'Check the forecast.' },
   permits: { n: 3, heading: 'Partners & permits.' },
   food: { n: 4, heading: 'Plan the food.' },
+  gear: { n: 5, heading: 'Pack the gear.' },
 }
 
 export const WEATHER_NOTES_PLACEHOLDER = 'Conditions, concerns, or anything worth noting…'

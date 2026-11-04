@@ -6,7 +6,7 @@ import { RouteStage } from './stages/route/RouteStage'
 import { WeatherStage } from './stages/weather/WeatherStage'
 import { PermitsStage } from './stages/permits/PermitsStage'
 import { FoodStage } from './stages/food/FoodStage'
-import { GearStage } from './stages/gear/GearStage'
+import { GearComingSoon } from './stages/gear/GearComingSoon'
 import { DepartStage } from './stages/depart/DepartStage'
 import { JournalStage } from './stages/journal/JournalStage'
 import { MoonLoader } from '../ui/MoonLoader'
@@ -32,7 +32,7 @@ const STAGE_COMPONENTS: Record<StageId, React.ComponentType<StageBodyProps>> = {
   weather: WeatherStage,
   permits: PermitsStage,
   food:    FoodStage,
-  gear:    GearStage,
+  gear:    GearComingSoon,
   depart:  DepartStage,
   journal: JournalStage,
 }

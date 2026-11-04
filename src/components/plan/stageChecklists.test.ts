@@ -96,18 +96,19 @@ describe('weather checklist', () => {
     expect(doneTexts(stageChecklist('weather', plan, NO_CTX))).toHaveLength(3)
   })
 
-  it.each(['moderate', 'high'] as const)('adds a gear-adjustment item when the risk is %s', (risk) => {
-    const list = stageChecklist('weather', weather({ departureRisk: risk }), NO_CTX)
-    expect(texts(list)).toContain('Gear adjusted for conditions')
-    expect(doneTexts(list)).not.toContain('Gear adjusted for conditions')
-
-    const adjusted = stageChecklist('weather', weather({ departureRisk: risk, gearAdjusted: true }), NO_CTX)
-    expect(doneTexts(adjusted)).toContain('Gear adjusted for conditions')
+  // The only control for this item lives in Gear, so while that's coming soon it could never be ticked.
+  it.each(['low', 'moderate', 'high'] as const)('can be completed at %s risk, with no gear-adjustment item', (risk) => {
+    const plan = weather({ historicalReviewed: true, forecastChecked: true, departureRisk: risk })
+    const list = stageChecklist('weather', plan, NO_CTX)
+    expect(texts(list)).not.toContain('Gear adjusted for conditions')
+    expect(doneTexts(list)).toHaveLength(list?.length ?? -1)
   })
+})
 
-  it('has no gear-adjustment item at low risk', () => {
-    expect(texts(stageChecklist('weather', weather({ departureRisk: 'low' }), NO_CTX)))
-      .not.toContain('Gear adjusted for conditions')
+describe('gear checklist', () => {
+  it("doesn't count a checklist an older plan saved while the stage is coming soon", () => {
+    const plan: PlanData = { gear: { categories: [], unlockChecklist: [{ text: 'Shelter packed', done: true }] } }
+    expect(stageChecklist('gear', plan, NO_CTX)).toBeNull()
   })
 })
 

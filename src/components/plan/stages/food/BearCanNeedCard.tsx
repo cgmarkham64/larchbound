@@ -1,14 +1,12 @@
-import { JumpChip } from '../../JumpChip'
 import { BEAR_CAN_NEED_OPTIONS } from './foodStage.helpers'
 
 type BearCanNeedCardProps = {
   need: string
   /** Omitted for viewers — the need is shared by the whole party, so only editors set it. */
   onChange?: (v: 'not_needed' | 'recommended' | 'required') => void
-  onJump: (id: string) => void
 }
 
-export function BearCanNeedCard({ need, onChange, onJump }: BearCanNeedCardProps) {
+export function BearCanNeedCard({ need, onChange }: BearCanNeedCardProps) {
   return (
     <div className="bg-surface border border-border rounded-lg p-[18px]">
       <div className="font-mono text-label tracking-[0.16em] uppercase text-text-dim mb-2.5">Bear canister</div>
@@ -30,11 +28,6 @@ export function BearCanNeedCard({ need, onChange, onJump }: BearCanNeedCardProps
           </button>
         ))}
       </div>
-      {(need === 'required' || need === 'recommended') && (
-        <div className="mt-3">
-          <JumpChip to="gear" onJump={onJump}>Pick your canister in Gear</JumpChip>
-        </div>
-      )}
     </div>
   )
 }
