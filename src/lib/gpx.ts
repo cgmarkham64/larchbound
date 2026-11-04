@@ -1,4 +1,5 @@
 import type { GpxTrack } from '../types'
+import { simplifyTrack } from './simplifyTrack'
 
 export interface ParsedGpx {
   track: GpxTrack
@@ -100,5 +101,5 @@ export function parseGpx(gpxText: string): ParsedGpx {
   const firstTimeEl = trkpts[0]?.querySelector('time')
   const firstTimestamp = firstTimeEl?.textContent?.trim() || undefined
 
-  return { track: { type: 'LineString', coordinates }, firstTimestamp }
+  return { track: { type: 'LineString', coordinates: simplifyTrack(coordinates) }, firstTimestamp }
 }
