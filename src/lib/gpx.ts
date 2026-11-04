@@ -34,6 +34,25 @@ function interpolateElevations(
 }
 
 /**
+ * Fills the gaps in a track that only has some of its elevations: 0 means
+ * missing, as it does across the app. Gaps between known points are
+ * interpolated and gaps at either end copy the nearest known point. A track with
+ * no elevations at all comes back as it is, for enrichWithElevation to look up.
+ */
+function fillElevationGaps(coords: [number, number, number][]): [number, number, number][] {
+  const known = coords.flatMap(([, , ele], i) => (ele !== 0 ? [i] : []))
+  if (known.length === 0 || known.length === coords.length) return coords
+
+  const result: [number, number, number][] = coords.map((c) => [c[0], c[1], c[2]])
+  interpolateElevations(result, known)
+  const firstKnown = known[0]
+  const lastKnown = known[known.length - 1]
+  for (let i = 0; i < firstKnown; i++) result[i][2] = result[firstKnown][2]
+  for (let i = lastKnown + 1; i < result.length; i++) result[i][2] = result[lastKnown][2]
+  return result
+}
+
+/**
  * Fills in missing elevation data (all-zero ele values) by querying the
  * Open-Meteo elevation API. Samples up to ELEVATION_BATCH evenly-spaced
  * points and linearly interpolates elevations for the rest.
@@ -119,6 +138,7 @@ export function parseGpx(gpxText: string): ParsedGpx {
   const points = selectLine(doc)
   if (!points) throw new Error('No valid track found in GPX file')
 
-  const coordinates = simplifyTrack(points.map((pt) => pt.coordinate))
+  // Fill first, so the simplifier doesn't keep missing elevations as real cliffs.
+  const coordinates = simplifyTrack(fillElevationGaps(points.map((pt) => pt.coordinate)))
   return { track: { type: 'LineString', coordinates }, firstTimestamp: points[0].time }
 }

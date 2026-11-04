@@ -80,6 +80,60 @@ describe('parseGpx', () => {
     expect(firstTimestamp).toBeUndefined()
   })
 
+  describe('elevation gaps', () => {
+    function trackWithElevations(...elevations: (number | null)[]): string {
+      const trkpts = elevations.map((ele, i) =>
+        `<trkpt lat="${47 + i * 0.01}" lon="-120">${ele === null ? '' : `<ele>${ele}</ele>`}</trkpt>`,
+      )
+      return gpx(`<trk><trkseg>${trkpts.join('')}</trkseg></trk>`)
+    }
+
+    function elevationsOf(gpxText: string): number[] {
+      return parseGpx(gpxText).track.coordinates.map(([, , ele]) => ele)
+    }
+
+    it('interpolates a gap between known elevations', () => {
+      expect(elevationsOf(trackWithElevations(1000, null, null, 1300))).toEqual([1000, 1100, 1200, 1300])
+    })
+
+    it('fills several separate gaps', () => {
+      expect(elevationsOf(trackWithElevations(1000, null, 1200, 1250, null, 1150))).toEqual([1000, 1100, 1200, 1250, 1200, 1150])
+    })
+
+    it('copies the nearest known elevation into gaps at either end', () => {
+      expect(elevationsOf(trackWithElevations(null, null, 1000, 1100, null))).toEqual([1000, 1000, 1000, 1100, 1100])
+    })
+
+    it('treats an unreadable or zero elevation as a gap', () => {
+      const trkpts = '<trkpt lat="47" lon="-120"><ele>1000</ele></trkpt>' +
+        '<trkpt lat="47.01" lon="-120"><ele>high</ele></trkpt>' +
+        '<trkpt lat="47.02" lon="-120"><ele>0</ele></trkpt>' +
+        '<trkpt lat="47.03" lon="-120"><ele>1300</ele></trkpt>'
+      expect(elevationsOf(gpx(`<trk><trkseg>${trkpts}</trkseg></trk>`))).toEqual([1000, 1100, 1200, 1300])
+    })
+
+    it('leaves a track with no elevations at zero, so it can be looked up', () => {
+      expect(elevationsOf(trackWithElevations(null, null, null))).toEqual([0, 0, 0])
+    })
+
+    it('leaves a track with every elevation alone', () => {
+      expect(elevationsOf(trackWithElevations(1000, 1400, 1100))).toEqual([1000, 1400, 1100])
+    })
+
+    it('keeps negative elevations as known', () => {
+      expect(elevationsOf(trackWithElevations(-80, null, -40))).toEqual([-80, -60, -40])
+    })
+
+    it('does not leave cliffs for the simplifier to keep in a dense track', () => {
+      const METERS_PER_DEGREE = 111_195
+      const trkpts = Array.from({ length: 90 }, (_, i) =>
+        `<trkpt lat="${47 + i / METERS_PER_DEGREE}" lon="-120">${i % 10 === 5 ? '' : '<ele>2000</ele>'}</trkpt>`,
+      ).join('')
+      const elevations = elevationsOf(gpx(`<trk><trkseg>${trkpts}</trkseg></trk>`))
+      expect(elevations).toEqual([2000, 2000])
+    })
+  })
+
   describe('malformed points', () => {
     const FIRST = '<trkpt lat="47" lon="-120"/>'
     const LAST = '<trkpt lat="48" lon="-121"/>'
