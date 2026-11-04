@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { enrichWithElevation, parseGpx } from './gpx'
+import { enrichWithElevation, MAX_GPX_FILE_BYTES, parseGpx, readGpxFile } from './gpx'
 import colchuckGpx from '../test/fixtures/colchuck.gpx?raw'
 
 // Pins current parsing behaviour ahead of the GPX-hardening work in TODO.md → Beta.
@@ -209,6 +209,32 @@ describe('parseGpx', () => {
 
   it('rejects a file with no points', () => {
     expect(() => parseGpx(gpx('<trk><name>Empty</name></trk>'))).toThrow('No valid track found in GPX file')
+  })
+})
+
+describe('readGpxFile', () => {
+  function fileOfSize(size: number): File {
+    const file = new File([colchuckGpx], 'route.gpx')
+    Object.defineProperty(file, 'size', { value: size })
+    return file
+  }
+
+  it('reads and parses a file', async () => {
+    const { track, firstTimestamp } = await readGpxFile(new File([colchuckGpx], 'route.gpx'))
+    expect(track.coordinates).toHaveLength(4)
+    expect(firstTimestamp).toBe('2026-08-10T15:02:11Z')
+  })
+
+  it('accepts a file exactly at the limit', async () => {
+    const { track } = await readGpxFile(fileOfSize(MAX_GPX_FILE_BYTES))
+    expect(track.coordinates).toHaveLength(4)
+  })
+
+  it('rejects a larger file without reading it', async () => {
+    const file = fileOfSize(MAX_GPX_FILE_BYTES + 1)
+    const read = vi.spyOn(file, 'text')
+    await expect(readGpxFile(file)).rejects.toThrow('GPX file is too large (the limit is 50 MB)')
+    expect(read).not.toHaveBeenCalled()
   })
 })
 

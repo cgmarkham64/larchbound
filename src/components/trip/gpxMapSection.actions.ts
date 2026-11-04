@@ -1,6 +1,6 @@
 import type { Trip, GpxTrackEntry } from '../../types'
 import { api } from '../../lib/api'
-import { parseGpx } from '../../lib/gpx'
+import { readGpxFile } from '../../lib/gpx'
 import type { ParsedGpx } from '../../lib/gpx'
 import type { ImportTarget } from './gpxMapSection.helpers'
 
@@ -42,8 +42,7 @@ export async function importGpxFile(file: File, target: ImportTarget, deps: Impo
   setImporting(busyKeyFor(target))
   setError(null)
   try {
-    const text = await file.text()
-    const { track, firstTimestamp }: ParsedGpx = parseGpx(text)
+    const { track, firstTimestamp } = await readGpxFile(file)
     await applyGpxImport(target, track, firstTimestamp, deps)
   } catch (err) {
     console.error('GPX import error:', err)

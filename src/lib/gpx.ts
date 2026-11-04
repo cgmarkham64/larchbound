@@ -12,6 +12,9 @@ interface LinePoint {
   time?: string
 }
 
+const BYTES_PER_MB = 1_000_000
+const MAX_GPX_FILE_MB = 50
+export const MAX_GPX_FILE_BYTES = MAX_GPX_FILE_MB * BYTES_PER_MB
 const ELEVATION_BATCH = 100
 const MAX_LATITUDE = 90
 const MAX_LONGITUDE = 180
@@ -141,4 +144,10 @@ export function parseGpx(gpxText: string): ParsedGpx {
   // Fill first, so the simplifier doesn't keep missing elevations as real cliffs.
   const coordinates = simplifyTrack(fillElevationGaps(points.map((pt) => pt.coordinate)))
   return { track: { type: 'LineString', coordinates }, firstTimestamp: points[0].time }
+}
+
+/** Checks the size before reading, because parsing a huge file blocks the tab. */
+export async function readGpxFile(file: File): Promise<ParsedGpx> {
+  if (file.size > MAX_GPX_FILE_BYTES) throw new Error(`GPX file is too large (the limit is ${MAX_GPX_FILE_MB} MB)`)
+  return parseGpx(await file.text())
 }
