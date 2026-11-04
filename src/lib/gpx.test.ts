@@ -61,6 +61,19 @@ describe('parseGpx', () => {
     })
   })
 
+  it('simplifies a dense recording, keeping its ends and first timestamp', () => {
+    const POINTS = 1000
+    const METERS_PER_DEGREE = 111_195
+    const trkpts = Array.from({ length: POINTS }, (_, i) =>
+      `<trkpt lat="${47 + i / METERS_PER_DEGREE}" lon="-120">${i === 0 ? '<time>2026-08-10T15:00:00Z</time>' : ''}</trkpt>`,
+    ).join('')
+    const { track, firstTimestamp } = parseGpx(gpx(`<trk><trkseg>${trkpts}</trkseg></trk>`))
+    expect(track.coordinates.length).toBeLessThan(POINTS / 10)
+    expect(track.coordinates[0]).toEqual([-120, 47, 0])
+    expect(track.coordinates[track.coordinates.length - 1][1]).toBeCloseTo(47 + (POINTS - 1) / METERS_PER_DEGREE, 6)
+    expect(firstTimestamp).toBe('2026-08-10T15:00:00Z')
+  })
+
   it('treats a missing elevation as 0 and a missing time as no timestamp', () => {
     const { track, firstTimestamp } = parseGpx(gpx('<trk><trkseg><trkpt lat="47" lon="-120"/></trkseg></trk>'))
     expect(track.coordinates).toEqual([[-120, 47, 0]])
