@@ -28,7 +28,7 @@ All seven stages render with internal state. The items below are UI stubs, disco
 When a stage's gaps close, add its tests: Vitest for its `*.helpers.ts` and checklist (`stageChecklists.ts`), and a step in `e2e/trip-plan.spec.ts` / `plan-roles.spec.ts`. Gear, Depart and Journal were left out of the test suite so it wouldn't lock in stub behaviour.
 
 **All stages**
-- ⚠ `Stage.done / Stage.total` are wired for Route, Weather, Permits, and Food — Gear and Depart still need their checklists connected to `onProgress`.
+- ⚠ `Stage.done / Stage.total` are wired for Route, Weather, Permits, and Food — Depart still needs its checklist connected to `onProgress`. Gear is a placeholder and counts for nothing.
 
 **Stage 1 - Route** 
 - ℹ Segment wake / on-trail / camp-by times saved before sun times moved to the trip location's clock time (`fetchSunTimes`, daylight saving included) are an hour early on DST dates, and stay that way until the segment is redrawn or its date changes. A one-off recalculation on plan load would fix existing plans if any beta trips rely on them.
@@ -44,13 +44,15 @@ When a stage's gaps close, add its tests: Vitest for its `*.helpers.ts` and chec
   - **AI-looked-up permits (`lookupPermit` / `PermitLookupResult`, everything outside the three digitized areas)** — no equivalent ground truth exists; this would be an AI inference from web search. Add a `bearCanisterRequired?: 'yes' | 'no' | 'unclear'` (or similar) to the lookup JSON schema in `permitService.ts`, gated by the existing `confidence` field. Given it's a guess, only auto-set `bearCanNeed: 'recommended'` (never `'required'`) from this path, and only at high confidence — never silently overclaim a hard requirement from a web search.
 
 **Stage 4 — Food**
-- ⚠ `GearStage` right-rail still hardcodes `foodLb` (explicit "Stub — future: pull from Food stage state" comment) instead of pulling the real total from `plan.food` meal weights.
 - ℹ No water planning in the stage, and no water-weight stat in Gear's right rail — by design. Water is planned qualitatively (dry-stretch awareness from Route segment `water: reliable | caches | dry`), not tracked to the ounce like food.
 
 **Stage 5 — Gear**
-- ⚠ "Add item" button in each `CategoryCard` footer is a stub — no dialog or inline input.
-- ⚠ Food weight in the right-rail stats is hardcoded — not pulled from Food stage state.
-- ⚠ The "locked" state is purely visual — the stage is always fully interactive. No actual dependency gate blocks editing.
+- ⚠ **Coming soon placeholder; rebuild together with the Gear page** (`/gear`, see Pages below). `PlanWizard` renders `GearComingSoon`. The old `GearStage` and its files in `stages/gear/` are still in the repo but not mounted, and saved `plan.gear` is untouched. The old stage's gaps: "Add item" in `CategoryCard` was a stub, the right-rail `foodLb` was hardcoded instead of coming from `plan.food`, and "locked" was purely visual. When the rebuild lands:
+  - Remove `comingSoon` and set a real `total` in `constants.ts`, update the gear `STAGE_SUBS` and `STAGE_DESCRIPTIONS`, and restore the `gear` case in `stageChecklist` (`stageChecklists.ts`)
+  - Restore a way to record "Gear adjusted for conditions" on moderate/high risk, in `weatherChecklist` and `useWeatherChecklist`, plus the banner's "Review gear" button (`WeatherGearReviewBanner`)
+  - Bring back the canister picker and Food's "Pick your canister in Gear" link (`BearCanNeedCard`)
+  - Replace the `e2e/gear-stage.spec.ts` placeholder test with real coverage
+- ⚠ Landing page still advertises gear loadouts and a gear closet (`landing.constants.ts`, `LandingHero.tsx`). Adjust the wording as part of the Gear work.
 
 **Stage 6 — Depart**
 - ⚠ "+ Contact" button is a stub — no way to add or edit emergency contacts.

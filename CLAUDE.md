@@ -132,7 +132,7 @@ src/
                   #   constants.ts (STAGES metadata, createStages(), stageState()),
                   #   stages/ RouteStage.tsx ✅, WeatherStage.tsx ✅ (+ WmoConditionIcon.tsx; geocoding, climate normals,
                   #             10-day forecast, departure risk, 4-item checklist),
-                  #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearStage.tsx ✅,
+                  #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearComingSoon.tsx (placeholder mounted by PlanWizard; old GearStage.tsx kept unmounted for the rebuild),
                   #           DepartStage.tsx ✅, JournalStage.tsx ✅
                   #   stages/permits/ — CriticalDatesCard.tsx, FreeformDialog.tsx (2-step type→details;
                   #     type-specific fields: URL, confirmation #, trailhead, zone builder per type),
@@ -177,7 +177,7 @@ e2e/
   dates.ts        # isoDateFromToday (local days, via src/lib/dates.ts)
   fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
   *.spec.ts       # auth, trip-plan (Route → Food + reload), plan-roles (viewer read-only, concurrent editor/owner stage edits),
-                  #   share (accept / decline / remove / leave), journal, trip-delete, not-found;
+                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (placeholder), not-found;
                   #   prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 
@@ -313,7 +313,7 @@ docker compose.yml  # Four services on larchbound-net:
 
 See `TODO.md` for detailed task breakdowns. Feature direction:
 
-- **Trip planning** *(all seven stages complete + persistence)* — Seven-stage wizard (`Route → Weather → Permits → Food → Gear → Depart → Journal`) fully built at `/plan` (`src/components/plan/`). Plans are persisted as `planStages` on the Trip model via `/api/trips` and autosaved (debounced 800 ms) on any stage change. `PlanPage` auto-creates a planning Trip on first visit and stores the ID in `?id=` search param. `StageHeader` shows live save state. Shared atoms: `Ring`, `Pill`, `JumpChip`, `ProgressBar`, `CheckItem`. Icons centralized in `src/components/icons.tsx`. Stage specs and known gaps in `TODO.md`. Flow: plan → execution → post-trip journal.
+- **Trip planning** *(six stages complete + persistence; Gear is a "Coming soon" placeholder pending a rebuild, and counts for nothing in trip progress)* — Seven-stage wizard (`Route → Weather → Permits → Food → Gear → Depart → Journal`) fully built at `/plan` (`src/components/plan/`). Plans are persisted as `planStages` on the Trip model via `/api/trips` and autosaved (debounced 800 ms) on any stage change. `PlanPage` auto-creates a planning Trip on first visit and stores the ID in `?id=` search param. `StageHeader` shows live save state. Shared atoms: `Ring`, `Pill`, `JumpChip`, `ProgressBar`, `CheckItem`. Icons centralized in `src/components/icons.tsx`. Stage specs and known gaps in `TODO.md`. Flow: plan → execution → post-trip journal.
 - **PDF export** — Trip report from Share dialog: hero stats, journal entries, GPX map, gear summary, photos. Dark amber/mono aesthetic via `@react-pdf/renderer` or print stylesheet.
 - **Photo EXIF** — Parse EXIF client-side on upload (exifr): GPS coords, camera settings, timestamp. Store alongside photo in MongoDB.
 - **Gear loadouts** — CRUD gear inventory; weight calculations in Zustand; link loadouts to trips.

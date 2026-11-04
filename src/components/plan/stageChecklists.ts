@@ -2,7 +2,6 @@ import type { MacroTargets } from '../../types/auth'
 import type { PlanData, StageId } from './types'
 import type { StoredFood } from '../../lib/planFood'
 import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/routeStage.helpers'
-import { isGearReviewNeeded } from './stages/weather/weatherStage.helpers'
 import { foodChecklistItems } from './stages/food/foodChecklist.helpers'
 
 // Derives each stage's checklist from saved plan data, mirroring what the stage
@@ -36,15 +35,11 @@ function routeChecklist(plan: PlanData): ChecklistEntry[] {
 
 function weatherChecklist(plan: PlanData): ChecklistEntry[] {
   const w = plan.weather
-  const items: ChecklistEntry[] = [
+  return [
     { text: 'Historical climate reviewed', done: w?.historicalReviewed ?? false },
     { text: 'Forecast checked',            done: w?.forecastChecked ?? false },
     { text: 'Departure window assessed',   done: (w?.departureRisk ?? null) !== null },
   ]
-  if (isGearReviewNeeded(w?.departureRisk)) {
-    items.push({ text: 'Gear adjusted for conditions', done: w?.gearAdjusted ?? false })
-  }
-  return items
 }
 
 function permitsChecklist(plan: PlanData): ChecklistEntry[] {
@@ -75,7 +70,8 @@ function foodChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] 
 
 /**
  * The checklist for one stage, or `null` when the stage has no saved checklist
- * yet (Gear and Depart only build theirs once opened) or has none at all (Journal).
+ * yet (Depart only builds its own once opened) or has none that counts: Journal,
+ * and Gear while it's coming soon, whatever an older plan saved for it.
  */
 export function stageChecklist(id: StageId, plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] | null {
   switch (id) {
@@ -83,7 +79,7 @@ export function stageChecklist(id: StageId, plan: PlanData, ctx: ChecklistContex
     case 'weather': return weatherChecklist(plan)
     case 'permits': return permitsChecklist(plan)
     case 'food':    return foodChecklist(plan, ctx)
-    case 'gear':    return plan.gear?.unlockChecklist?.length ? plan.gear.unlockChecklist : null
+    case 'gear':    return null
     case 'depart':  return plan.depart?.checklist?.length ? plan.depart.checklist : null
     case 'journal': return null
   }
