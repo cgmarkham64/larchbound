@@ -23,6 +23,44 @@ describe('parseGpx', () => {
     expect(track.coordinates).toEqual([[-120.1, 47.1, 0], [-120.2, 47.2, 0]])
   })
 
+  describe('files with more than one line', () => {
+    const ROUTE = '<rte><rtept lat="1" lon="1"/><rtept lat="2" lon="2"/></rte>'
+    const SECOND_ROUTE = '<rte><rtept lat="3" lon="3"/><rtept lat="4" lon="4"/></rte>'
+    const TRACK = '<trk><trkseg><trkpt lat="10" lon="10"><time>2026-08-10T15:00:00Z</time></trkpt><trkpt lat="11" lon="11"/></trkseg></trk>'
+    const SECOND_TRACK = '<trk><trkseg><trkpt lat="20" lon="20"/><trkpt lat="21" lon="21"/></trkseg></trk>'
+    const TRACK_COORDS = [[10, 10, 0], [11, 11, 0]]
+
+    it('prefers a track over a route, whichever comes first in the file', () => {
+      expect(parseGpx(gpx(ROUTE + TRACK)).track.coordinates).toEqual(TRACK_COORDS)
+      expect(parseGpx(gpx(TRACK + ROUTE)).track.coordinates).toEqual(TRACK_COORDS)
+    })
+
+    it('takes the first timestamp from the chosen track, not an earlier route', () => {
+      expect(parseGpx(gpx(ROUTE + TRACK)).firstTimestamp).toBe('2026-08-10T15:00:00Z')
+    })
+
+    it('takes only the first of several tracks', () => {
+      expect(parseGpx(gpx(TRACK + SECOND_TRACK)).track.coordinates).toEqual(TRACK_COORDS)
+    })
+
+    it('skips a leading track with no points', () => {
+      expect(parseGpx(gpx('<trk><name>Empty</name></trk>' + SECOND_TRACK)).track.coordinates).toEqual([[20, 20, 0], [21, 21, 0]])
+    })
+
+    it('takes only the first of several routes when there is no track', () => {
+      expect(parseGpx(gpx(ROUTE + SECOND_ROUTE)).track.coordinates).toEqual([[1, 1, 0], [2, 2, 0]])
+    })
+
+    it('falls back to a route when the only track has no points', () => {
+      expect(parseGpx(gpx('<trk><trkseg/></trk>' + ROUTE)).track.coordinates).toEqual([[1, 1, 0], [2, 2, 0]])
+    })
+
+    it('keeps every segment of the chosen track, in order', () => {
+      const segmented = '<trk><trkseg><trkpt lat="10" lon="10"/></trkseg><trkseg><trkpt lat="11" lon="11"/></trkseg></trk>'
+      expect(parseGpx(gpx(segmented + SECOND_TRACK)).track.coordinates).toEqual(TRACK_COORDS)
+    })
+  })
+
   it('treats a missing elevation as 0 and a missing time as no timestamp', () => {
     const { track, firstTimestamp } = parseGpx(gpx('<trk><trkseg><trkpt lat="47" lon="-120"/></trkseg></trk>'))
     expect(track.coordinates).toEqual([[-120, 47, 0]])
