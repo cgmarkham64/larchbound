@@ -40,9 +40,15 @@ describe('createRateLimiter', () => {
     expect(await statuses(limitedApp(), 3)).toEqual([200, 200, 429])
   })
 
-  it('ignores RATE_LIMITS_DISABLED in production', async () => {
+  // Regression: the flag used to be ignored only when NODE_ENV was "production",
+  // which a `node dist/index.js` started outside the Docker image never sets.
+  it.each([
+    ['production', 'production'],
+    ['development', 'development'],
+    ['an unset NODE_ENV', ''],
+  ])('ignores RATE_LIMITS_DISABLED in %s', async (_case, nodeEnv) => {
     vi.stubEnv('RATE_LIMITS_DISABLED', 'true')
-    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NODE_ENV', nodeEnv)
     expect(await statuses(limitedApp(), 3)).toEqual([200, 200, 429])
   })
 })
@@ -55,7 +61,8 @@ describe('warnIfRateLimitFlagIgnored', () => {
 
   it.each([
     ['the flag is set in production', 'true', 'production', 1],
-    ['the flag is set outside production', 'true', 'test', 0],
+    ['the flag is set with NODE_ENV unset', 'true', '', 1],
+    ['the flag is set in a test run', 'true', 'test', 0],
     ['production has no flag', '', 'production', 0],
   ])('warns %s → %d', (_case, flag, nodeEnv, warnings) => {
     vi.stubEnv('RATE_LIMITS_DISABLED', flag)

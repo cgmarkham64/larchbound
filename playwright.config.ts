@@ -12,6 +12,8 @@ const API_ENV = {
   CORS_ORIGIN: WEB_URL,
   JWT_SECRET,
   AI_FEATURES_ENABLED: 'false',
+  // rateLimit.ts only honours the flag when NODE_ENV is "test".
+  NODE_ENV: 'test',
   RATE_LIMITS_DISABLED: 'true',
   MAX_BETA_USERS: '1000',
   BETA_CAP_EXEMPT_EMAILS: '',
