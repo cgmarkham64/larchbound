@@ -206,7 +206,7 @@ server/
                   #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*; clientErrorFor maps
                   #     Mongoose cast/validation errors → 400 and duplicate keys → 409, so bad input never logs as a 500), clientErrorReport.ts,
                   #   objectId.ts (validObjectId; rejectInvalidId for `router.param('id', …)`),
-                  #   rateLimit.ts (createRateLimiter — every limiter skips when RATE_LIMITS_DISABLED=true, tests only, NEVER in SSM/prod),
+                  #   rateLimit.ts (createRateLimiter — every limiter skips when RATE_LIMITS_DISABLED=true AND NODE_ENV=test — vitest + Playwright set both; NEVER in SSM/prod),
                   #   isPlainObject.ts (shared non-null, non-array object guard),
                   #   waypoints.ts (WAYPOINT_TYPES enum mirrored from src/types + parseWaypoints validator)
     app.ts        # createApp() — Express app, no DB connect/listen (tests drive it via supertest); trust proxy 1 (CloudFront);

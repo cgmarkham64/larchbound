@@ -12,6 +12,8 @@ export default defineConfig({
     env: {
       JWT_SECRET: 'test-secret',
       AI_FEATURES_ENABLED: 'false',
+      // rateLimit.ts only honours the flag when NODE_ENV is "test".
+      NODE_ENV: 'test',
       RATE_LIMITS_DISABLED: 'true',
       LOG_LEVEL: 'silent',
       KEYCLOAK_JWKS_URI: '',
