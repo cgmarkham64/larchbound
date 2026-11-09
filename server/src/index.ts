@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 import { createApp } from './app'
 import { logger } from './utils/logger'
 import { registerProcessLogging, registerMongoLogging } from './utils/lifecycleLogging'
+import { warnIfRateLimitFlagIgnored } from './utils/rateLimit'
 import { migrateAllLegacyFood } from './services/planFoodService'
 import { migrateLegacySharedWith } from './services/tripService'
 
@@ -10,6 +11,7 @@ const DEFAULT_PORT = 8000
 
 registerProcessLogging()
 registerMongoLogging()
+warnIfRateLimitFlagIgnored()
 
 const app = createApp()
 const PORT = process.env.PORT ?? DEFAULT_PORT

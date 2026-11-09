@@ -135,25 +135,49 @@ export async function createTrip(sub: string, body: Record<string, unknown>) {
   return Trip.create({ ...body, ...waypoints, ownerSub: sub, sharedWith: [] })
 }
 
+type TripDoc = InstanceType<typeof Trip>
+type UpdateOperators = Record<string, Record<string, unknown>>
+
+/**
+ * Casts and validates the schema-typed fields through Mongoose, and returns the
+ * update save() would have sent ($set / $unset / version $inc) without sending it.
+ */
+async function castFieldUpdate(trip: TripDoc, sub: string, body: Record<string, unknown>): Promise<UpdateOperators> {
+  const rest = { ...body }
+  for (const f of [...DIRECT_WRITE_FIELDS, 'planStages', 'ownerSub']) delete rest[f]
+  if (trip.ownerSub !== sub) delete rest.sharedWith
+  trip.set(rest)
+  if ('gpxPlanned' in rest) trip.markModified('gpxPlanned')
+  await trip.validate()
+  return trip.getChanges()
+}
+
+// A trip stored without planStages gets the schema's `{}` default in its change
+// set, and `$set` of both `planStages` and `planStages.weather` is a Mongo conflict.
+function withoutCoveredPaths(fields: Record<string, unknown>, directUpdate: Record<string, unknown>) {
+  const directPaths = Object.keys(directUpdate)
+  const covered = (key: string) => directPaths.some((p) => p === key || p.startsWith(`${key}.`))
+  return Object.fromEntries(Object.entries(fields).filter(([key]) => !covered(key)))
+}
+
+function mergeUpdates(fieldUpdate: UpdateOperators, directUpdate: Record<string, unknown>): UpdateOperators | null {
+  const $set = { ...withoutCoveredPaths(fieldUpdate.$set ?? {}, directUpdate), ...directUpdate }
+  const hasChanges = Object.keys($set).length > 0 || Object.keys(fieldUpdate.$unset ?? {}).length > 0
+  if (!hasChanges) return null
+  // The driver write skips Mongoose's timestamps plugin, so stamp updatedAt here.
+  return { ...fieldUpdate, $set: { ...$set, updatedAt: new Date() } }
+}
+
+/** Builds the whole update first, then writes it in one call, so a failed write never leaves half of it stored. */
 export async function updateTrip(tripId: string, sub: string, body: Record<string, unknown>) {
   const trip = await Trip.findById(tripId)
   if (!trip) throw new HttpError(404, 'Not found')
   if (!canWrite(trip, sub)) throw new HttpError(403, 'Forbidden')
 
-  // Validate the stage patch before writing anything, so a bad key can't leave a half-applied update.
   rejectPathKeys(body)
-  const { planStages, ...rest } = body
-  const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(planStages) }
-  for (const f of DIRECT_WRITE_FIELDS) delete rest[f]
-  delete rest.ownerSub
-  if (trip.ownerSub !== sub) delete rest.sharedWith
-  trip.set(rest)
-  if ('gpxPlanned' in rest) trip.markModified('gpxPlanned')
-  await trip.save()
-
-  if (Object.keys(directUpdate).length > 0) {
-    await Trip.collection.updateOne({ _id: trip._id }, { $set: directUpdate })
-  }
+  const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(body.planStages) }
+  const update = mergeUpdates(await castFieldUpdate(trip, sub, body), directUpdate)
+  if (update) await Trip.collection.updateOne({ _id: trip._id }, update)
 
   const result = await Trip.findById(trip._id).populate('loadoutId').lean<TripLean>()
   if (!result) throw new HttpError(500, 'Internal server error')

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import express from 'express'
 import request from 'supertest'
-import { createRateLimiter } from '../../src/utils/rateLimit'
+import { createRateLimiter, warnIfRateLimitFlagIgnored } from '../../src/utils/rateLimit'
+import { logger } from '../../src/utils/logger'
 
 function limitedApp() {
   const app = express()
@@ -37,5 +38,30 @@ describe('createRateLimiter', () => {
   it('only treats the exact string "true" as disabled', async () => {
     vi.stubEnv('RATE_LIMITS_DISABLED', '1')
     expect(await statuses(limitedApp(), 3)).toEqual([200, 200, 429])
+  })
+
+  it('ignores RATE_LIMITS_DISABLED in production', async () => {
+    vi.stubEnv('RATE_LIMITS_DISABLED', 'true')
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(await statuses(limitedApp(), 3)).toEqual([200, 200, 429])
+  })
+})
+
+describe('warnIfRateLimitFlagIgnored', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['the flag is set in production', 'true', 'production', 1],
+    ['the flag is set outside production', 'true', 'test', 0],
+    ['production has no flag', '', 'production', 0],
+  ])('warns %s → %d', (_case, flag, nodeEnv, warnings) => {
+    vi.stubEnv('RATE_LIMITS_DISABLED', flag)
+    vi.stubEnv('NODE_ENV', nodeEnv)
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+    warnIfRateLimitFlagIgnored()
+    expect(warn).toHaveBeenCalledTimes(warnings)
   })
 })

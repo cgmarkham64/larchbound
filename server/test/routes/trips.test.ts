@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../src/app'
 import { Trip } from '../../src/models/Trip'
 import { setupTestDb } from '../helpers'
@@ -77,6 +77,38 @@ describe('trip roles', () => {
   it('only returns pending invites to the owner', async () => {
     expect((await as.owner.get(`/api/trips/${tripId}`)).body.pendingInvites).toEqual([])
     expect((await as.editor.get(`/api/trips/${tripId}`)).body).not.toHaveProperty('pendingInvites')
+  })
+})
+
+describe('trip updates', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('writes cast fields, raw geometry and stage patches together and bumps updatedAt', async () => {
+    const before = await Trip.findById(tripId).lean()
+    const track = { type: 'LineString', coordinates: [[-120.8, 47.5, 1500], [-120.7, 47.6, 1600]] }
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({
+      title: 'Renamed', startDate: '2026-08-01', gpxTracks: [track], planStages: { weather: { checked: true } },
+    })
+    expect(res.status).toBe(200)
+    const trip = await Trip.findById(tripId).lean()
+    expect(trip).toMatchObject({ title: 'Renamed', gpxTracks: [track], planStages: { weather: { checked: true } } })
+    expect(trip?.startDate).toEqual(new Date('2026-08-01'))
+    expect(trip!.updatedAt.getTime()).toBeGreaterThan(before!.updatedAt.getTime())
+  })
+
+  // Regression: the plain fields used to be saved first, then waypoints / tracks /
+  // stages in a second write — a failure there left the first half stored.
+  it('stores nothing when the waypoints write fails', async () => {
+    const updateOne = Trip.collection.updateOne.bind(Trip.collection)
+    vi.spyOn(Trip.collection, 'updateOne').mockImplementation((filter, update, options) =>
+      JSON.stringify(update).includes('"waypoints"')
+        ? Promise.reject(new Error('transient'))
+        : updateOne(filter, update, options))
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({ title: 'Renamed', waypoints: [waypoint] })
+    expect(res.status).toBe(500)
+    const trip = await Trip.findById(tripId).lean()
+    expect(trip).toMatchObject({ title: 'Enchantments' })
+    expect(trip?.waypoints).toBeUndefined()
   })
 })
 
