@@ -230,8 +230,15 @@ async function applyUpdate(trip: TripDoc, loadedSharedWith: unknown[], update: U
   }
   const filter = writeFilter(trip, loadedSharedWith, update)
   const updated = await Trip.collection.findOneAndUpdate(filter, update, { returnDocument: 'after' })
-  if (!updated) throw new HttpError(409, 'The trip’s sharing changed — reload and try again')
+  if (!updated) throw await missedWriteError(trip)
   return updated
+}
+
+// The write matches nothing either because the trip was deleted after it was
+// loaded, or because writeFilter's sharedWith check failed.
+async function missedWriteError(trip: TripDoc): Promise<HttpError> {
+  if (!(await Trip.exists({ _id: trip._id }))) return new HttpError(404, 'Not found')
+  return new HttpError(409, 'The trip’s sharing changed — reload and try again')
 }
 
 /** A raw driver document as a TripLean — a trip stored before sharedWith existed has none. */

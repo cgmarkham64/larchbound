@@ -133,6 +133,18 @@ describe('trip updates', () => {
     expect(res.body.loadoutId).toEqual((await as.owner.get(`/api/trips/${tripId}`)).body.loadoutId)
   })
 
+  // Regression: a trip deleted between updateTrip's load and its write was
+  // reported as a 409 "sharing changed", sending the client to reload it.
+  it('404s when the trip is deleted after it was loaded', async () => {
+    const findOneAndUpdate = Trip.collection.findOneAndUpdate.bind(Trip.collection)
+    vi.spyOn(Trip.collection, 'findOneAndUpdate').mockImplementationOnce(async (...args) => {
+      await Trip.deleteOne({ _id: tripId })
+      return findOneAndUpdate(...args)
+    })
+    const res = await as.editor.put(`/api/trips/${tripId}`).send({ title: 'Renamed' })
+    expect(res.status).toBe(404)
+  })
+
   it('accepts a body echoing the whole trip back, ignoring its _id, __v and timestamps', async () => {
     const { body: trip } = await as.owner.get(`/api/trips/${tripId}`)
     const res = await as.owner.put(`/api/trips/${tripId}`).send({ ...trip, sharedWith: undefined, title: 'Renamed' })
