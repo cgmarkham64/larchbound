@@ -1,6 +1,7 @@
 import { Types } from 'mongoose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../src/app'
+import { Loadout } from '../../src/models/Loadout'
 import { Trip } from '../../src/models/Trip'
 import { setupTestDb } from '../helpers'
 import { clientsFor, seedProfiles, seedSharedTrip, tripBody, USERS } from '../fixtures'
@@ -100,16 +101,48 @@ describe('trip updates', () => {
   // Regression: the plain fields used to be saved first, then waypoints / tracks /
   // stages in a second write — a failure there left the first half stored.
   it('stores nothing when the waypoints write fails', async () => {
-    const updateOne = Trip.collection.updateOne.bind(Trip.collection)
-    vi.spyOn(Trip.collection, 'updateOne').mockImplementation((filter, update, options) =>
-      JSON.stringify(update).includes('"waypoints"')
+    const findOneAndUpdate = Trip.collection.findOneAndUpdate.bind(Trip.collection)
+    // ...args, not named params: vi.spyOn types the 2-arg overload, but the
+    // caller's { returnDocument } options still pass through at runtime.
+    vi.spyOn(Trip.collection, 'findOneAndUpdate').mockImplementation((...args) =>
+      JSON.stringify(args[1]).includes('"waypoints"')
         ? Promise.reject(new Error('transient'))
-        : updateOne(filter, update, options))
+        : findOneAndUpdate(...args))
     const res = await as.owner.put(`/api/trips/${tripId}`).send({ title: 'Renamed', waypoints: [waypoint] })
     expect(res.status).toBe(500)
     const trip = await Trip.findById(tripId).lean()
     expect(trip).toMatchObject({ title: 'Enchantments' })
     expect(trip?.waypoints).toBeUndefined()
+  })
+
+  it('reads the trip once and writes it once, returning the stored result', async () => {
+    const reads = vi.spyOn(Trip.collection, 'findOne')
+    const writes = vi.spyOn(Trip.collection, 'findOneAndUpdate')
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({ title: 'Renamed', planStages: { weather: { checked: true } } })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ title: 'Renamed', planStages: { weather: { checked: true } }, ownerName: 'Test Owner' })
+    expect([reads.mock.calls.length, writes.mock.calls.length]).toEqual([1, 1])
+  })
+
+  it('returns the trip’s loadout populated, as GET does', async () => {
+    const loadout = await Loadout.create({ name: 'Summer kit', ownerSub: USERS.owner.sub })
+    await Trip.updateOne({ _id: tripId }, { loadoutId: loadout._id })
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({ title: 'Renamed' })
+    expect(res.status).toBe(200)
+    expect(res.body.loadoutId).toMatchObject({ _id: String(loadout._id), name: 'Summer kit' })
+    expect(res.body.loadoutId).toEqual((await as.owner.get(`/api/trips/${tripId}`)).body.loadoutId)
+  })
+
+  // Regression: a trip deleted between updateTrip's load and its write was
+  // reported as a 409 "sharing changed", sending the client to reload it.
+  it('404s when the trip is deleted after it was loaded', async () => {
+    const findOneAndUpdate = Trip.collection.findOneAndUpdate.bind(Trip.collection)
+    vi.spyOn(Trip.collection, 'findOneAndUpdate').mockImplementationOnce(async (...args) => {
+      await Trip.deleteOne({ _id: tripId })
+      return findOneAndUpdate(...args)
+    })
+    const res = await as.editor.put(`/api/trips/${tripId}`).send({ title: 'Renamed' })
+    expect(res.status).toBe(404)
   })
 
   it('accepts a body echoing the whole trip back, ignoring its _id, __v and timestamps', async () => {
@@ -129,10 +162,10 @@ describe('trip updates racing a party change', () => {
   // Lands an invite accept (the same $push as notifications.ts) between
   // updateTrip loading the trip and writing it.
   function acceptInviteMidUpdate() {
-    const updateOne = Trip.collection.updateOne.bind(Trip.collection)
-    vi.spyOn(Trip.collection, 'updateOne').mockImplementationOnce(async (filter, update, options) => {
-      await Trip.updateOne({ _id: filter._id }, { $push: { sharedWith: joiner } })
-      return updateOne(filter, update, options)
+    const findOneAndUpdate = Trip.collection.findOneAndUpdate.bind(Trip.collection)
+    vi.spyOn(Trip.collection, 'findOneAndUpdate').mockImplementationOnce(async (...args) => {
+      await Trip.updateOne({ _id: args[0]._id }, { $push: { sharedWith: joiner } })
+      return findOneAndUpdate(...args)
     })
   }
 
