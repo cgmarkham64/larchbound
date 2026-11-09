@@ -1,3 +1,4 @@
+import { Types } from 'mongoose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../src/app'
 import { Trip } from '../../src/models/Trip'
@@ -109,6 +110,86 @@ describe('trip updates', () => {
     const trip = await Trip.findById(tripId).lean()
     expect(trip).toMatchObject({ title: 'Enchantments' })
     expect(trip?.waypoints).toBeUndefined()
+  })
+
+  it('accepts a body echoing the whole trip back, ignoring its _id, __v and timestamps', async () => {
+    const { body: trip } = await as.owner.get(`/api/trips/${tripId}`)
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({ ...trip, sharedWith: undefined, title: 'Renamed' })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ _id: tripId, title: 'Renamed' })
+  })
+})
+
+describe('trip updates racing a party change', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const joiner = { sub: USERS.stranger.sub, role: 'edit' }
+  const partyOf = async () => (await Trip.findById(tripId).lean())?.sharedWith
+
+  // Lands an invite accept (the same $push as notifications.ts) between
+  // updateTrip loading the trip and writing it.
+  function acceptInviteMidUpdate() {
+    const updateOne = Trip.collection.updateOne.bind(Trip.collection)
+    vi.spyOn(Trip.collection, 'updateOne').mockImplementationOnce(async (filter, update, options) => {
+      await Trip.updateOne({ _id: filter._id }, { $push: { sharedWith: joiner } })
+      return updateOne(filter, update, options)
+    })
+  }
+
+  it('lets the owner rewrite the party when nothing changed underneath', async () => {
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({ sharedWith: [{ sub: USERS.editor.sub, role: 'edit' }] })
+    expect(res.status).toBe(200)
+    expect(await partyOf()).toEqual([{ sub: USERS.editor.sub, role: 'edit' }])
+  })
+
+  // Regression: the owner's stale sharedWith array overwrote a member who
+  // joined after the trip was loaded, silently revoking their access.
+  it('409s an owner party rewrite instead of dropping someone who just joined', async () => {
+    acceptInviteMidUpdate()
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({ title: 'Renamed', sharedWith: [{ sub: USERS.editor.sub, role: 'edit' }] })
+    expect(res.status).toBe(409)
+    const trip = await Trip.findById(tripId).lean()
+    expect(trip?.title).toBe('Enchantments')
+    expect(trip?.sharedWith).toEqual([
+      { sub: USERS.editor.sub, role: 'edit' }, { sub: USERS.viewer.sub, role: 'read' }, joiner,
+    ])
+  })
+
+  it('still applies an update that leaves the party alone', async () => {
+    acceptInviteMidUpdate()
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({ title: 'Renamed' })
+    expect(res.status).toBe(200)
+    expect(res.body.title).toBe('Renamed')
+    expect(await partyOf()).toContainEqual(joiner)
+  })
+})
+
+// Regression: the single write skipped save()'s minimize, so empty objects were
+// stored as `{}` instead of leaving the field unset.
+describe('trip updates with empty objects', () => {
+  const rawTrip = () => Trip.collection.findOne({ _id: new Types.ObjectId(tripId) })
+
+  beforeEach(async () => {
+    await Trip.collection.updateOne({ _id: new Types.ObjectId(tripId) }, { $unset: { planStages: 1 } })
+  })
+
+  it('does not store the planStages default on a trip saved without one', async () => {
+    expect((await as.owner.put(`/api/trips/${tripId}`).send({ title: 'Renamed' })).status).toBe(200)
+    const trip = await rawTrip()
+    expect(trip?.title).toBe('Renamed')
+    expect(trip).not.toHaveProperty('planStages')
+  })
+
+  it('patches a stage onto a trip saved without planStages', async () => {
+    const res = await as.owner.put(`/api/trips/${tripId}`).send({ planStages: { weather: { checked: true } } })
+    expect(res.status).toBe(200)
+    expect((await rawTrip())?.planStages).toEqual({ weather: { checked: true } })
+  })
+
+  it('unsets gpxPlanned when it is cleared to an empty object', async () => {
+    await as.owner.put(`/api/trips/${tripId}`).send({ gpxPlanned: { name: 'Core', points: [[47.5, -120.8]] } })
+    expect((await as.owner.put(`/api/trips/${tripId}`).send({ gpxPlanned: { meta: {} } })).status).toBe(200)
+    expect(await rawTrip()).not.toHaveProperty('gpxPlanned')
   })
 })
 

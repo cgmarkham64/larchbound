@@ -138,34 +138,83 @@ export async function createTrip(sub: string, body: Record<string, unknown>) {
 type TripDoc = InstanceType<typeof Trip>
 type UpdateOperators = Record<string, Record<string, unknown>>
 
+// Body keys never cast through trip.set(): written raw, server-owned, or
+// immutable (a client echoing the whole trip back would `$set` its _id).
+const UNCAST_FIELDS = [...DIRECT_WRITE_FIELDS, 'planStages', 'ownerSub', '_id', 'id', '__v', 'createdAt', 'updatedAt']
+
 /**
  * Casts and validates the schema-typed fields through Mongoose, and returns the
  * update save() would have sent ($set / $unset / version $inc) without sending it.
  */
 async function castFieldUpdate(trip: TripDoc, sub: string, body: Record<string, unknown>): Promise<UpdateOperators> {
   const rest = { ...body }
-  for (const f of [...DIRECT_WRITE_FIELDS, 'planStages', 'ownerSub']) delete rest[f]
+  for (const f of UNCAST_FIELDS) delete rest[f]
   if (trip.ownerSub !== sub) delete rest.sharedWith
   trip.set(rest)
   if ('gpxPlanned' in rest) trip.markModified('gpxPlanned')
   await trip.validate()
-  return trip.getChanges()
+  return minimizeUpdate(trip.getChanges())
+}
+
+/** What save() does with the change set: empty objects are `$unset`, not stored as `{}`. */
+function minimizeUpdate(update: UpdateOperators): UpdateOperators {
+  const $set = { ...update.$set }
+  const $unset = { ...update.$unset }
+  for (const [key, value] of Object.entries($set)) {
+    if (isPojo(value) && minimize(value) === undefined) {
+      delete $set[key]
+      $unset[key] = 1
+    }
+  }
+  return { ...update, $set, $unset }
+}
+
+// Literal objects only — a Date or ObjectId has no own keys but isn't empty.
+function isPojo(value: unknown): value is Record<string, unknown> {
+  if (!isPlainObject(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+/** Drops undefined values and empty objects, recursively; undefined if nothing is left. */
+function minimize(obj: Record<string, unknown>): Record<string, unknown> | undefined {
+  for (const [key, value] of Object.entries(obj)) {
+    const kept = isPojo(value) ? minimize(value) : value
+    if (kept === undefined) delete obj[key]
+    else obj[key] = kept
+  }
+  return Object.keys(obj).length ? obj : undefined
 }
 
 // A trip stored without planStages gets the schema's `{}` default in its change
-// set, and `$set` of both `planStages` and `planStages.weather` is a Mongo conflict.
-function withoutCoveredPaths(fields: Record<string, unknown>, directUpdate: Record<string, unknown>) {
+// set, and touching both `planStages` and `planStages.weather` is a Mongo conflict.
+function withoutCoveredPaths(fields: Record<string, unknown> = {}, directUpdate: Record<string, unknown>) {
   const directPaths = Object.keys(directUpdate)
   const covered = (key: string) => directPaths.some((p) => p === key || p.startsWith(`${key}.`))
   return Object.fromEntries(Object.entries(fields).filter(([key]) => !covered(key)))
 }
 
 function mergeUpdates(fieldUpdate: UpdateOperators, directUpdate: Record<string, unknown>): UpdateOperators | null {
-  const $set = { ...withoutCoveredPaths(fieldUpdate.$set ?? {}, directUpdate), ...directUpdate }
-  const hasChanges = Object.keys($set).length > 0 || Object.keys(fieldUpdate.$unset ?? {}).length > 0
-  if (!hasChanges) return null
+  const merged: UpdateOperators = {
+    ...fieldUpdate,
+    $set: { ...withoutCoveredPaths(fieldUpdate.$set, directUpdate), ...directUpdate },
+    $unset: withoutCoveredPaths(fieldUpdate.$unset, directUpdate),
+  }
+  const operators = Object.fromEntries(Object.entries(merged).filter(([, fields]) => Object.keys(fields).length > 0))
+  if (Object.keys(operators).length === 0) return null
   // The driver write skips Mongoose's timestamps plugin, so stamp updatedAt here.
-  return { ...fieldUpdate, $set: { ...$set, updatedAt: new Date() } }
+  return { ...operators, $set: { ...operators.$set, updatedAt: new Date() } }
+}
+
+/**
+ * Only applies an owner's sharedWith rewrite if the party is still what was
+ * loaded — invite accepts and removals don't bump __v, so a version check alone
+ * would let the stale array overwrite them.
+ */
+function writeFilter(trip: TripDoc, loadedSharedWith: unknown[], update: UpdateOperators) {
+  if (!('sharedWith' in (update.$set ?? {}))) return { _id: trip._id }
+  if (loadedSharedWith.length) return { _id: trip._id, sharedWith: loadedSharedWith }
+  return { _id: trip._id, $or: [{ sharedWith: { $exists: false } }, { sharedWith: { $size: 0 } }] }
 }
 
 /** Builds the whole update first, then writes it in one call, so a failed write never leaves half of it stored. */
@@ -175,9 +224,13 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
   if (!canWrite(trip, sub)) throw new HttpError(403, 'Forbidden')
 
   rejectPathKeys(body)
+  const loadedSharedWith: unknown[] = trip.toObject().sharedWith ?? []
   const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(body.planStages) }
   const update = mergeUpdates(await castFieldUpdate(trip, sub, body), directUpdate)
-  if (update) await Trip.collection.updateOne({ _id: trip._id }, update)
+  if (update) {
+    const { matchedCount } = await Trip.collection.updateOne(writeFilter(trip, loadedSharedWith, update), update)
+    if (matchedCount === 0) throw new HttpError(409, 'The trip’s sharing changed — reload and try again')
+  }
 
   const result = await Trip.findById(trip._id).populate('loadoutId').lean<TripLean>()
   if (!result) throw new HttpError(500, 'Internal server error')
