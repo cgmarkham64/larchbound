@@ -1,4 +1,5 @@
 import { Types } from 'mongoose'
+import { Loadout } from '../models/Loadout'
 import { Trip } from '../models/Trip'
 import { UserProfile } from '../models/UserProfile'
 import { HttpError } from '../utils/routeHelpers'
@@ -217,6 +218,35 @@ function writeFilter(trip: TripDoc, loadedSharedWith: unknown[], update: UpdateO
   return { _id: trip._id, $or: [{ sharedWith: { $exists: false } }, { sharedWith: { $size: 0 } }] }
 }
 
+/**
+ * Writes the update and returns the stored trip from the same call. A raw
+ * findOneAndUpdate, not a Mongoose query, which would cast the raw fields.
+ */
+async function applyUpdate(trip: TripDoc, loadedSharedWith: unknown[], update: UpdateOperators | null) {
+  if (!update) {
+    const unchanged = await Trip.collection.findOne({ _id: trip._id })
+    if (!unchanged) throw new HttpError(404, 'Not found')
+    return unchanged
+  }
+  const filter = writeFilter(trip, loadedSharedWith, update)
+  const updated = await Trip.collection.findOneAndUpdate(filter, update, { returnDocument: 'after' })
+  if (!updated) throw new HttpError(409, 'The trip’s sharing changed — reload and try again')
+  return updated
+}
+
+/** A raw driver document as a TripLean — a trip stored before sharedWith existed has none. */
+function toTripLean(doc: Record<string, unknown>): TripLean {
+  const { ownerSub, sharedWith = [] } = doc
+  if (typeof ownerSub !== 'string' || !Array.isArray(sharedWith)) throw new HttpError(500, 'Malformed trip')
+  return { ...doc, _id: doc._id, ownerSub, sharedWith }
+}
+
+/** What `.populate('loadoutId')` gives a lean trip: the loadout, or null if it's gone. */
+async function withLoadout(trip: TripLean): Promise<TripLean> {
+  if (!trip.loadoutId) return trip
+  return { ...trip, loadoutId: await Loadout.findById(trip.loadoutId).lean() }
+}
+
 /** Builds the whole update first, then writes it in one call, so a failed write never leaves half of it stored. */
 export async function updateTrip(tripId: string, sub: string, body: Record<string, unknown>) {
   const trip = await Trip.findById(tripId)
@@ -227,14 +257,8 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
   const loadedSharedWith: unknown[] = trip.toObject().sharedWith ?? []
   const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(body.planStages) }
   const update = mergeUpdates(await castFieldUpdate(trip, sub, body), directUpdate)
-  if (update) {
-    const { matchedCount } = await Trip.collection.updateOne(writeFilter(trip, loadedSharedWith, update), update)
-    if (matchedCount === 0) throw new HttpError(409, 'The trip’s sharing changed — reload and try again')
-  }
-
-  const result = await Trip.findById(trip._id).populate('loadoutId').lean<TripLean>()
-  if (!result) throw new HttpError(500, 'Internal server error')
-  return populateTripUsers(result)
+  const stored = await applyUpdate(trip, loadedSharedWith, update)
+  return populateTripUsers(await withLoadout(toTripLean(stored)))
 }
 /**
  * Drops a member from sharedWith in either shape (legacy bare sub or
