@@ -3,6 +3,7 @@ import { GearItem } from '../models/GearItem'
 import { GearProduct } from '../models/GearProduct'
 import { HttpError } from '../utils/routeHelpers'
 import type { GearItemChanges, GearItemCreate } from '../utils/gearItemInput'
+import { logger, toError } from '../utils/logger'
 import { removeGearFromLoadouts } from './loadoutService'
 
 // Shown if an item's catalog product ever disappears and it has no name of its own.
@@ -131,7 +132,12 @@ export async function updateGearItem(sub: string, itemId: string, changes: GearI
 export async function deleteGearItem(sub: string, itemId: string): Promise<void> {
   const { deletedCount } = await GearItem.deleteOne({ _id: itemId, ownerSub: sub })
   if (deletedCount === 0) throw new HttpError(404, 'Gear item not found')
-  // No transactions outside Atlas: if this fails, the dangling entries are harmless —
-  // the client skips entries whose item is gone, and the next save of that loadout drops them.
-  await removeGearFromLoadouts(sub, itemId)
+  // The item is gone either way, so a failure here isn't the caller's error. The
+  // dangling entries are harmless — the client skips entries whose item is gone,
+  // and the next save of that loadout drops them — so log it and carry on.
+  try {
+    await removeGearFromLoadouts(sub, itemId)
+  } catch (err) {
+    logger.warn({ err: toError(err), itemId }, 'Removing a deleted gear item from loadouts failed')
+  }
 }

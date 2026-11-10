@@ -38,7 +38,7 @@ test('builds a loadout from the closet, and it survives a reload', async ({ logg
 
   // 500 + 600 + 2 × 36 g = 1172 g
   await expect(page.getByText('2.6 lb').first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Default for new trips' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('★ Default for new trips')).toBeVisible()
   await expect.poll(async () => (await loadoutsOf(testUser))[0]?.items?.length).toBe(3)
 
   await page.reload()
@@ -65,8 +65,10 @@ test('moves the default between loadouts and deletes one', async ({ loggedInPage
   await expect.poll(async () => (await loadoutsOf(testUser)).filter((l: { isDefault: boolean }) => l.isDefault).map((l: { name: string }) => l.name))
     .toEqual(['New loadout 2'])
 
+  // Deleting the default hands it to the oldest loadout left — there's always one.
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('dialog', { name: 'Delete this loadout?' }).getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByLabel('Loadout name')).toHaveValue('New loadout')
-  await expect.poll(async () => (await loadoutsOf(testUser)).length).toBe(1)
+  await expect(page.getByText('★ Default for new trips')).toBeVisible()
+  await expect.poll(async () => (await loadoutsOf(testUser)).map((l: { isDefault: boolean }) => l.isDefault)).toEqual([true])
 })

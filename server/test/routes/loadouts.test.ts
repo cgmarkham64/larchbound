@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../src/app'
 import { Loadout } from '../../src/models/Loadout'
 import { setupTestDb } from '../helpers'
 import { clientsFor, seedProfiles, USERS } from '../fixtures'
 
 setupTestDb()
+afterEach(() => vi.restoreAllMocks())
 
 const app = createApp()
 const as = clientsFor(app)
@@ -38,10 +39,35 @@ describe('loadouts', () => {
     await as.owner.put(`/api/loadouts/${shoulder._id}`).send({ isDefault: true })
     expect(await defaults()).toEqual(['Shoulder season'])
 
-    await createLoadout({ name: 'Winter', isDefault: true })
+    const { body: winter } = await createLoadout({ name: 'Winter', isDefault: true })
     expect(await defaults()).toEqual(['Winter'])
     await as.owner.put(`/api/loadouts/${shoulder._id}`).send({ isDefault: false })
     expect(await defaults()).toEqual(['Winter'])
+
+    const switchOff = await as.owner.put(`/api/loadouts/${winter._id}`).send({ isDefault: false })
+    expect(switchOff.status).toBe(400)
+    expect(await defaults()).toEqual(['Winter'])
+  })
+
+  it('is the default even when the first loadout asks not to be', async () => {
+    expect((await createLoadout({ name: 'Only one', isDefault: false })).body.isDefault).toBe(true)
+  })
+
+  it('hands the default to the oldest remaining loadout when the default is deleted', async () => {
+    await createLoadout({ name: 'Summer' })
+    await createLoadout({ name: 'Shoulder' })
+    const { body: winter } = await createLoadout({ name: 'Winter', isDefault: true })
+    await as.owner.delete(`/api/loadouts/${winter._id}`)
+    expect(await defaults()).toEqual(['Summer'])
+  })
+
+  // Regression: the old default was cleared before the save, so a failed save left none.
+  it('keeps the old default when making another the default fails', async () => {
+    await createLoadout({ name: 'Summer' })
+    const { body: shoulder } = await createLoadout({ name: 'Shoulder' })
+    vi.spyOn(Loadout.prototype, 'save').mockRejectedValueOnce(new Error('write failed'))
+    expect((await as.owner.put(`/api/loadouts/${shoulder._id}`).send({ isDefault: true })).status).toBe(500)
+    expect(await defaults()).toEqual(['Summer'])
   })
 
   it('renames, clears the description and replaces items', async () => {
@@ -76,5 +102,12 @@ describe('loadouts', () => {
     await as.owner.delete(`/api/gear-items/${tent}`)
     const items = (await as.owner.get('/api/loadouts')).body.map((l: { items: Array<{ gearItemId: string }> }) => l.items.map((i) => i.gearItemId))
     expect(items).toEqual([[quilt], [quilt]])
+  })
+
+  // Regression: the item was deleted but the response was a 500, and a retry 404'd.
+  it('still reports a closet delete as done if cleaning up loadouts fails', async () => {
+    await createLoadout({ name: 'A', items: [{ gearItemId: tent, use: 'carried' }] })
+    vi.spyOn(Loadout, 'updateMany').mockRejectedValueOnce(new Error('write failed'))
+    expect((await as.owner.delete(`/api/gear-items/${tent}`)).status).toBe(204)
   })
 })

@@ -7,14 +7,15 @@ import { lineGrams, type LoadoutLine } from './loadout.helpers'
 
 interface Props {
   line: LoadoutLine
-  onQty: (qty: number) => void
+  /** +1 or −1 — built on the latest quantity, so quick clicks add up. */
+  onChangeQty: (delta: number) => void
   onUse: (use: GearUse) => void
   onRemove: () => void
 }
 
 const STEP_CLS = 'w-7 h-7 flex items-center justify-center border-none bg-transparent text-text-mid hover:text-text cursor-pointer disabled:opacity-40 disabled:cursor-default'
 
-export function LoadoutEntryRow({ line, onQty, onUse, onRemove }: Props) {
+export function LoadoutEntryRow({ line, onChangeQty, onUse, onRemove }: Props) {
   const sys = useUnitSystem()
   const { entry, item } = line
   const { name, brand, category } = item.resolved
@@ -37,9 +38,9 @@ export function LoadoutEntryRow({ line, onQty, onUse, onRemove }: Props) {
         {GEAR_USES.map((use) => <option key={use} value={use}>{GEAR_USE_LABELS[use]}</option>)}
       </select>
       <span className="inline-flex items-center border border-border rounded-sm">
-        <button type="button" aria-label={`Fewer ${name}`} className={STEP_CLS} disabled={entry.qty <= 1} onClick={() => onQty(entry.qty - 1)}><IconMinus size={ICON_SM} /></button>
+        <button type="button" aria-label={`Fewer ${name}`} className={STEP_CLS} disabled={entry.qty <= 1} onClick={() => onChangeQty(-1)}><IconMinus size={ICON_SM} /></button>
         <span className="min-w-6 text-center font-mono text-fine">{entry.qty}</span>
-        <button type="button" aria-label={`More ${name}`} className={STEP_CLS} onClick={() => onQty(entry.qty + 1)}><IconPlus size={ICON_SM} /></button>
+        <button type="button" aria-label={`More ${name}`} className={STEP_CLS} onClick={() => onChangeQty(1)}><IconPlus size={ICON_SM} /></button>
       </span>
       <span className="flex-[0_0_64px] text-right font-mono text-fine">{fmtItemWeight(lineGrams(line), sys)}</span>
       <button type="button" aria-label={`Remove ${name}`} className="btn-icon-action del" onClick={onRemove}><IconX size={ICON_SM} /></button>

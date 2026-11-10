@@ -54,5 +54,10 @@ export const GEAR_INPUT_CLS = 'w-full px-3 py-2 border border-border focus:borde
 
 export const GEAR_LABEL_CLS = 'flex flex-col gap-1 text-body-sm text-text-mid'
 
+// Mirror the server's limits in server/src/utils/gearConstants.ts.
+export const MAX_LOADOUT_QTY = 99
+export const MAX_LOADOUT_NAME_LENGTH = 80
+export const MAX_LOADOUT_DESCRIPTION_LENGTH = 500
+
 /** A field's validation message. */
 export const GEAR_ERROR_CLS = 'text-caption text-red'

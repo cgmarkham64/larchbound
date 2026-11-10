@@ -10,9 +10,13 @@ export interface LoadoutLine {
 
 const categoryOrder = (category: GearCategory) => GEAR_CATEGORIES.indexOf(category)
 
+/** The closet keyed by item id — build once per render and share it. */
+export function closetById(closet: GearItem[]): Map<string, GearItem> {
+  return new Map(closet.map((item) => [item._id, item]))
+}
+
 /** Entries whose item is still in the closet, in closet category order, heaviest first within each. */
-export function loadoutLines(loadout: Loadout, closet: GearItem[]): LoadoutLine[] {
-  const byId = new Map(closet.map((item) => [item._id, item]))
+export function loadoutLines(loadout: Loadout, byId: Map<string, GearItem>): LoadoutLine[] {
   return loadout.items
     .flatMap((entry) => {
       const item = byId.get(entry.gearItemId)

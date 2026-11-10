@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useUnitSystem } from '../hooks/useUnitSystem'
 import { fmtTotalWeight } from '../lib/units'
 import { IconPlus } from '../components/icons'
+import { MoonLoader } from '../components/ui/MoonLoader'
 import { ClosetView } from '../components/gear/ClosetView'
 import { AddGearDialog } from '../components/gear/AddGearDialog'
 import { GearItemDialog } from '../components/gear/GearItemDialog'
@@ -79,7 +80,11 @@ export function GearPage() {
         {tab === 'closet' && (
           <ClosetView items={items} isLoading={isLoading} isError={isError} loadoutCounts={counts} onOpen={(item) => setOpenItemId(item._id)} onAdd={() => setAdding(true)} />
         )}
-        {tab === 'loadouts' && items && <LoadoutsView closet={items} onAddGear={() => setAdding(true)} />}
+        {tab === 'loadouts' && (
+          isLoading ? <div className="flex justify-center py-16"><MoonLoader /></div>
+            : isError || !items ? <p role="alert" className="text-body-sm text-red">Couldn't load your gear. Try refreshing.</p>
+              : <LoadoutsView closet={items} onAddGear={() => setAdding(true)} />
+        )}
       </div>
 
       {adding && <AddGearDialog onClose={() => setAdding(false)} onAdded={() => setAdding(false)} />}

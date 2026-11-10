@@ -122,7 +122,7 @@ src/
                   #   MineFields / CatalogEntryFields / SizeFields / HomemadeFields (React Hook Form + useFormContext),
                   #   gearForms.schema.ts (Zod) + gearForms.helpers.ts (form values ↔ API, weights in the user's unit), gear.constants.ts
                   #   loadouts/ — the Loadouts tab's three-pane builder: LoadoutsView (LoadoutList | LoadoutEditor | ClosetPicker),
-                  #     LoadoutHeader (name/description edit in place, ★ default, delete), LoadoutTotals (base/worn/consumable tiles +
+                  #     LoadoutHeader (name/description edit in place, reset to the saved text after a rejected save; ★ default badge or "Make default"; delete), LoadoutTotals (base/worn/consumable tiles +
                   #     base weight bar in five WEIGHT_GROUPS), LoadoutEntryRow (use select, qty stepper), useLoadoutEdits (every edit
                   #     saves at once), loadout.helpers.ts (join entries with the closet, totals, groups, per-item loadout counts)
     journal/      # DaySelector.tsx, JournalSection.tsx (wildlife + companions panels;
@@ -180,8 +180,9 @@ src/
                   #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage),
                   #   useGear.ts (useGearItems + create/update/delete patching the closet cache — or refetching if it never loaded; useCatalogSearch, useCatalogLookup, useCreateCatalogProduct;
                   #     deleting an item refetches loadouts),
-                  #   useLoadouts.ts (useLoadouts, create/update/delete — updates show at once, run one at a time in order (one mutation
-                  #     scope, since each sends the whole item list), and refetch if a save fails)
+                  #   useLoadouts.ts (useLoadouts, useSaveLoadout — writes the edit to the cache synchronously, then saves; saves run one at
+                  #     a time in order (one mutation scope, since each sends the whole item list); after a failure the list reloads once
+                  #     the queue drains. useLatestLoadout — edits build on the cache, not the last render. Create/delete reload the list)
   router.tsx      # TanStack Router instance
 ```
 
@@ -315,8 +316,8 @@ docker compose.yml  # Four services on larchbound-net:
 |----------------|-----------------------|------------------------------------------------|
 | GET/POST       | `/api/gear-items`     | The caller's closet / add an item: `productId` + `variantId` (required when the product has sizes), or homemade with `overrides.name` + `overrides.category`. Each item comes back with its `product` and `resolved` (name, brand, category, weightGrams, catalogWeightGrams, modified). |
 | GET/PUT/DELETE | `/api/gear-items/:id` | Read / update / delete (404 if not the caller's). PUT replaces `overrides` wholesale; `null` clears color/notes/purchaseDate. |
-| GET/POST       | `/api/loadouts`       | The caller's loadouts, oldest first / create one (`{ name, description?, items?, isDefault? }`). Entries are `{ gearItemId, qty 1–99, use }` — each of the caller's own closet items at most once (else 400); the client joins them with `/api/gear-items`. A person's first loadout becomes their default. |
-| GET/PUT/DELETE | `/api/loadouts/:id`   | Read / update / delete (404 if not the caller's). PUT `items` replaces the list; `isDefault: true` takes the default from their other loadout. Deleting a closet item removes it from every loadout. |
+| GET/POST       | `/api/loadouts`       | The caller's loadouts, oldest first / create one (`{ name, description?, items?, isDefault? }`). Entries are `{ gearItemId, qty 1–99, use }` — each of the caller's own closet items at most once (else 400); the client joins them with `/api/gear-items`. Anyone with a loadout always has exactly one default: their first loadout is it. |
+| GET/PUT/DELETE | `/api/loadouts/:id`   | Read / update / delete (404 if not the caller's). PUT `items` replaces the list; `isDefault: true` takes the default from their other loadout (handed back if the save fails); `isDefault: false` on the default is a 400. Deleting the default hands it to the oldest remaining loadout. Deleting a closet item removes it from every loadout. |
 
 **Users (all require JWT)**
 | Method | Path                    | Description                                                                                                      |

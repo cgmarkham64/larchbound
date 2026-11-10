@@ -6,7 +6,7 @@ import { loadoutLines, loadoutTotals } from './loadout.helpers'
 
 interface Props {
   loadouts: Loadout[]
-  closet: GearItem[]
+  closetById: Map<string, GearItem>
   selectedId: string
   onSelect: (id: string) => void
   onNew: () => void
@@ -15,12 +15,12 @@ interface Props {
 
 const ITEM_CLS = 'text-left px-3.5 py-3 rounded-md border text-text cursor-pointer transition-colors'
 
-export function LoadoutList({ loadouts, closet, selectedId, onSelect, onNew, creating }: Props) {
+export function LoadoutList({ loadouts, closetById, selectedId, onSelect, onNew, creating }: Props) {
   const sys = useUnitSystem()
   return (
     <nav aria-label="Your loadouts" className="flex-[1_1_200px] max-w-60 min-w-0 flex flex-col gap-2">
       {loadouts.map((loadout) => {
-        const totals = loadoutTotals(loadoutLines(loadout, closet))
+        const totals = loadoutTotals(loadoutLines(loadout, closetById))
         const selected = loadout._id === selectedId
         return (
           <button

@@ -8,6 +8,7 @@ import { LoadoutList } from './LoadoutList'
 import { LoadoutEditor } from './LoadoutEditor'
 import { ClosetPicker } from './ClosetPicker'
 import { useLoadoutEdits } from './useLoadoutEdits'
+import { closetById } from './loadout.helpers'
 
 const NEW_LOADOUT_NAME = 'New loadout'
 
@@ -19,11 +20,19 @@ function unusedName(loadouts: Loadout[]): string {
   return n === 1 ? NEW_LOADOUT_NAME : `${NEW_LOADOUT_NAME} ${n}`
 }
 
-function Builder({ loadout, closet, onAddGear, onDeleted }: { loadout: Loadout; closet: GearItem[]; onAddGear: () => void; onDeleted: () => void }) {
+interface BuilderProps {
+  loadout: Loadout
+  closet: GearItem[]
+  byId: Map<string, GearItem>
+  onAddGear: () => void
+  onDeleted: () => void
+}
+
+function Builder({ loadout, closet, byId, onAddGear, onDeleted }: BuilderProps) {
   const edits = useLoadoutEdits(loadout)
   return (
     <>
-      <LoadoutEditor loadout={loadout} closet={closet} edits={edits} onDeleted={onDeleted} />
+      <LoadoutEditor loadout={loadout} closetById={byId} edits={edits} onDeleted={onDeleted} />
       <ClosetPicker loadout={loadout} closet={closet} onAdd={edits.addItem} onAddGear={onAddGear} />
     </>
   )
@@ -41,6 +50,7 @@ export function LoadoutsView({ closet, onAddGear }: { closet: GearItem[]; onAddG
   const newLoadout = () => create.mutate({ name: unusedName(loadouts) }, { onSuccess: (created) => setSelectedId(created._id) })
   const createError = create.isError ? <p role="alert" className="text-body-sm text-red">{extractApiError(create.error) ?? "Couldn't create a loadout — try again."}</p> : null
   const selected = loadouts.find((l) => l._id === selectedId) ?? loadouts.find((l) => l.isDefault) ?? loadouts[0]
+  const byId = closetById(closet)
 
   if (!selected) {
     return (
@@ -57,8 +67,8 @@ export function LoadoutsView({ closet, onAddGear }: { closet: GearItem[]; onAddG
     <div className="flex flex-col gap-3">
       {createError}
       <div className="flex flex-wrap gap-5 items-start">
-        <LoadoutList loadouts={loadouts} closet={closet} selectedId={selected._id} onSelect={setSelectedId} onNew={newLoadout} creating={create.isPending} />
-        <Builder key={selected._id} loadout={selected} closet={closet} onAddGear={onAddGear} onDeleted={() => setSelectedId(null)} />
+        <LoadoutList loadouts={loadouts} closetById={byId} selectedId={selected._id} onSelect={setSelectedId} onNew={newLoadout} creating={create.isPending} />
+        <Builder key={selected._id} loadout={selected} closet={closet} byId={byId} onAddGear={onAddGear} onDeleted={() => setSelectedId(null)} />
       </div>
     </div>
   )

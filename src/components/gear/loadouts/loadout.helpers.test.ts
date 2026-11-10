@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { GearItem } from '../../../lib/gear'
 import type { Loadout } from '../../../lib/loadouts'
 import type { GearCategory, GearUse } from '../../../types'
-import { baseWeightByGroup, entryFor, loadoutCounts, loadoutLines, loadoutTotals } from './loadout.helpers'
+import { baseWeightByGroup, closetById as byId, entryFor, loadoutCounts, loadoutLines as linesFor, loadoutTotals } from './loadout.helpers'
+
+const loadoutLines = (l: Loadout, items: GearItem[]) => linesFor(l, byId(items))
 
 function item(id: string, category: GearCategory, weightGrams: number | null, defaultUse: GearUse = 'carried'): GearItem {
   return {

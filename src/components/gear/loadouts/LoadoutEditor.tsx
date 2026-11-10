@@ -12,7 +12,7 @@ import type { LoadoutEdits } from './useLoadoutEdits'
 
 interface Props {
   loadout: Loadout
-  closet: GearItem[]
+  closetById: Map<string, GearItem>
   edits: LoadoutEdits
   onDeleted: () => void
 }
@@ -34,21 +34,22 @@ function DeleteLoadoutConfirm({ loadout, onClose, onDeleted }: { loadout: Loadou
 }
 
 // The middle pane: one loadout's name, totals and items.
-export function LoadoutEditor({ loadout, closet, edits, onDeleted }: Props) {
+export function LoadoutEditor({ loadout, closetById, edits, onDeleted }: Props) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const lines = loadoutLines(loadout, closet)
+  const lines = loadoutLines(loadout, closetById)
 
   return (
     <section aria-label={loadout.name} className="flex-[999_1_420px] min-w-0 border border-border rounded-xl bg-surface p-5 flex flex-col gap-4">
+      {/* Keyed by the saved text too, so a rejected rename doesn't stay in the box. */}
       <LoadoutHeader
-        key={loadout._id}
+        key={`${loadout._id}:${loadout.name}:${loadout.description ?? ''}`}
         loadout={loadout}
         onRename={edits.rename}
         onDescribe={edits.describe}
-        onSetDefault={edits.setDefault}
+        onMakeDefault={edits.makeDefault}
         onDelete={() => setConfirmingDelete(true)}
       />
-      {edits.failed && <p role="alert" className="text-body-sm text-red">That change didn't save, so it was undone. Try again.</p>}
+      {edits.failed && <p role="alert" className="text-body-sm text-red">A change didn't save — this shows what's saved now. Try it again.</p>}
       <LoadoutTotals lines={lines} />
       {lines.length === 0 ? (
         <p className="px-4 py-8 text-center text-body-sm text-text-mid border border-dashed border-border rounded-md">
@@ -60,7 +61,7 @@ export function LoadoutEditor({ loadout, closet, edits, onDeleted }: Props) {
             <LoadoutEntryRow
               key={line.entry.gearItemId}
               line={line}
-              onQty={(qty) => edits.setQty(line.entry.gearItemId, qty)}
+              onChangeQty={(delta) => edits.changeQty(line.entry.gearItemId, delta)}
               onUse={(use) => edits.setUse(line.entry.gearItemId, use)}
               onRemove={() => edits.removeItem(line.entry.gearItemId)}
             />
