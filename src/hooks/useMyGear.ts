@@ -18,7 +18,7 @@ export function useMyGear(tripId: string) {
 
 /**
  * Everyone's pack weights. Fetched when a view that shows them mounts, not after
- * each pack save: the caller's own numbers come from their pack on screen.
+ * each pack save — the views use the caller's own pack on screen for their row.
  */
 export function useGearParty(tripId: string, enabled: boolean) {
   return useQuery({ queryKey: gearPartyKey(tripId), queryFn: () => fetchGearParty(tripId), enabled })
@@ -71,14 +71,13 @@ export function useSavePack(tripId: string) {
 
 /**
  * Opening the Gear stage counts as reviewing a pack that was copied in
- * automatically. Shown at once; a failed save only means it's asked again.
+ * automatically. Shown at once. A failed save isn't retried or reloaded (a
+ * reload would bring back `reviewed: false` and ask again in a loop, and could
+ * land over pack edits still saving); the next visit just asks again.
  */
 export function useMarkGearReviewed(tripId: string) {
   const qc = useQueryClient()
-  const { mutate } = useMutation({
-    mutationFn: () => markGearReviewed(tripId),
-    onError: () => qc.invalidateQueries({ queryKey: myGearKey(tripId) }),
-  })
+  const { mutate } = useMutation({ mutationFn: () => markGearReviewed(tripId) })
   return useCallback(() => {
     qc.setQueryData<Pack | null>(myGearKey(tripId), (pack) => (pack ? { ...pack, reviewed: true } : pack))
     mutate()

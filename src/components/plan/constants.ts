@@ -47,7 +47,6 @@ export const STAGE_DESCRIPTIONS: Record<StageId, string> = {
 }
 
 export function stageState(s: Stage) {
-  if (s.comingSoon) return 'soon'
   if (s.blocked) return 'blocked'
   if (s.done >= s.total && s.total > 0) return 'done'
   if (s.done > 0) return 'progress'

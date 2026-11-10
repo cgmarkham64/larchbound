@@ -14,10 +14,9 @@ export interface Stage {
   blocked?: boolean
   blockedReason?: string
   /** Shown in the wizard with a placeholder, and left out of the trip's progress. */
-  comingSoon?: boolean
 }
 
-export type StageState = 'done' | 'progress' | 'idle' | 'blocked' | 'soon'
+export type StageState = 'done' | 'progress' | 'idle' | 'blocked'
 
 export type PlanView = 'overview' | 'stage'
 

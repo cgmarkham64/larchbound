@@ -65,7 +65,6 @@ describe('computeStages', () => {
   it('counts Gear toward progress from its checklist', () => {
     const stages = computeStages(base, { gear: [{ text: 'a', done: true }, { text: 'b', done: false }] }, {})
     expect(stages[indexOf('gear')]).toMatchObject({ done: 1, total: 2 })
-    expect(base[indexOf('gear')].comingSoon).toBeFalsy()
   })
 
   it('lets live progress from an open stage win over the saved checklist', () => {

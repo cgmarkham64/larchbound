@@ -1,4 +1,5 @@
 import { JumpChip } from '../../JumpChip'
+import { canisterNeeded } from '../gear/gearChecklist.helpers'
 import { BEAR_CAN_NEED_OPTIONS } from './foodStage.helpers'
 
 type BearCanNeedCardProps = {
@@ -30,7 +31,7 @@ export function BearCanNeedCard({ need, onChange, onJump }: BearCanNeedCardProps
           </button>
         ))}
       </div>
-      {(need === 'required' || need === 'recommended') && (
+      {canisterNeeded(need) && (
         <div className="mt-3">
           <JumpChip to="gear" onJump={onJump}>Pack your canister in Gear</JumpChip>
         </div>

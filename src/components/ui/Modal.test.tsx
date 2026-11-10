@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Modal } from './Modal'
 
@@ -23,6 +23,21 @@ describe('Modal', () => {
     await userEvent.keyboard('{Escape}')
     expect(over).toHaveBeenCalledTimes(1)
     expect(under).not.toHaveBeenCalled()
+  })
+
+  it('leaves an Escape that something inside already handled, or that clears a search box', async () => {
+    const onClose = vi.fn()
+    render(
+      <Modal label="Share" panelClassName="" onClose={onClose}>
+        <input aria-label="Invite" onKeyDown={(e) => { if (e.key === 'Escape') e.preventDefault() }} />
+        <input aria-label="Filter" type="search" defaultValue="tent" />
+      </Modal>,
+    )
+    await userEvent.click(screen.getByLabelText('Invite'))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByLabelText('Filter'))
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it("ignores Escape while it can't be closed", async () => {

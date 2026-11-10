@@ -13,7 +13,6 @@ const STATUS_TONE: Record<StageState, string> = {
   blocked:  'text-red',
   progress: 'text-text-dim',
   idle:     'text-text-dim',
-  soon:     'text-text-dim',
 }
 
 function PipelineStep({ stage, selected, onSelect, onOpen }: {

@@ -38,8 +38,7 @@ function StageRailItem({
           </span>
         </div>
         <div className="font-mono text-label text-text-dim mt-0.5">
-          {state === 'soon'    ? 'coming soon' :
-           state === 'blocked' ? (stage.blockedReason ?? 'waiting on upstream stage') :
+          {state === 'blocked' ? (stage.blockedReason ?? 'waiting on upstream stage') :
            state === 'done'    ? 'complete' :
            state === 'idle'    ? 'not started' :
            `${stage.done} of ${stage.total} items`}

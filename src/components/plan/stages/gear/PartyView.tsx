@@ -5,7 +5,7 @@ import { MoonLoader } from '../../../ui/MoonLoader'
 import { GroupGearList } from './GroupGearList'
 import { ImbalanceNote } from './ImbalanceNote'
 import { PartyWeights } from './PartyWeights'
-import { carriersOf, groupGramsFor, YOU } from './gearStage.helpers'
+import { carriersOf, groupGramsFor, packTotals, YOU } from './gearStage.helpers'
 import type { GearStageState } from './useGearStage'
 
 interface Props {
@@ -20,8 +20,13 @@ export function PartyView({ tripId, trip, state, canEdit }: Props) {
   const me = useAuthStore((s) => s.user?.id)
   const { data, isPending, isError } = useGearParty(tripId, true)
   const carriers = carriersOf(trip, me)
-  // Group gear is counted from the list on screen, so a carrier change shows before it's saved.
-  const members = (data ?? []).map((m) => ({ ...m, name: m.sub === me ? YOU : m.name, groupGrams: groupGramsFor(state.groupItems, m.sub) }))
+  // Group gear and the caller's own pack come from what's on screen, so a change shows before it's saved.
+  const myTotals = packTotals(state.pack.data?.items ?? [])
+  const members = (data ?? []).map((m) => ({
+    ...m,
+    ...(m.sub === me ? { ...myTotals, name: YOU, hasPack: Boolean(state.pack.data) } : {}),
+    groupGrams: groupGramsFor(state.groupItems, m.sub),
+  }))
 
   return (
     <div className="flex flex-col gap-[18px] max-w-[1000px]">

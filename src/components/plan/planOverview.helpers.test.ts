@@ -35,14 +35,6 @@ describe('nextUpStage', () => {
     expect(nextUpStage(stages).id).toBe('gear')
   })
 
-  it('skips a coming-soon stage', () => {
-    const stages = withProgress({
-      route: { done: 7, total: 7 }, weather: { done: 3, total: 3 }, permits: { done: 3, total: 3 },
-      food: { done: 4, total: 4 }, gear: { comingSoon: true, total: 0 },
-    })
-    expect(nextUpStage(stages).id).toBe('depart')
-  })
-
   it('lands on the journal once everything else is done', () => {
     const done = Object.fromEntries(createStages().map((s) => [s.id, { done: s.total }]))
     expect(nextUpStage(withProgress(done)).id).toBe('journal')
@@ -53,7 +45,6 @@ describe('stageStatusText', () => {
   const stage = (overrides: Partial<Stage>): Stage => ({ ...createStages()[0], blocked: false, ...overrides })
 
   it.each([
-    ['coming soon', { comingSoon: true, done: 0, total: 0 }, 'coming soon'],
     ['blocked', { blocked: true }, 'waiting'],
     ['done', { done: 7, total: 7 }, 'done'],
     ['in progress', { done: 2, total: 7 }, '2 of 7'],

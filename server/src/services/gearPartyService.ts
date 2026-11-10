@@ -1,7 +1,7 @@
 import { PlanGear } from '../models/PlanGear'
 import { PlanFood } from '../models/PlanFood'
-import { isPlainObject } from '../utils/isPlainObject'
 import { foodWeightGrams } from '../utils/foodWeight'
+import { sharedGearOf } from '../utils/sharedGear'
 import { groupGramsByCarrier, packTotals, type PackTotals } from '../utils/packTotals'
 import { populateTripUsers, type TripLean } from './tripService'
 
@@ -21,10 +21,6 @@ export interface MemberTotals extends PackTotals {
 async function membersOf(trip: TripLean): Promise<Array<{ sub: string; name: string; role: string }>> {
   const { ownerName, sharedWith } = await populateTripUsers(trip)
   return [{ sub: trip.ownerSub, name: ownerName, role: OWNER_ROLE }, ...sharedWith]
-}
-
-function sharedGearOf(trip: TripLean): unknown {
-  return isPlainObject(trip.planStages) ? trip.planStages.gear : undefined
 }
 
 function bySub<T extends { sub: string }>(rows: T[]): Map<string, T> {

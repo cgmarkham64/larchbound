@@ -109,6 +109,16 @@ describe('changing a pack', () => {
     expect(res.body.gear.items.map((i: { name: string }) => i.name)).toEqual(['BV500'])
   })
 
+  it('brings in what’s already shared as group gear left home, so it isn’t counted twice', async () => {
+    await as.owner.put(`/api/trips/${tripId}`).send({ planStages: { gear: { groupItems: [
+      { id: 'tarp', name: 'Tarp', category: 'shelter', weightGrams: 400, qty: 1, carriedBySub: USERS.owner.sub, gearItemId: tarp },
+    ] } } })
+    const res = await as.owner.post(`${gearUrl()}/loadout`).send({ loadoutId: summer })
+    expect(itemsOf(res.body.gear).find((i) => i.name === 'Tarp')).toMatchObject({ leftHome: true })
+    const party = await as.owner.get(`${gearUrl()}/party`)
+    expect(party.body.members[0]).toMatchObject({ baseGrams: 0, groupGrams: 400 })
+  })
+
   it('404s someone else’s loadout', async () => {
     const { body: theirs } = await as.editor.post('/api/loadouts').send({ name: 'Theirs' })
     expect((await as.owner.post(`${gearUrl()}/loadout`).send({ loadoutId: theirs._id })).status).toBe(404)

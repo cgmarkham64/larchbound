@@ -2,7 +2,7 @@ import type { GroupItem, Pack } from '../../../../lib/planGear'
 import type { StageBodyProps } from '../../types'
 import { IconAlertTriangle, IconCheck, ICON_LG } from '../../../icons'
 import { JumpChip } from '../../JumpChip'
-import { hasCanister, packedFoodStorage, type GearChecklistInput } from './gearChecklist.helpers'
+import { canisterNeeded, hasCanister, packedFoodStorage, type GearChecklistInput } from './gearChecklist.helpers'
 
 interface Props {
   need: GearChecklistInput['bearCanNeed']
@@ -24,7 +24,7 @@ function canisterDetail(ok: boolean, storage: ReturnType<typeof packedFoodStorag
 
 /** Shown when Food says the trip needs a canister: whether one's going, from the pack or the group gear. */
 export function CanisterBanner({ need, pack, groupItems, onJump }: Props) {
-  if (need !== 'required' && need !== 'recommended') return null
+  if (!canisterNeeded(need)) return null
   const ok = hasCanister(pack, groupItems)
   const detail = canisterDetail(ok, packedFoodStorage(pack, groupItems))
 
