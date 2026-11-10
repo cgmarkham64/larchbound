@@ -1,6 +1,6 @@
 import type { GearItem } from '../../../../lib/gear'
 import type { GroupItem, MemberTotals, PackedItem } from '../../../../lib/planGear'
-import type { GearUse } from '../../../../types'
+import type { GearUse, Trip } from '../../../../types'
 
 /** Below this difference between the heaviest and lightest pack, there's nothing worth suggesting. */
 export const BALANCE_THRESHOLD_GRAMS = 1000
@@ -51,6 +51,24 @@ export function packImbalance(members: MemberTotals[]): Imbalance | null {
   if (!heavier || !lighter) return null
   const diffGrams = carriedGrams(heavier) - carriedGrams(lighter)
   return diffGrams >= BALANCE_THRESHOLD_GRAMS ? { heavier, lighter, diffGrams } : null
+}
+
+export interface Carrier {
+  sub: string
+  /** "You" for the signed-in person. */
+  name: string
+}
+
+const OWNER_FALLBACK_NAME = 'Owner'
+export const YOU = 'You'
+
+/** Everyone on the trip, owner first, as the carrier choices. */
+export function carriersOf(trip: Pick<Trip, 'ownerSub' | 'ownerName' | 'sharedWith'>, me: string | undefined): Carrier[] {
+  const people = [
+    ...(trip.ownerSub ? [{ sub: trip.ownerSub, name: trip.ownerName ?? OWNER_FALLBACK_NAME }] : []),
+    ...(trip.sharedWith ?? []).map(({ sub, name }) => ({ sub, name })),
+  ]
+  return people.map((p) => (p.sub === me ? { ...p, name: YOU } : p))
 }
 
 /** A closet item as it'll look once packed, shown before the save comes back. */

@@ -140,8 +140,11 @@ describe('gear checklist', () => {
   })
 
   it('asks for a conditions check on a risky departure only', () => {
-    const risky = weather({ departureRisk: 'moderate', gearAdjusted: true })
-    expect(doneTexts(gear(risky, null))).toEqual(['Gear adjusted for conditions'])
+    const risky = weather({ departureRisk: 'moderate' })
+    expect(doneTexts(gear(risky, null))).toEqual([])
+    expect(doneTexts(gear({ ...risky, gear: { groupItems: [], gearAdjusted: true } }, null))).toEqual(['Gear adjusted for conditions'])
+    // Ticked before the rebuild, when the flag lived on Weather.
+    expect(doneTexts(gear(weather({ departureRisk: 'high', gearAdjusted: true }), null))).toEqual(['Gear adjusted for conditions'])
     expect(texts(gear(weather({ departureRisk: 'low' }), null))).not.toContain('Gear adjusted for conditions')
   })
 

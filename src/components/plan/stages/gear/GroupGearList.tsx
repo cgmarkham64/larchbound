@@ -4,13 +4,14 @@ import type { GroupItem } from '../../../../lib/planGear'
 import { AddGroupItemForm } from './AddGroupItemForm'
 import { ClosetPickerDialog } from './ClosetPickerDialog'
 import { GroupGearRow } from './GroupGearRow'
-import { groupItemFromCloset } from './gearStage.helpers'
-import type { Carrier } from './PartyView'
+import { groupItemFromCloset, type Carrier } from './gearStage.helpers'
 
 interface Props {
   items: GroupItem[]
   carriers: Carrier[]
   me: string | undefined
+  /** Closet items in the caller's own pack — one thing can't be both, or its weight counts twice. */
+  packedIds: Set<string>
   /** Omitted for viewers. */
   onChange?: (items: GroupItem[]) => void
 }
@@ -18,13 +19,13 @@ interface Props {
 type Adding = 'closet' | 'typed' | null
 
 /** Shared gear; each item's weight counts toward whoever carries it. */
-export function GroupGearList({ items, carriers, me, onChange }: Props) {
+export function GroupGearList({ items, carriers, me, packedIds, onChange }: Props) {
   const [adding, setAdding] = useState<Adding>(null)
   const add = (item: GroupItem) => onChange?.([...items, item])
   const update = (id: string, patch: Partial<GroupItem>) => onChange?.(items.map((i) => (i.id === id ? { ...i, ...patch } : i)))
   const remove = (id: string) => onChange?.(items.filter((i) => i.id !== id))
   const fromCloset = (gear: GearItem) => add(groupItemFromCloset(gear, me ?? null))
-  const inList = new Set(items.flatMap((i) => (i.gearItemId ? [i.gearItemId] : [])))
+  const excluded = new Set([...packedIds, ...items.flatMap((i) => (i.gearItemId ? [i.gearItemId] : []))])
 
   return (
     <section aria-labelledby="group-h" className="bg-surface border border-border rounded-lg overflow-hidden">
@@ -46,7 +47,7 @@ export function GroupGearList({ items, carriers, me, onChange }: Props) {
           <GroupGearRow key={item.id} item={item} carriers={carriers} onCarrier={onChange ? (sub) => update(item.id, { carriedBySub: sub }) : undefined} onRemove={onChange ? () => remove(item.id) : undefined} />
         ))}</ul>
         : <p className="px-[18px] py-4 border-t border-border text-body-sm text-text-mid">No group gear yet. Add the tent, stove or filter you're sharing.</p>}
-      {adding === 'closet' && <ClosetPickerDialog title="Add group gear" excluded={inList} onPick={fromCloset} onClose={() => setAdding(null)} />}
+      {adding === 'closet' && <ClosetPickerDialog title="Add group gear" excluded={excluded} onPick={fromCloset} onClose={() => setAdding(null)} />}
     </section>
   )
 }

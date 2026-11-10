@@ -17,6 +17,9 @@ export interface GearChecklistInput {
   gearAdjusted: boolean
 }
 
+/** The party's conditions tick: Gear's own, else one saved under Weather before the rebuild. */
+export const gearAdjustedFrom = (plan: PlanData | undefined) => plan?.gear?.gearAdjusted ?? plan?.weather?.gearAdjusted ?? false
+
 export const canisterNeeded = (need: GearChecklistInput['bearCanNeed']) => need === 'required' || need === 'recommended'
 
 /** Food storage that's going: in the pack (not left home), or group gear someone carries. */

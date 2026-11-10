@@ -30,7 +30,7 @@ export function MyPackView({ tripId, state, canEdit, onJump, shared }: Props) {
           onToggle={toggleConditions}
           onJump={onJump}
         />
-        <PackList tripId={tripId} pack={pack} />
+        <PackList tripId={tripId} pack={pack} groupGearIds={new Set(state.groupItems.flatMap((i) => (i.gearItemId ? [i.gearItemId] : [])))} />
       </div>
       <PackRail tripId={tripId} pack={pack} state={state} shared={shared} onToggleConditions={toggleConditions} />
     </div>

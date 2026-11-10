@@ -16,7 +16,10 @@ export function useMyGear(tripId: string) {
   return useQuery({ queryKey: myGearKey(tripId), queryFn: () => fetchMyGear(tripId), enabled: !!tripId, staleTime: Infinity })
 }
 
-/** Everyone's pack weights. Refetched after the caller's own pack saves. */
+/**
+ * Everyone's pack weights. Fetched when a view that shows them mounts, not after
+ * each pack save: the caller's own numbers come from their pack on screen.
+ */
 export function useGearParty(tripId: string, enabled: boolean) {
   return useQuery({ queryKey: gearPartyKey(tripId), queryFn: () => fetchGearParty(tripId), enabled })
 }
@@ -27,17 +30,16 @@ export function useLatestPack(tripId: string) {
   return useCallback(() => qc.getQueryData<Pack | null>(myGearKey(tripId)) ?? null, [qc, tripId])
 }
 
-// Set when a save in the current run fails. Saves queued behind it were built
-// on top of the failed change, so the reload waits until they've all settled.
-let reloadWhenSettled = false
+// Trips with a failed save in the current run. Saves queued behind a failure
+// were built on top of it, so each of those packs is reloaded once every
+// queued save has settled — whichever trip's save happens to settle last.
+const reloadWhenSettled = new Set<string>()
 
-function afterLastSave(qc: QueryClient, tripId: string) {
+function afterLastSave(qc: QueryClient) {
   // This save still counts as mutating while it settles.
   if (qc.isMutating({ mutationKey: SAVE_KEY }) > 1) return
-  void qc.invalidateQueries({ queryKey: gearPartyKey(tripId) })
-  if (!reloadWhenSettled) return
-  reloadWhenSettled = false
-  void qc.invalidateQueries({ queryKey: myGearKey(tripId) })
+  for (const tripId of reloadWhenSettled) void qc.invalidateQueries({ queryKey: myGearKey(tripId) })
+  reloadWhenSettled.clear()
 }
 
 const toEntry = ({ gearItemId, qty, use, leftHome }: PackedItem) => ({ gearItemId, qty, use, leftHome })
@@ -53,8 +55,8 @@ export function useSavePack(tripId: string) {
     mutationKey: SAVE_KEY,
     mutationFn: (items: PackedItem[]) => saveMyGear(tripId, items.map(toEntry)),
     scope: SAVE_SCOPE,
-    onError: () => { reloadWhenSettled = true },
-    onSettled: () => afterLastSave(qc, tripId),
+    onError: () => { reloadWhenSettled.add(tripId) },
+    onSettled: () => afterLastSave(qc),
   })
 
   const save = useCallback((items: PackedItem[]) => {
@@ -74,6 +76,6 @@ export function usePackLoadout(tripId: string) {
     mutationFn: (loadoutId: string) => packLoadout(tripId, loadoutId),
     scope: SAVE_SCOPE,
     onSuccess: (pack) => qc.setQueryData(myGearKey(tripId), pack),
-    onSettled: () => afterLastSave(qc, tripId),
+    onSettled: () => afterLastSave(qc),
   })
 }

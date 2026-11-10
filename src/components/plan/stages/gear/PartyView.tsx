@@ -5,23 +5,8 @@ import { MoonLoader } from '../../../ui/MoonLoader'
 import { GroupGearList } from './GroupGearList'
 import { ImbalanceNote } from './ImbalanceNote'
 import { PartyWeights } from './PartyWeights'
-import { groupGramsFor } from './gearStage.helpers'
+import { carriersOf, groupGramsFor, YOU } from './gearStage.helpers'
 import type { GearStageState } from './useGearStage'
-
-export interface Carrier {
-  sub: string
-  /** "You" for the signed-in person. */
-  name: string
-}
-
-/** Everyone on the trip, owner first, as the carrier choices. */
-function carriersOf(trip: Trip, me: string | undefined): Carrier[] {
-  const people = [
-    ...(trip.ownerSub ? [{ sub: trip.ownerSub, name: trip.ownerName ?? 'Owner' }] : []),
-    ...(trip.sharedWith ?? []).map(({ sub, name }) => ({ sub, name })),
-  ]
-  return people.map((p) => (p.sub === me ? { ...p, name: 'You' } : p))
-}
 
 interface Props {
   tripId: string
@@ -36,7 +21,7 @@ export function PartyView({ tripId, trip, state, canEdit }: Props) {
   const { data, isPending, isError } = useGearParty(tripId, true)
   const carriers = carriersOf(trip, me)
   // Group gear is counted from the list on screen, so a carrier change shows before it's saved.
-  const members = (data ?? []).map((m) => ({ ...m, name: m.sub === me ? 'You' : m.name, groupGrams: groupGramsFor(state.groupItems, m.sub) }))
+  const members = (data ?? []).map((m) => ({ ...m, name: m.sub === me ? YOU : m.name, groupGrams: groupGramsFor(state.groupItems, m.sub) }))
 
   return (
     <div className="flex flex-col gap-[18px] max-w-[1000px]">
@@ -44,7 +29,13 @@ export function PartyView({ tripId, trip, state, canEdit }: Props) {
       {isError && <p className="text-body-sm text-text-dim">Couldn't load the party's pack weights. Refresh to try again.</p>}
       {data && <PartyWeights members={members} />}
       {data && <ImbalanceNote members={members} />}
-      <GroupGearList items={state.groupItems} carriers={carriers} me={me} onChange={canEdit ? state.setGroupItems : undefined} />
+      <GroupGearList
+        items={state.groupItems}
+        carriers={carriers}
+        me={me}
+        packedIds={new Set((state.pack.data?.items ?? []).filter((i) => !i.leftHome).map((i) => i.gearItemId))}
+        onChange={canEdit ? state.setGroupItems : undefined}
+      />
     </div>
   )
 }

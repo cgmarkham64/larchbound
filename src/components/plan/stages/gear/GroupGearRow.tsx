@@ -3,8 +3,7 @@ import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import { fmtItemWeight } from '../../../../lib/units'
 import { IconX, ICON_SM } from '../../../icons'
 import { GEAR_CATEGORY_LABELS } from '../../../gear/gear.constants'
-import { lineGrams } from './gearStage.helpers'
-import type { Carrier } from './PartyView'
+import { lineGrams, type Carrier } from './gearStage.helpers'
 
 interface Props {
   item: GroupItem

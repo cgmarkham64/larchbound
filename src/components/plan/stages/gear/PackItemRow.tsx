@@ -3,7 +3,7 @@ import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import { fmtItemWeight } from '../../../../lib/units'
 import { GEAR_USES } from '../../../../types'
 import { IconMinus, IconPlus, IconX, ICON_SM } from '../../../icons'
-import { GEAR_CATEGORY_LABELS, GEAR_USE_LABELS } from '../../../gear/gear.constants'
+import { GEAR_CATEGORY_LABELS, GEAR_USE_LABELS, MAX_LOADOUT_QTY } from '../../../gear/gear.constants'
 import { lineGrams } from './gearStage.helpers'
 import type { PackEdits } from './usePackEdits'
 
@@ -40,7 +40,7 @@ export function PackItemRow({ item, edits }: { item: PackedItem; edits: PackEdit
           <span className="inline-flex items-center border border-border rounded-sm">
             <button type="button" aria-label={`Fewer ${name}`} className={STEP_CLS} disabled={item.qty <= 1} onClick={() => edits.changeQty(gearItemId, -1)}><IconMinus size={ICON_SM} /></button>
             <span className="min-w-6 text-center font-mono text-fine">{item.qty}</span>
-            <button type="button" aria-label={`More ${name}`} className={STEP_CLS} onClick={() => edits.changeQty(gearItemId, 1)}><IconPlus size={ICON_SM} /></button>
+            <button type="button" aria-label={`More ${name}`} className={STEP_CLS} disabled={item.qty >= MAX_LOADOUT_QTY} onClick={() => edits.changeQty(gearItemId, 1)}><IconPlus size={ICON_SM} /></button>
           </span>
         </>
       )}

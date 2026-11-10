@@ -185,6 +185,8 @@ export interface PlanData {
   /** The party's group gear. Each person's own pack lives in their PlanGear (/api/trips/:id/gear). */
   gear?: {
     groupItems: GroupItem[]
+    /** Ticked on a risky departure. Trips ticked before the Gear rebuild have it on `weather` instead. */
+    gearAdjusted?: boolean
   }
   depart?: PlanDepartData
 }

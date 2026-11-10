@@ -4,7 +4,7 @@ import type { StoredFood } from '../../lib/planFood'
 import { groupItemsFrom, type Pack } from '../../lib/planGear'
 import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/routeStage.helpers'
 import { foodChecklistItems } from './stages/food/foodChecklist.helpers'
-import { gearChecklistItems } from './stages/gear/gearChecklist.helpers'
+import { gearAdjustedFrom, gearChecklistItems } from './stages/gear/gearChecklist.helpers'
 
 // Derives each stage's checklist from saved plan data, mirroring what the stage
 // itself shows, so the overview and stage rail stay accurate for stages the
@@ -78,7 +78,7 @@ function gearChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] 
     groupItems: groupItemsFrom(plan.gear),
     bearCanNeed: plan.food?.bearCanNeed,
     departureRisk: plan.weather?.departureRisk,
-    gearAdjusted: plan.weather?.gearAdjusted ?? false,
+    gearAdjusted: gearAdjustedFrom(plan),
   })
 }
 

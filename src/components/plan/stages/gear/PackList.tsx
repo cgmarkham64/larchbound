@@ -6,8 +6,15 @@ import { usePackEdits } from './usePackEdits'
 
 const SAVE_FAILED = "A change didn't save, so your pack was reloaded. Try it again."
 
+interface Props {
+  tripId: string
+  pack: Pack | null
+  /** Closet items already in the group gear — one thing can't be both, or its weight counts twice. */
+  groupGearIds: Set<string>
+}
+
 /** The caller's pack for this trip, with what's staying home listed last. */
-export function PackList({ tripId, pack }: { tripId: string; pack: Pack | null }) {
+export function PackList({ tripId, pack, groupGearIds }: Props) {
   const edits = usePackEdits(tripId)
   const [picking, setPicking] = useState(false)
   const items = pack?.items ?? []
@@ -29,7 +36,7 @@ export function PackList({ tripId, pack }: { tripId: string; pack: Pack | null }
       {picking && (
         <ClosetPickerDialog
           title="Add to my pack"
-          excluded={new Set(items.map((i) => i.gearItemId))}
+          excluded={new Set([...items.map((i) => i.gearItemId), ...groupGearIds])}
           onPick={edits.add}
           onClose={() => setPicking(false)}
         />

@@ -131,6 +131,12 @@ describe('group gear', () => {
     expect(await storedGear()).toEqual({ groupItems: [groupItem()] })
   })
 
+  it('keeps the conditions tick, and 400s one that isn’t a boolean', async () => {
+    await saveGroupGear(as.editor, { groupItems: [], gearAdjusted: true })
+    expect(await storedGear()).toEqual({ groupItems: [], gearAdjusted: true })
+    expect((await saveGroupGear(as.editor, { groupItems: [], gearAdjusted: 'yes' })).status).toBe(400)
+  })
+
   it('403s a viewer', async () => {
     expect((await saveGroupGear(as.viewer)).status).toBe(403)
   })
