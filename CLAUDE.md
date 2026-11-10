@@ -85,6 +85,8 @@ src/
                   #   notifications.ts (fetchNotifications, acceptInvite, declineInvite, markAllRead, dismissNotification),
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
                   #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema),
+                  #   planGear.ts (the caller's own pack via /api/trips/:id/gear — Pack/PackedItem, packLoadout, fetchGearParty;
+                  #     GroupItem + groupItemsFrom, a lenient read of planStages.gear),
                   #   gear.ts (Zod-parsed GearProduct / GearItem; catalog search, AI lookup, create — a 409 returns its duplicates; closet CRUD),
                   #   loadouts.ts (Zod-parsed Loadout — entries { gearItemId, qty, use }, bad ones dropped; CRUD),
                   #   units.ts (+ gear weights: grams in, fmtItemWeight oz/g, fmtTotalWeight lb/kg),
@@ -151,7 +153,11 @@ src/
                   #   constants.ts (STAGES metadata, createStages(), stageState()),
                   #   stages/ RouteStage.tsx ✅, WeatherStage.tsx ✅ (+ WmoConditionIcon.tsx; geocoding, climate normals,
                   #             10-day forecast, departure risk, 4-item checklist),
-                  #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearComingSoon.tsx (placeholder mounted by PlanWizard; old GearStage.tsx kept unmounted for the rebuild),
+                  #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearStage.tsx ✅ (My pack tab — PackSourceCard, Canister/ConditionsBanner, PackList +
+                  #             ClosetPickerDialog, PackRail; Party tab on shared trips — PartyWeights bars, ImbalanceNote, GroupGearList
+                  #             with a carrier per item + AddGroupItemForm; a pack row's group button moves it into group gear ("In group gear",
+                  #             no Undo until it's removed there); usePackEdits saves at once, group gear rides the plan autosave;
+                  #             the "Gear adjusted for conditions" tick is planStages.gear.gearAdjusted — older trips have it on weather),
                   #           DepartStage.tsx ✅, JournalStage.tsx ✅
                   #   stages/permits/ — CriticalDatesCard.tsx, FreeformDialog.tsx (2-step type→details;
                   #     type-specific fields: URL, confirmation #, trailhead, zone builder per type),
@@ -164,9 +170,9 @@ src/
                   #   TripSidebar.tsx (search + filter popover: ownership, miles range, elev range, date range),
                   #   TripModal.tsx, TripRightPanel.tsx, ElevationProfile.tsx, GpxMapSection.tsx,
                   #   ShareDialog.tsx (People with access + Invite someone + utilities; optimistic collaborator list, put back if a remove fails),
-                  #   ConfirmDialog.tsx (reusable confirm modal base; `error` prop; no backdrop close while pending),
+                  #   ConfirmDialog.tsx (reusable confirm modal base; `error` prop; no backdrop or Escape close while pending),
                   #   DeleteConfirm.tsx, LeaveConfirm.tsx (use ConfirmDialog + useConfirmAction — failures stay open with the reason)
-    ui/           # HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts,
+    ui/           # Modal.tsx (backdrop + dialog; Escape closes the topmost one via useEscapeToClose), HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts,
                   #   Wordmark.tsx (LarchBound brand text — Bitter via `font-brand`, pine→gold "Larch", snow "Bound";
                   #     `variant="hero"` swaps the L for the BrandMark glyph;
                   #     mirrored in the Keycloak theme CSS),
@@ -178,6 +184,8 @@ src/
                   #   useDocumentTitle.ts (tab title, most specific first: "Enchantments · Plan · LarchBound"; call in every page),
                   #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips),
                   #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage),
+                  #   useMyGear.ts (useMyGear — loaded by PlanWizard, so the first plan open copies in the default loadout; useSavePack
+                  #     writes the cache first, saves run one at a time, reload after a failure; usePackLoadout; useGearParty),
                   #   useGear.ts (useGearItems + create/update/delete patching the closet cache — or refetching if it never loaded; useCatalogSearch, useCatalogLookup, useCreateCatalogProduct;
                   #     deleting an item refetches loadouts),
                   #   useLoadouts.ts (useLoadouts, useSaveLoadout — writes the edit to the cache synchronously, then saves; saves run one at
@@ -200,8 +208,8 @@ e2e/
   tripsPage.ts    # openTrip, tripCard (exact title match — the card's Edit/Delete are named "Edit <title>"), notificationBell, openNotifications
   dates.ts        # isoDateFromToday (local days, via src/lib/dates.ts)
   fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
-  *.spec.ts       # auth, trip-plan (Route → Food + reload), plan-roles (viewer read-only, concurrent editor/owner stage edits),
-                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (placeholder), gear-closet (homemade, catalog pick + trimmed weight, look-alike warning), gear-loadouts (build, reload, default, delete), not-found;
+  *.spec.ts       # auth, trip-plan (Route → Food + reload), plan-roles (viewer read-only, concurrent editor/owner stage edits, group gear carrier handover, sharing a packed tent),
+                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (default loadout copied in, left home / added for trip, loadout untouched), gear-closet (homemade, catalog pick + trimmed weight, look-alike warning), gear-loadouts (build, reload, default, delete), not-found;
                   #   prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 
@@ -293,7 +301,8 @@ docker compose.yml  # Four services on larchbound-net:
 | GET/PUT        | `/api/trips/:id/food` | The caller's **own** Food stage (`{ food }`) — meals, targets, resupply status. Any collaborator incl. viewers; never visible to others. The shared `planStages.food` holds only `bearCanNeed`. Legacy trip-level meals are moved into the owner's PlanFood by `migrateAllLegacyFood()` at API startup (before listening) — runs once, then a `migrations` marker row skips it. Personal keys in a `planStages.food` patch are stripped. The client parses the response with a lenient Zod schema (`src/lib/planFood.ts`) that accepts legacy meal shapes. Deleted with the trip / when the member leaves or is removed. |
 | GET/PUT        | `/api/trips/:id/gear` | The caller's **own** pack (`{ gear }`), any collaborator incl. viewers. The first GET copies in their default loadout (not on a `complete` trip; `{ gear: null }` if they have none). PUT `{ items: [{ gearItemId, qty, use, leftHome }] }` — already-packed items keep their frozen copy, new ones are copied from the caller's own closet (400 otherwise) and marked `addedForTrip`; the client never sends names or weights. Saved loadouts are never changed. Deleted with the trip / when the member leaves or is removed. |
 | POST           | `/api/trips/:id/gear/loadout` | `{ loadoutId }` — replace the caller's pack with a fresh copy of one of their loadouts (404 if not theirs). |
-| GET            | `/api/trips/:id/gear/party` | `{ members: [{ sub, name, role, hasPack, baseGrams, wornGrams, consumableGrams, groupGrams, foodGrams }] }` — everyone's totals, never their items or meals. Group gear is `planStages.gear.groupItems[{ id, name, category, sidedness?, weightGrams, qty, carriedBySub, gearItemId? }]` (editors, via the stage patch, and checked the same way on `POST /api/trips`; validated, other keys dropped, a carrier no longer on the trip saved as `null`; leaving or being removed unassigns everything that member carried). |
+| POST           | `/api/trips/:id/gear/reviewed` | Marks the caller's pack `reviewed` (the Gear stage calls it on open; 404 with no pack). The automatic default-loadout copy starts unreviewed, and Gear's first checklist item only counts a reviewed pack. Any PUT or loadout switch also sets it. |
+| GET            | `/api/trips/:id/gear/party` | `{ members: [{ sub, name, role, hasPack, baseGrams, wornGrams, consumableGrams, groupGrams, foodGrams }] }` — everyone's totals, never their items or meals. Group gear is `planStages.gear.groupItems[{ id, name, category, sidedness?, weightGrams, qty, carriedBySub, gearItemId? }]`, beside the party's `gearAdjusted` tick (editors, via the stage patch, and checked the same way on `POST /api/trips`; validated, other keys dropped, a carrier no longer on the trip saved as `null`; leaving or being removed unassigns everything that member carried). |
 | POST           | `/api/trips/:id/share` | Send a collaboration invite notification to a user by `sub` (owner only); idempotent; does not add to `sharedWith` directly. |
 | DELETE         | `/api/trips/:id/share/:sub` | Remove a collaborator (owner only); also cancels any pending invite notification for that user. |
 | POST           | `/api/trips/:id/permits/suggest` | (Permit AI endpoints require edit access.) AI-powered permit resource scan — returns `{ links: PermitLink[] }` (url, title, description, tier) for the trip's route area. |
@@ -366,7 +375,7 @@ docker compose.yml  # Four services on larchbound-net:
 
 See `TODO.md` for detailed task breakdowns. Feature direction:
 
-- **Trip planning** *(six stages complete + persistence; Gear is a "Coming soon" placeholder pending a rebuild, and counts for nothing in trip progress)* — Seven-stage wizard (`Route → Weather → Permits → Food → Gear → Depart → Journal`) fully built at `/plan` (`src/components/plan/`). Plans are persisted as `planStages` on the Trip model via `/api/trips` and autosaved (debounced 800 ms) on any stage change. `PlanPage` auto-creates a planning Trip on first visit and stores the ID in `?id=` search param. `StageHeader` shows live save state. Shared atoms: `Ring`, `Pill`, `JumpChip`, `ProgressBar`, `CheckItem`. Icons centralized in `src/components/icons.tsx`. Stage specs and known gaps in `TODO.md`. Flow: plan → execution → post-trip journal.
+- **Trip planning** *(all seven stages built + persistence)* — Seven-stage wizard (`Route → Weather → Permits → Food → Gear → Depart → Journal`) fully built at `/plan` (`src/components/plan/`). Plans are persisted as `planStages` on the Trip model via `/api/trips` and autosaved (debounced 800 ms) on any stage change. `PlanPage` auto-creates a planning Trip on first visit and stores the ID in `?id=` search param. `StageHeader` shows live save state. Shared atoms: `Ring`, `Pill`, `JumpChip`, `ProgressBar`, `CheckItem`. Icons centralized in `src/components/icons.tsx`. Stage specs and known gaps in `TODO.md`. Flow: plan → execution → post-trip journal.
 - **PDF export** — Trip report from Share dialog: hero stats, journal entries, GPX map, gear summary, photos. Dark amber/mono aesthetic via `@react-pdf/renderer` or print stylesheet.
 - **Photo EXIF** — Parse EXIF client-side on upload (exifr): GPS coords, camera settings, timestamp. Store alongside photo in MongoDB.
 - **Gear loadouts** — CRUD gear inventory; weight calculations in Zustand; link loadouts to trips.

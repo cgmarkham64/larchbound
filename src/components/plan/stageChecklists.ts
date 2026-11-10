@@ -1,8 +1,10 @@
 import type { MacroTargets } from '../../types/auth'
 import type { PlanData, StageId } from './types'
 import type { StoredFood } from '../../lib/planFood'
+import { groupItemsFrom, type Pack } from '../../lib/planGear'
 import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/routeStage.helpers'
 import { foodChecklistItems } from './stages/food/foodChecklist.helpers'
+import { gearAdjustedFrom, gearChecklistItems } from './stages/gear/gearChecklist.helpers'
 
 // Derives each stage's checklist from saved plan data, mirroring what the stage
 // itself shows, so the overview and stage rail stay accurate for stages the
@@ -20,6 +22,8 @@ export interface ChecklistContext {
   macroDefaults?: MacroTargets
   /** The signed-in person's own food — Food progress is per person. */
   myFood?: StoredFood | null
+  /** The signed-in person's own pack — Gear progress is per person too. */
+  myGear?: Pack | null
 }
 
 const EXPOSURE_WATER_ITEM = 'Exposure & water annotated'
@@ -68,10 +72,19 @@ function foodChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] 
   })
 }
 
+function gearChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] {
+  return gearChecklistItems({
+    pack: ctx.myGear,
+    groupItems: groupItemsFrom(plan.gear),
+    bearCanNeed: plan.food?.bearCanNeed,
+    departureRisk: plan.weather?.departureRisk,
+    gearAdjusted: gearAdjustedFrom(plan),
+  })
+}
+
 /**
  * The checklist for one stage, or `null` when the stage has no saved checklist
- * yet (Depart only builds its own once opened) or has none that counts: Journal,
- * and Gear while it's coming soon, whatever an older plan saved for it.
+ * yet (Depart only builds its own once opened) or has none at all (Journal).
  */
 export function stageChecklist(id: StageId, plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] | null {
   switch (id) {
@@ -79,7 +92,7 @@ export function stageChecklist(id: StageId, plan: PlanData, ctx: ChecklistContex
     case 'weather': return weatherChecklist(plan)
     case 'permits': return permitsChecklist(plan)
     case 'food':    return foodChecklist(plan, ctx)
-    case 'gear':    return null
+    case 'gear':    return gearChecklist(plan, ctx)
     case 'depart':  return plan.depart?.checklist?.length ? plan.depart.checklist : null
     case 'journal': return null
   }

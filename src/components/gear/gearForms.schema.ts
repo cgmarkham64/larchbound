@@ -3,7 +3,7 @@ import { GEAR_CATEGORIES, GEAR_USES } from '../../types'
 import { isSafeExternalUrl } from '../../lib/utils'
 
 // Mirrors the server's limits in server/src/utils/gearConstants.ts.
-const MAX_NAME_LENGTH = 120
+export const MAX_NAME_LENGTH = 120
 const MAX_BRAND_LENGTH = 80
 const MAX_COLOR_LENGTH = 40
 const MAX_NOTE_LENGTH = 2000
@@ -11,7 +11,7 @@ const MAX_SIZES = 12
 const MAX_SIZE_LABEL_LENGTH = 40
 
 /** A number typed into a text box, or blank. */
-const numberText = z.string().trim().refine(
+export const numberText = z.string().trim().refine(
   (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0),
   'Enter a number, or leave it blank',
 )

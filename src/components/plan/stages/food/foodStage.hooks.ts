@@ -10,6 +10,7 @@ import {
   isLegacy, migrateMealEntry, blankMeals, estimateDayKcalTarget, parseTarget, rowKcalAndOz,
 } from './foodStage.helpers'
 import { foodChecklistItems, type FoodChecklistInput } from './foodChecklist.helpers'
+import { useReportProgress } from '../../useReportProgress'
 
 type MyFood = StageBodyProps['myFood']
 
@@ -106,9 +107,7 @@ export function useFoodChecklist(input: FoodChecklistInput, onProgress: StageBod
   const totalCount = items.length
   const progress = Math.round((doneCount / totalCount) * PERCENT_MULTIPLIER)
 
-  const onProgressRef = useRef(onProgress)
-  useEffect(() => { onProgressRef.current = onProgress })
-  useEffect(() => { onProgressRef.current?.(doneCount, totalCount) }, [doneCount, totalCount])
+  useReportProgress(doneCount, totalCount, onProgress)
 
   return { items, doneCount, totalCount, progress }
 }

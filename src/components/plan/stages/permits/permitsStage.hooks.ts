@@ -14,6 +14,7 @@ import { toDateMs, extractScanDates } from './criticalDates.helpers'
 import { INITIAL_PERMITS } from './permitsStage.constants'
 import type { Permit } from './permitsStage.types'
 import type { PlanData, PlanRouteData, PlanCriticalDate, PermitLink } from '../../types'
+import { useReportProgress } from '../../useReportProgress'
 
 // ─── Persisted state ───────────────────────────────────────────────────────
 
@@ -77,11 +78,7 @@ export function usePermitsProgress(
   doneCount: number,
   permitFree: boolean,
 ) {
-  const onProgressRef = useRef(onProgress)
-  useEffect(() => { onProgressRef.current = onProgress }, [onProgress])
-  useEffect(() => {
-    onProgressRef.current?.(permitFree ? 2 : doneCount, permitFree ? 2 : CHECKLIST_TOTAL)
-  }, [doneCount, permitFree])
+  useReportProgress(permitFree ? 2 : doneCount, permitFree ? 2 : CHECKLIST_TOTAL, onProgress)
 }
 
 // ─── Resource scan ───────────────────────────────────────────────────────────

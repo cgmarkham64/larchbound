@@ -55,6 +55,16 @@ describe('opening the Gear stage', () => {
     expect(await PlanGear.countDocuments()).toBe(0)
   })
 
+  it('marks the automatic copy unreviewed until its owner opens it, or changes it', async () => {
+    expect((await as.owner.get(gearUrl())).body.gear.reviewed).toBe(false)
+    expect((await as.owner.post(`${gearUrl()}/reviewed`)).status).toBe(204)
+    expect((await as.owner.get(gearUrl())).body.gear.reviewed).toBe(true)
+    expect((await as.editor.post(`${gearUrl()}/reviewed`)).status).toBe(404)
+
+    await as.viewer.put(gearUrl()).send({ items: [] })
+    expect((await as.viewer.get(gearUrl())).body.gear.reviewed).toBe(true)
+  })
+
   it('copies once when two first opens race', async () => {
     await Promise.all([as.owner.get(gearUrl()), as.owner.get(gearUrl())])
     expect(await PlanGear.countDocuments({ tripId, sub: USERS.owner.sub })).toBe(1)
@@ -99,6 +109,16 @@ describe('changing a pack', () => {
     expect(res.body.gear.items.map((i: { name: string }) => i.name)).toEqual(['BV500'])
   })
 
+  it('brings in what’s already shared as group gear left home, so it isn’t counted twice', async () => {
+    await as.owner.put(`/api/trips/${tripId}`).send({ planStages: { gear: { groupItems: [
+      { id: 'tarp', name: 'Tarp', category: 'shelter', weightGrams: 400, qty: 1, carriedBySub: USERS.owner.sub, gearItemId: tarp },
+    ] } } })
+    const res = await as.owner.post(`${gearUrl()}/loadout`).send({ loadoutId: summer })
+    expect(itemsOf(res.body.gear).find((i) => i.name === 'Tarp')).toMatchObject({ leftHome: true })
+    const party = await as.owner.get(`${gearUrl()}/party`)
+    expect(party.body.members[0]).toMatchObject({ baseGrams: 0, groupGrams: 400 })
+  })
+
   it('404s someone else’s loadout', async () => {
     const { body: theirs } = await as.editor.post('/api/loadouts').send({ name: 'Theirs' })
     expect((await as.owner.post(`${gearUrl()}/loadout`).send({ loadoutId: theirs._id })).status).toBe(404)
@@ -129,6 +149,12 @@ describe('group gear', () => {
   it('stores the group list for editors and drops the pre-rebuild fields', async () => {
     expect((await saveGroupGear(as.editor, { groupItems: [groupItem()], selectedCanId: 'old' })).status).toBe(200)
     expect(await storedGear()).toEqual({ groupItems: [groupItem()] })
+  })
+
+  it('keeps the conditions tick, and 400s one that isn’t a boolean', async () => {
+    await saveGroupGear(as.editor, { groupItems: [], gearAdjusted: true })
+    expect(await storedGear()).toEqual({ groupItems: [], gearAdjusted: true })
+    expect((await saveGroupGear(as.editor, { groupItems: [], gearAdjusted: 'yes' })).status).toBe(400)
   })
 
   it('403s a viewer', async () => {

@@ -27,7 +27,9 @@ export function CompanionTagInput({
       }
     } else if (e.key === 'Backspace' && !input && tags.length) {
       onChange(tags.slice(0, -1))
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && showDropdown) {
+      // Handled here, so a dialog around it stays open.
+      e.preventDefault()
       setOpen(false)
     }
   }

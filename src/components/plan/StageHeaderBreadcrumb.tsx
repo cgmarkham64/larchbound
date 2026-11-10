@@ -34,7 +34,6 @@ export function StageHeaderBreadcrumb({ stage, saveState, onJump }: {
         {state === 'blocked'  && <Pill tone="amber">{stage.blockedReason ?? 'Waiting on upstream stage'}</Pill>}
         {state === 'progress' && <Pill tone="amber">{stage.done}/{stage.total} done</Pill>}
         {state === 'idle'     && <Pill>Not started</Pill>}
-        {state === 'soon'     && <Pill>Coming soon</Pill>}
       </span>
     </div>
   )

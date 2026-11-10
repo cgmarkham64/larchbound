@@ -6,7 +6,7 @@ export const STAGES: Stage[] = [
   { id: 'weather', n: '02', label: 'Weather',            sub: 'Forecast',        done: 0, total: 3 },
   { id: 'permits', n: '03', label: 'Partners & Permits', sub: 'Party & Access', done: 0, total: 3 },
   { id: 'food',    n: '04', label: 'Food',    sub: 'Calories & meals',     done: 0, total: 4 },
-  { id: 'gear',    n: '05', label: 'Gear',    sub: 'Loadout',         done: 0, total: 0, comingSoon: true },
+  { id: 'gear',    n: '05', label: 'Gear',    sub: 'Loadout',         done: 0, total: 1 },
   { id: 'depart',  n: '06', label: 'Depart',  sub: 'Take it with',    done: 0, total: 4 },
   { id: 'journal', n: '07', label: 'Journal', sub: 'Trip report',     done: 0, total: 0 },
 ]
@@ -31,7 +31,7 @@ export const STAGE_SUBS: Record<StageId, string> = {
   weather: 'Historical climate, sunrise/sunset, live forecast, and departure window.',
   permits: "Add your partners, then lock down permits and access for your party size. We'll surface critical dates.",
   food:    'Calorie targets and meal planning. Resupply stops are optional — add one on the route map for longer trips.',
-  gear:    'Gear planning is being rebuilt.',
+  gear:    'Start from one of your loadouts, change it for this trip, and split the group gear.',
   depart:  'Day-of essentials: offline maps, emergency contacts, the printable card.',
   journal: 'Day-by-day conditions, notes, photos, wildlife, and companions.',
 }
@@ -41,13 +41,12 @@ export const STAGE_DESCRIPTIONS: Record<StageId, string> = {
   weather: 'Historical monthly climate normals, per-day sunrise and sunset, 10-day live forecast within 14 days of departure, and a synthesised go/caution/delay window.',
   permits: 'Invite your trip partners, then handle every permit, pass, and access requirement — lottery windows, reservation dates, party sizes, and zone assignments.',
   food:    'Calorie targets and meal planning for each day, bear canister need, and resupply logistics when a longer trip needs a stop.',
-  gear:    "Loadouts and bear canisters are being rebuilt. This stage doesn't count toward your trip's progress in the meantime.",
+  gear:    'Your own pack, copied from a loadout and changed for this trip, plus the group gear and who carries it. Partners see each other\'s pack weights, never their lists.',
   depart:  'Pre-departure reminders, emergency contacts, offline map downloads, and a printable one-pager to take on trail.',
   journal: 'Day-by-day entries once the trip is underway. Unlocks when your trip status moves to On Trail.',
 }
 
 export function stageState(s: Stage) {
-  if (s.comingSoon) return 'soon'
   if (s.blocked) return 'blocked'
   if (s.done >= s.total && s.total > 0) return 'done'
   if (s.done > 0) return 'progress'

@@ -9,7 +9,7 @@ import {
   listTripsForUser, getTripForUser, createTrip, updateTrip, removeMember,
 } from '../services/tripService'
 import { getMyFood, saveMyFood, deleteTripFood, deleteMemberFood } from '../services/planFoodService'
-import { getMyGear, packLoadout, saveMyGear, deleteTripGear, deleteMemberGear } from '../services/planGearService'
+import { getMyGear, packLoadout, saveMyGear, markGearReviewed, deleteTripGear, deleteMemberGear } from '../services/planGearService'
 import { partyTotals } from '../services/gearPartyService'
 import { parseLoadoutPick, parsePackEntries } from '../utils/planGearInput'
 import { suggestPermits, lookupPermit, pickZoneProduct } from '../services/permitService'
@@ -67,6 +67,12 @@ router.post('/:id/gear/loadout', asyncRoute(async (req, res) => {
   const loadoutId = parseLoadoutPick(req.body)
   const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
   res.json({ gear: await packLoadout(trip, req.user.sub, loadoutId) })
+}))
+
+router.post('/:id/gear/reviewed', asyncRoute(async (req, res) => {
+  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  await markGearReviewed(trip, req.user.sub)
+  res.status(204).send()
 }))
 
 router.get('/:id/gear/party', asyncRoute(async (req, res) => {

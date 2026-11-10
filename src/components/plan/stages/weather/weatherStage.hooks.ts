@@ -9,6 +9,7 @@ import {
   fetchClimateNormals, fetchForecast,
 } from './weatherStage.helpers'
 import type { SunTimes } from './weatherStage.types'
+import { useReportProgress } from '../../useReportProgress'
 
 const ISO_DATE_PREFIX_LEN = 10
 const DAYS_PER_PAGE = 7
@@ -182,18 +183,13 @@ export function useToggleWeatherField(canEdit: boolean, setWd: React.Dispatch<Re
 }
 
 export function useWeatherChecklist(wd: PlanWeatherData, onProgress: StageBodyProps['onProgress']) {
-  const onProgressRef = useRef(onProgress)
-  useEffect(() => { onProgressRef.current = onProgress })
-
   const checklist = useMemo(() => [
     { text: 'Historical climate reviewed', done: wd.historicalReviewed },
     { text: 'Forecast checked',            done: wd.forecastChecked    },
     { text: 'Departure window assessed',   done: wd.departureRisk !== null },
   ], [wd])
 
-  useEffect(() => {
-    onProgressRef.current?.(checklist.filter(c => c.done).length, checklist.length)
-  }, [checklist])
+  useReportProgress(checklist.filter(c => c.done).length, checklist.length, onProgress)
 
   return checklist
 }

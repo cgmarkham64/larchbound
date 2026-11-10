@@ -6,13 +6,14 @@ import { RouteStage } from './stages/route/RouteStage'
 import { WeatherStage } from './stages/weather/WeatherStage'
 import { PermitsStage } from './stages/permits/PermitsStage'
 import { FoodStage } from './stages/food/FoodStage'
-import { GearComingSoon } from './stages/gear/GearComingSoon'
+import { GearStage } from './stages/gear/GearStage'
 import { DepartStage } from './stages/depart/DepartStage'
 import { JournalStage } from './stages/journal/JournalStage'
 import { MoonLoader } from '../ui/MoonLoader'
 import { ConfirmCompleteModal } from './ConfirmCompleteModal'
 import { usePlan, useUpdatePlan } from '../../hooks/usePlans'
 import { useMyFood } from '../../hooks/useMyFood'
+import { useMyGear } from '../../hooks/useMyGear'
 import { useJournalDays } from '../../hooks/useJournalDays'
 import { useAuthStore } from '../../store/auth'
 import { PlanAccessError } from './PlanAccessError'
@@ -32,7 +33,7 @@ const STAGE_COMPONENTS: Record<StageId, React.ComponentType<StageBodyProps>> = {
   weather: WeatherStage,
   permits: PermitsStage,
   food:    FoodStage,
-  gear:    GearComingSoon,
+  gear:    GearStage,
   depart:  DepartStage,
   journal: JournalStage,
 }
@@ -42,13 +43,15 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
   const { mutateAsync: doUpdate } = useUpdatePlan()
   const { data: myFood, isLoading: myFoodLoading } = useMyFood(planId)
   const { data: journalEntries = [] } = useJournalDays(planId)
+  // The first load copies in the person's default loadout (server-side), so Gear's progress shows from the start.
+  const { data: myGear } = useMyGear(planId)
   const userId = useAuthStore((s) => s.user?.id)
   useDocumentTitle(savedPlan?.title, 'Plan')
 
   const [showEditDetails, setShowEditDetails] = useState(false)
 
   const plan = useMemo(() => planFrom(savedPlan), [savedPlan])
-  const checklistCtx = useChecklistContext(savedPlan?.waypoints, myFood)
+  const checklistCtx = useChecklistContext(savedPlan?.waypoints, myFood, myGear)
   const { saveState, handleChange, handleMyFoodChange } = useAutosave(planId, doUpdate)
   const { view, setView, stageIdx, setStageIdx, stages, checklists, totalDone, totalAll, handleProgress, jumpTo } =
     useStageProgress(BASE_STAGES, plan, checklistCtx, initialStage)

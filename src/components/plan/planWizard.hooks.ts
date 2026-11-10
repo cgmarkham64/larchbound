@@ -4,18 +4,22 @@ import { computeStages } from './planWizard.helpers'
 import { allStageChecklists, type ChecklistContext } from './stageChecklists'
 import type { useUpdatePlan } from '../../hooks/usePlans'
 import type { StoredFood } from '../../lib/planFood'
+import type { Pack } from '../../lib/planGear'
 import { useAuthStore } from '../../store/auth'
 import type { Trip } from '../../types'
 
 type DoUpdate = ReturnType<typeof useUpdatePlan>['mutateAsync']
 
-export function useChecklistContext(waypoints: Trip['waypoints'], myFood: StoredFood | null | undefined): ChecklistContext {
+export function useChecklistContext(
+  waypoints: Trip['waypoints'], myFood: StoredFood | null | undefined, myGear: Pack | null | undefined,
+): ChecklistContext {
   const macroDefaults = useAuthStore((s) => s.user?.preferences?.macroTargets)
   return useMemo(() => ({
     resupplyWaypointIds: (waypoints ?? []).filter(w => w.type === 'resupply').map(w => w.id),
     macroDefaults,
     myFood,
-  }), [waypoints, macroDefaults, myFood])
+    myGear,
+  }), [waypoints, macroDefaults, myFood, myGear])
 }
 
 // Owns which stage/view is showing, the derived done/total per stage (seeded

@@ -1,3 +1,4 @@
+import type { GroupItem } from '../../lib/planGear'
 import type { Trip } from '../../types'
 import type { StoredFood } from '../../lib/planFood'
 
@@ -13,10 +14,9 @@ export interface Stage {
   blocked?: boolean
   blockedReason?: string
   /** Shown in the wizard with a placeholder, and left out of the trip's progress. */
-  comingSoon?: boolean
 }
 
-export type StageState = 'done' | 'progress' | 'idle' | 'blocked' | 'soon'
+export type StageState = 'done' | 'progress' | 'idle' | 'blocked'
 
 export type PlanView = 'overview' | 'stage'
 
@@ -101,18 +101,6 @@ export interface ResupplyStop {
   status: 'unconfirmed' | 'shipped'
 }
 
-export interface PlanGearItemEntry {
-  name: string
-  weight: number
-  checked: boolean
-}
-
-export interface PlanGearCategoryEntry {
-  id: string
-  label: string
-  items: PlanGearItemEntry[]
-}
-
 // ─── Plan metadata — shown in StageRail / StageHeader ────────────────────────
 
 export interface PlanMeta {
@@ -193,11 +181,11 @@ export interface PlanData {
     /** Whether this trip needs a bear canister — the specific model is chosen in the Gear stage. */
     bearCanNeed?: 'required' | 'recommended' | 'not_needed'
   }
+  /** The party's group gear. Each person's own pack lives in their PlanGear (/api/trips/:id/gear). */
   gear?: {
-    categories: PlanGearCategoryEntry[]
-    unlockChecklist: { text: string; done: boolean }[]
-    selectedCanId?: string
-    customCanName?: string
+    groupItems: GroupItem[]
+    /** Ticked on a risky departure. Trips ticked before the Gear rebuild have it on `weather` instead. */
+    gearAdjusted?: boolean
   }
   depart?: PlanDepartData
 }

@@ -98,11 +98,22 @@ function parseGroupItems(value: unknown, isMember: (sub: string) => boolean): Gr
   return items
 }
 
+export interface SharedGear {
+  groupItems: GroupItem[]
+  /** The party's "gear adjusted for conditions" tick, on a risky departure. */
+  gearAdjusted?: boolean
+}
+
 /**
- * The shared `planStages.gear` slice: the party's group gear. Anything else in
- * the patch (the pre-rebuild stage's fields) is dropped.
+ * The shared `planStages.gear` slice: the party's group gear and conditions
+ * tick. Anything else in the patch (the pre-rebuild stage's fields) is dropped.
  */
-export function parseSharedGear(value: unknown, isMember: (sub: string) => boolean): { groupItems: GroupItem[] } {
+export function parseSharedGear(value: unknown, isMember: (sub: string) => boolean): SharedGear {
   if (!isPlainObject(value)) throw new HttpError(400, 'planStages.gear must be an object')
-  return { groupItems: parseGroupItems(value.groupItems, isMember) }
+  const { gearAdjusted } = value
+  if (gearAdjusted !== undefined && typeof gearAdjusted !== 'boolean') throw new HttpError(400, 'gearAdjusted must be true or false')
+  return {
+    groupItems: parseGroupItems(value.groupItems, isMember),
+    ...(gearAdjusted !== undefined ? { gearAdjusted } : {}),
+  }
 }

@@ -3,6 +3,7 @@ import { PlanGear } from '../models/PlanGear'
 import { Loadout } from '../models/Loadout'
 import { HttpError, isDuplicateKeyError } from '../utils/routeHelpers'
 import type { PackEntryInput } from '../utils/planGearInput'
+import { groupGearItemIds, sharedGearOf } from '../utils/sharedGear'
 import { findMyGearItems } from './gearItemService'
 import type { TripLean } from './tripService'
 
@@ -39,15 +40,23 @@ async function closetById(sub: string, ids: Array<Types.ObjectId | string>): Pro
   return new Map(items.map((item) => [String(item._id), item]))
 }
 
-/** The loadout's entries as a pack. Entries whose closet item has since been deleted are skipped. */
-async function packFromLoadout(sub: string, loadout: LoadoutLean) {
+/**
+ * The loadout's entries as a pack for `trip`. Entries whose closet item has
+ * since been deleted are skipped, and anything already in the trip's group gear
+ * comes in left home, so its weight isn't counted twice.
+ */
+async function packFromLoadout(trip: TripLean, sub: string, loadout: LoadoutLean) {
   const closet = await closetById(sub, loadout.items.map((e) => e.gearItemId))
+  const inGroup = groupGearItemIds(sharedGearOf(trip))
   const items = loadout.items.flatMap(({ gearItemId, qty, use }) => {
     const item = closet.get(String(gearItemId))
-    return item ? [{ ...snapshotOf(item), qty, use, addedForTrip: false, leftHome: false }] : []
+    return item ? [{ ...snapshotOf(item), qty, use, addedForTrip: false, leftHome: inGroup.has(String(gearItemId)) }] : []
   })
   return { sourceLoadoutId: loadout._id, sourceLoadoutName: loadout.name, items }
 }
+
+/** A pack someone chose or changed themselves. */
+const REVIEWED = { reviewed: true }
 
 /** Two first opens racing (two tabs) both upsert; the loser retries as a plain update. */
 async function upsertPack(tripId: unknown, sub: string, update: Record<string, unknown>): Promise<void> {
@@ -74,7 +83,7 @@ export async function getMyGear(trip: TripLean, sub: string): Promise<PackDoc | 
   if (existing || trip.status === COMPLETE_STATUS) return existing
   const loadout = await findDefaultLoadout(sub)
   if (!loadout) return null
-  await upsertPack(trip._id, sub, { $setOnInsert: await packFromLoadout(sub, loadout) })
+  await upsertPack(trip._id, sub, { $setOnInsert: { ...(await packFromLoadout(trip, sub, loadout)), reviewed: false } })
   return readPack(trip._id, sub)
 }
 
@@ -82,7 +91,7 @@ export async function getMyGear(trip: TripLean, sub: string): Promise<PackDoc | 
 export async function packLoadout(trip: TripLean, sub: string, loadoutId: string): Promise<PackDoc> {
   const loadout = await Loadout.findOne({ _id: loadoutId, ownerSub: sub }).lean()
   if (!loadout) throw new HttpError(404, 'Loadout not found')
-  await upsertPack(trip._id, sub, { $set: await packFromLoadout(sub, loadout) })
+  await upsertPack(trip._id, sub, { $set: { ...(await packFromLoadout(trip, sub, loadout)), ...REVIEWED } })
   return readPack(trip._id, sub)
 }
 
@@ -105,8 +114,14 @@ export async function saveMyGear(trip: TripLean, sub: string, entries: PackEntry
     ...(packed.get(gearItemId) ?? addedItem(closet, gearItemId)),
     qty, use, leftHome,
   }))
-  await upsertPack(trip._id, sub, { $set: { items } })
+  await upsertPack(trip._id, sub, { $set: { items, ...REVIEWED } })
   return readPack(trip._id, sub)
+}
+
+/** Marks the caller's pack as looked over (they opened the Gear stage). 404 if they have none. */
+export async function markGearReviewed(trip: TripLean, sub: string): Promise<void> {
+  const { matchedCount } = await PlanGear.updateOne({ tripId: trip._id, sub }, { $set: REVIEWED })
+  if (matchedCount === 0) throw new HttpError(404, 'No pack for this trip yet')
 }
 
 export async function deleteTripGear(tripId: string): Promise<void> {

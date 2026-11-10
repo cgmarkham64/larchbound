@@ -8,7 +8,7 @@ function weatherData(overrides: Partial<PlanWeatherData>): PlanWeatherData {
 }
 
 describe('useWeatherChecklist', () => {
-  it.each(['low', 'moderate', 'high'] as const)('can be completed at %s risk, with no gear item while Gear is coming soon', (risk) => {
+  it.each(['low', 'moderate', 'high'] as const)('can be completed at %s risk, with no gear item — Gear owns that one', (risk) => {
     const onProgress = vi.fn()
     const wd = weatherData({ historicalReviewed: true, forecastChecked: true, departureRisk: risk })
     const { result } = renderHook(() => useWeatherChecklist(wd, onProgress))

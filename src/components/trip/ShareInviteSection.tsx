@@ -154,7 +154,9 @@ export function ShareInviteSection({ tripId, onInvited }: ShareInviteSectionProp
       if (isSearching) return
       if (showDropdown && results.length > 0) handleInvite(results[0])
       else if (query.trim().length >= MIN_QUERY_LENGTH) setFeedback(NO_USER_FOUND)
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && (query || showDropdown)) {
+      // Handled here, so the dialog around it stays open.
+      e.preventDefault()
       setDropdownOpen(false)
       setQuery('')
     }

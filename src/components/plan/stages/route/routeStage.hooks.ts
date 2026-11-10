@@ -9,6 +9,7 @@ import { suggestHard } from '../../../../lib/trailDifficulty'
 import { localIsoDate } from '../../../../lib/dates'
 import type { SegRow, CheckRow, DrawState, ReconnectUpdate, RoutePreview } from './routeStage.types'
 import type { StageBodyProps } from '../../types'
+import { useReportProgress } from '../../useReportProgress'
 import {
   toLatLngs, gpxCoordsToMiles, buildMergedRows, DEFAULT_CHECKLIST,
   fetchRoutePreview, reverseGeocode, fetchSunTimes, resolveTimePreference,
@@ -40,11 +41,7 @@ export function useRouteChecklist(plan: StageBodyProps['plan'], segments: SegRow
     [checklist, segments],
   )
 
-  const onProgressRef = useRef(onProgress)
-  useEffect(() => { onProgressRef.current = onProgress }, [onProgress])
-  useEffect(() => {
-    onProgressRef.current?.(effectiveChecklist.filter(c => c.done).length, effectiveChecklist.length)
-  }, [effectiveChecklist])
+  useReportProgress(effectiveChecklist.filter(c => c.done).length, effectiveChecklist.length, onProgress)
 
   function toggleCheck(i: number) {
     setChecklist(prev => prev.map((c, idx) => idx === i ? { ...c, done: !c.done } : c))

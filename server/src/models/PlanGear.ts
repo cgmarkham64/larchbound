@@ -33,6 +33,9 @@ const PlanGearSchema = new Schema(
     sourceLoadoutId: { type: Types.ObjectId, ref: 'Loadout' },
     sourceLoadoutName: { type: String, maxlength: MAX_LOADOUT_NAME_LENGTH },
     items: { type: [PackedItemSchema], default: [] },
+    // Set once its owner has opened the Gear stage or changed the pack. A copy
+    // made automatically from the default loadout isn't reviewed yet.
+    reviewed: { type: Boolean, default: false },
   },
   { timestamps: true }
 )
