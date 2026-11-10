@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { answerText, extractJsonObject } from '../utils/aiResponse'
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -281,32 +282,6 @@ function coerceLookupDates(raw: unknown): LookupCriticalDate[] {
         tone,
       }
     })
-}
-
-type ResponseBlock = Anthropic.Messages.ContentBlock
-
-/**
- * The model's final answer: every text block after its last web search, joined.
- * Cited spans come back as separate text blocks, so one block alone can be a
- * fragment of the JSON.
- */
-function answerText(content: ResponseBlock[]): string {
-  const lastSearch = content.reduce((last, b, i) => (b.type === 'web_search_tool_result' ? i : last), -1)
-  return content
-    .slice(lastSearch + 1)
-    .flatMap(b => (b.type === 'text' ? [b.text] : []))
-    .join('')
-}
-
-function extractJsonObject(raw: string): Record<string, unknown> | null {
-  // Strip any markdown fences that wrap the whole response
-  const stripped = raw.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '').trim()
-  // Try the full stripped string first, then scan for the first {...} block
-  const candidates = [stripped, (stripped.match(/\{[\s\S]*\}/) ?? [])[0] ?? '']
-  for (const candidate of candidates) {
-    try { return JSON.parse(candidate) } catch { /* try next */ }
-  }
-  return null
 }
 
 const LOOKUP_FALLBACK_NOTE = 'AI could not confirm details — verify permit requirements directly with the land manager.'

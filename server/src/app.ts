@@ -3,6 +3,7 @@ import cors from 'cors'
 import authRouter from './routes/auth'
 import localAuthRouter from './routes/localAuth'
 import gearItemsRouter from './routes/gearItems'
+import gearCatalogRouter from './routes/gearCatalog'
 import journalDaysRouter from './routes/journalDays'
 import journalScanRouter from './routes/journalScan'
 import loadoutsRouter from './routes/loadouts'
@@ -44,6 +45,7 @@ export function createApp() {
   app.use('/api/auth', requireAuth, authRouter)
 
   // Protected routes — all require a valid JWT
+  app.use('/api/gear', requireAuth, gearCatalogRouter)
   app.use('/api/gear-items', requireAuth, gearItemsRouter)
   app.use('/api/journal-days', requireAuth, journalDaysRouter)
   app.use('/api/journal-scan', requireAuth, journalScanRouter)

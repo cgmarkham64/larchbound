@@ -189,17 +189,23 @@ server/
                   #           verifyToken() uses JWKS/RS256 when KEYCLOAK_JWKS_URI is set, else JWT_SECRET/HS256;
                   #           optionalAuth — same but never rejects), originVerify.ts,
                   #   requestLogger.ts (pino-http: one line per request, X-Request-Id, skips health checks),
-                  #   errorHandler.ts (final JSON error handler; 5xx → res.err for the request log line)
-    models/       # UserProfile.ts (sub, name, email, avatarUrl, preferences — upserted from JWT on every login),
-                  #   Trip.ts (+ ownerSub, sharedWith[], status, planStages: Mixed), Loadout.ts (+ ownerSub),
-                  #   GearItem.ts (+ ownerSub), JournalDay.ts (+ wildlife[], companions[]),
+                  #   errorHandler.ts (final JSON error handler; 5xx → res.err for the request log line),
+                  #   requireAdmin.ts (after requireAuth — 403 unless UserProfile.role is 'admin')
+    models/       # UserProfile.ts (sub, name, email, avatarUrl, preferences, role 'user'|'admin' set by hand in Atlas — upserted from JWT on every login),
+                  #   Trip.ts (+ ownerSub, sharedWith[], status, planStages: Mixed), Loadout.ts (+ ownerSub; rebuild pending),
+                  #   GearProduct.ts (shared catalog — brand, name, category, variants[{label, weightGrams}], sidedness/volumeL,
+                  #     status unverified|verified, brandKey + unique searchKey from utils/gearKeys.ts),
+                  #   GearSuggestion.ts (proposed product changes; pending → approved/rejected by an admin),
+                  #   GearItem.ts (a user's closet item — productId + variantId, or homemade; overrides, color, notes, defaultUse, retired),
+                  #   JournalDay.ts (+ wildlife[], companions[]),
                   #   Notification.ts (toSub, fromSub, fromName, type, tripId, tripTitle, read, status),
                   #   AiUsage.ts (sub, yearMonth, count, tripId? — per-user rows + a GLOBAL_USAGE_SUB sentinel row for the global monthly ceiling),
                   #   PlanFood.ts (tripId, sub, data — each person's own Food stage; unique per trip+sub)
                   #   Migration.ts (_id = migration name, completedAt — marks one-off startup migrations done; services/migrationService.ts `runOnce`)
     routes/       # auth.ts (register + login local-dev only; GET /me, PUT/DELETE /me/avatar, PUT /me/preferences),
                   #   trips.ts (+ GET/PUT /:id/food, POST /:id/permits/suggest, POST /:id/permits/lookup, POST /:id/permits/zone-product),
-                  #   loadouts.ts, gearItems.ts, journalDays.ts, journalScan.ts,
+                  #   loadouts.ts, gearItems.ts (closet), gearCatalog.ts (/api/gear — catalog search/add/AI lookup, suggestions, admin review),
+                  #   journalDays.ts, journalScan.ts,
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
                   #   food.ts (POST /macros — AI-assisted macro lookup), aiUsage.ts (GET / — per-user quota summary)
     utils/        # logger.ts (pino — JSON in prod, pino-pretty in dev; toError), lifecycleLogging.ts (process + Mongo events),
@@ -208,7 +214,10 @@ server/
                   #   objectId.ts (validObjectId; rejectInvalidId for `router.param('id', …)`),
                   #   rateLimit.ts (createRateLimiter — every limiter skips when RATE_LIMITS_DISABLED=true AND NODE_ENV=test — vitest + Playwright set both; NEVER in SSM/prod),
                   #   isPlainObject.ts (shared non-null, non-array object guard),
-                  #   waypoints.ts (WAYPOINT_TYPES enum mirrored from src/types + parseWaypoints validator)
+                  #   waypoints.ts (WAYPOINT_TYPES enum mirrored from src/types + parseWaypoints validator),
+                  #   aiResponse.ts (answerText + extractJsonObject for Claude web-search answers),
+                  #   gearConstants.ts (GEAR_CATEGORIES — mirror in src/types — uses, limits), gearKeys.ts (catalog matching + near-duplicates),
+                  #   gearProductInput.ts / gearItemInput.ts (body validators; salvageProductChanges for AI output)
     app.ts        # createApp() — Express app, no DB connect/listen (tests drive it via supertest); trust proxy 1 (CloudFront);
                   #   /api/auth, /health, /api/health, /api/client-errors public, all other routes behind requireAuth
     index.ts      # dotenv, lifecycle logging, MongoDB connect, startup migrations (legacy food, legacy bare-sub sharedWith → { sub, role }), then listen
@@ -265,13 +274,24 @@ docker compose.yml  # Four services on larchbound-net:
 | GET/POST       | `/api/journal-days?tripId=` | List entries for a trip / create entry                |
 | PUT/DELETE     | `/api/journal-days/:id`     | Update / delete a journal entry                       |
 
-**Loadouts & gear (all require JWT; scoped to ownerSub)**
+**Gear catalog (all require JWT; shared by every user)** — weights are grams throughout; the client converts per `unitSystem`.
+| Method | Path | Description |
+|--------|------|-------------|
+| GET    | `/api/gear/catalog?q=[&status=]` | Products whose brand + name contain every word of `q`, verified first (20 max, 60 req/min). `status` alone lists that status (the admin's unverified queue). |
+| POST   | `/api/gear/catalog` | `{ product, allowNearDuplicates?, source? }` — adds an `unverified` product. 409 `{ duplicates }` for same-brand look-alikes unless `allowNearDuplicates`; an exact brand + name match always 409s. |
+| POST   | `/api/gear/catalog/lookup` | `{ query }` — AI pre-fill (web search; counts against the AI quota) → `{ product, confidence, duplicates }`. |
+| POST   | `/api/gear/catalog/:id/suggestions` | `{ changes, note? }` — propose a correction for admin review. |
+| PATCH  | `/api/gear/catalog/:id` | **Admin.** `{ changes?, status? }` — edit and/or verify a product. Variants sent with their `id` keep it (closet items point at variant ids). |
+| GET    | `/api/gear/suggestions?status=` | **Admin.** Review queue (default `pending`), oldest first, each with its `product`. |
+| POST   | `/api/gear/suggestions/:id/approve` · `/reject` | **Admin.** Approve applies the changes for everyone; reject takes an optional `note`. |
+
+**Closet, loadouts (all require JWT; scoped to the caller)**
 | Method         | Path                  | Description                                    |
 |----------------|-----------------------|------------------------------------------------|
-| GET/POST       | `/api/loadouts`       | List / create loadouts (populates items)       |
+| GET/POST       | `/api/gear-items`     | The caller's closet / add an item: `productId` + `variantId` (required when the product has sizes), or homemade with `overrides.name` + `overrides.category`. Each item comes back with its `product` and `resolved` (name, brand, category, weightGrams, catalogWeightGrams, modified). |
+| GET/PUT/DELETE | `/api/gear-items/:id` | Read / update / delete (404 if not the caller's). PUT replaces `overrides` wholesale; `null` clears color/notes/purchaseDate. |
+| GET/POST       | `/api/loadouts`       | List / create loadouts (populates items) — rebuild pending (Gear phase 3) |
 | GET/PUT/DELETE | `/api/loadouts/:id`   | Read / update / delete loadout                 |
-| GET/POST       | `/api/gear-items`     | List / create gear items                       |
-| GET/PUT/DELETE | `/api/gear-items/:id` | Read / update / delete gear item               |
 
 **Users (all require JWT)**
 | Method | Path                    | Description                                                                                                      |
