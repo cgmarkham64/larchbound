@@ -40,6 +40,12 @@ describe('foodWeightGrams', () => {
     expect(foodWeightGrams(food)).toBe(567) // 20 oz
   })
 
+  it('counts a null qty as one, like the Food stage, and a zero qty as none', () => {
+    const meals = (qty: unknown) => ({ meals: [{ n: 1, items: { breakfast: [{ weightOz: 10, qty }] } }] })
+    expect(foodWeightGrams(meals(null))).toBe(283)
+    expect(foodWeightGrams(meals(0))).toBe(0)
+  })
+
   it('reads legacy rows by their own weightOz, and anything malformed as zero', () => {
     expect(foodWeightGrams({ meals: [{ n: 1, weightOz: 10 }] })).toBe(283)
     expect(foodWeightGrams(null)).toBe(0)

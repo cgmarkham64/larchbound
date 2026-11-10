@@ -10,11 +10,9 @@ const PLANNING_TRIP = {
   endDate: isoDateFromToday(7),
   status: 'planning',
 }
-// What a trip planned before Gear became "coming soon" has stored.
+// Group gear saved through the API before the stage's UI exists.
 const SAVED_GEAR = {
-  categories: [],
-  unlockChecklist: [{ text: 'Shelter packed', done: true }],
-  selectedCanId: 'bv500',
+  groupItems: [{ id: 'stove-1', name: 'Shared stove', category: 'kitchen', weightGrams: 200, qty: 1, carriedBySub: null }],
 }
 
 test('Gear shows a placeholder, stays out of progress, and keeps what was saved', async ({ loggedInPage: page, testUser }) => {
@@ -27,7 +25,7 @@ test('Gear shows a placeholder, stays out of progress, and keeps what was saved'
 
   await openStage(page, tripId, STAGE.gear.n, STAGE.gear.heading)
   await expect(page.getByRole('heading', { name: 'Coming soon' })).toBeVisible()
-  await expect(page.getByText('Shelter packed')).toBeHidden()
+  await expect(page.getByText('Shared stove')).toBeHidden()
 
   await openStage(page, tripId, STAGE.weather.n, STAGE.weather.heading)
   await expectAutosaved(page, () => page.getByPlaceholder(WEATHER_NOTES_PLACEHOLDER).fill('Larches should be peak gold'))

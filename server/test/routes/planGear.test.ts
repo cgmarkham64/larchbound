@@ -4,7 +4,7 @@ import { Loadout } from '../../src/models/Loadout'
 import { PlanGear } from '../../src/models/PlanGear'
 import { Trip } from '../../src/models/Trip'
 import { setupTestDb } from '../helpers'
-import { clientsFor, seedProfiles, seedSharedTrip, USERS } from '../fixtures'
+import { clientsFor, seedProfiles, seedSharedTrip, tripBody, USERS } from '../fixtures'
 
 setupTestDb()
 
@@ -138,6 +138,38 @@ describe('group gear', () => {
   it('treats a carrier who is not on the trip as unassigned', async () => {
     await saveGroupGear(as.owner, { groupItems: [groupItem({ carriedBySub: USERS.stranger.sub })] })
     expect(await storedGear()).toEqual({ groupItems: [groupItem({ carriedBySub: null })] })
+  })
+
+  it('checks group gear on a new trip too, where the owner is the only member', async () => {
+    const create = (planStages: unknown) => as.owner.post('/api/trips').send({ ...tripBody, planStages })
+    const bad = await create({ gear: { groupItems: [groupItem({ weightGrams: -1 })] } })
+    expect(bad.body.error).toBe('Group item 0 weight must be a number from 0 to 50000')
+    expect((await create({ packing: {} })).body.error).toBe('Unknown plan stage: packing')
+
+    const { body } = await create({ gear: { groupItems: [groupItem()], selectedCanId: 'old' } })
+    expect((await Trip.findById(body._id).lean())?.planStages?.gear).toEqual({ groupItems: [groupItem({ carriedBySub: null })] })
+  })
+
+  it('unassigns what a member carried when they leave or are removed', async () => {
+    await saveGroupGear(as.owner, { groupItems: [
+      groupItem(), groupItem({ id: 'pot', carriedBySub: USERS.viewer.sub }), groupItem({ id: 'rope', carriedBySub: USERS.owner.sub }),
+    ] })
+    await as.owner.delete(`/api/trips/${tripId}/share/${USERS.editor.sub}`)
+    await as.viewer.delete(`/api/trips/${tripId}/leave`)
+    expect(await storedGear()).toEqual({ groupItems: [
+      groupItem({ carriedBySub: null }), groupItem({ id: 'pot', carriedBySub: null }), groupItem({ id: 'rope', carriedBySub: USERS.owner.sub }),
+    ] })
+  })
+
+  it('leaves a trip with no group gear alone when a member is removed', async () => {
+    await as.owner.delete(`/api/trips/${tripId}/share/${USERS.editor.sub}`)
+    const stored = await Trip.findById(tripId).lean()
+    expect(stored?.planStages?.gear).toBeUndefined()
+    expect(stored?.sharedWith.map((e: { sub: string }) => e.sub)).toEqual([USERS.viewer.sub])
+
+    await Trip.collection.updateOne({ _id: stored?._id }, { $unset: { planStages: '' } })
+    await as.viewer.delete(`/api/trips/${tripId}/leave`)
+    expect(await Trip.collection.findOne({ _id: stored?._id })).not.toHaveProperty('planStages')
   })
 
   it('400s a bad item or a repeated id', async () => {

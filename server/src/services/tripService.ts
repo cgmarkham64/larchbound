@@ -102,23 +102,27 @@ export async function getTripForUser(tripId: string, sub: string) {
 }
 
 /** Stages whose shared slice is cleaned or validated before it's stored. */
-function sharedStageValue(key: string, value: unknown, trip: TripDoc): unknown {
+function sharedStageValue(key: string, value: unknown, isMember: (sub: string) => boolean): unknown {
   if (key === 'food') return sharedFoodPatch(value)
-  if (key === 'gear') return parseSharedGear(value, (sub) => canRead(trip, sub))
+  if (key === 'gear') return parseSharedGear(value, isMember)
   return value
+}
+
+/** The stages in `planStages`, each checked and cleaned; unknown stage keys are a 400. */
+function sharedStages(planStages: unknown, isMember: (sub: string) => boolean): Record<string, unknown> {
+  if (!isPlainObject(planStages)) throw new HttpError(400, 'planStages must be an object')
+  return Object.fromEntries(Object.entries(planStages).map(([key, value]) => {
+    if (!(STAGE_IDS as readonly string[]).includes(key)) throw new HttpError(400, `Unknown plan stage: ${key}`)
+    return [key, sharedStageValue(key, value, isMember)]
+  }))
 }
 
 // Each stage is written to its own path so editors working on different stages
 // don't overwrite each other — the client only sends the stages that changed.
 function stagePatchUpdate(planStages: unknown, trip: TripDoc): Record<string, unknown> {
   if (planStages === undefined) return {}
-  if (!isPlainObject(planStages)) throw new HttpError(400, 'planStages must be an object')
-  const update: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(planStages)) {
-    if (!(STAGE_IDS as readonly string[]).includes(key)) throw new HttpError(400, `Unknown plan stage: ${key}`)
-    update[`planStages.${key}`] = sharedStageValue(key, value, trip)
-  }
-  return update
+  const stages = sharedStages(planStages, (sub) => canRead(trip, sub))
+  return Object.fromEntries(Object.entries(stages).map(([key, value]) => [`planStages.${key}`, value]))
 }
 
 // trip.set() treats a dotted key as a path, so `"planStages.food.meals"` would
@@ -137,7 +141,9 @@ function directFieldUpdate(body: Record<string, unknown>): Record<string, unknow
 export async function createTrip(sub: string, body: Record<string, unknown>) {
   rejectPathKeys(body)
   const waypoints = 'waypoints' in body ? { waypoints: parseWaypoints(body.waypoints) } : {}
-  return Trip.create({ ...body, ...waypoints, ownerSub: sub, sharedWith: [] })
+  // A new trip's only member is its owner.
+  const stages = body.planStages !== undefined ? { planStages: sharedStages(body.planStages, (s) => s === sub) } : {}
+  return Trip.create({ ...body, ...waypoints, ...stages, ownerSub: sub, sharedWith: [] })
 }
 
 type TripDoc = InstanceType<typeof Trip>
@@ -265,17 +271,33 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
   const stored = await applyUpdate(trip, loadedSharedWith, update)
   return populateTripUsers(toTripLean(stored))
 }
+const GROUP_ITEMS = '$planStages.gear.groupItems'
+
+/**
+ * planStages with nothing in the group gear left assigned to `sub`. Rewritten
+ * whole, and only when there's a group list: setting the nested path directly
+ * would create an empty `planStages.gear` on every trip without one.
+ */
+function unassignCarrier(sub: string) {
+  const unassigned = {
+    $cond: [{ $eq: ['$$this.carriedBySub', { $literal: sub }] }, { $mergeObjects: ['$$this', { carriedBySub: null }] }, '$$this'],
+  }
+  const gear = { $mergeObjects: ['$planStages.gear', { groupItems: { $map: { input: GROUP_ITEMS, in: unassigned } } }] }
+  return { $cond: [{ $isArray: GROUP_ITEMS }, { $mergeObjects: ['$planStages', { gear }] }, '$planStages'] }
+}
+
 /**
  * Drops a member from sharedWith in either shape (legacy bare sub or
  * { sub, role }) — a `$pull: { sharedWith: { sub } }` misses the bare form and
- * would leave a removed member with access. `$literal` keeps a sub that starts
- * with `$` from being read as a field path.
+ * would leave a removed member with access — and unassigns the group gear they
+ * were carrying, in the same write. `$literal` keeps a sub that starts with `$`
+ * from being read as a field path.
  */
 export async function removeMember(tripId: Types.ObjectId, sub: string): Promise<void> {
   const notMember = { $and: [{ $ne: ['$$this', { $literal: sub }] }, { $ne: ['$$this.sub', { $literal: sub }] }] }
   await Trip.collection.updateOne(
     { _id: tripId },
-    [{ $set: { sharedWith: { $filter: { input: '$sharedWith', cond: notMember } } } }],
+    [{ $set: { sharedWith: { $filter: { input: '$sharedWith', cond: notMember } }, planStages: unassignCarrier(sub) } }],
   )
 }
 

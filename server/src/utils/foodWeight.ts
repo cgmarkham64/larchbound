@@ -1,6 +1,5 @@
 import { isPlainObject } from './isPlainObject'
-
-const GRAMS_PER_OUNCE = 28.349523125
+import { GRAMS_PER_OUNCE } from './units'
 
 function nonNegative(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
@@ -8,7 +7,8 @@ function nonNegative(value: unknown): number {
 
 function itemOunces(item: unknown): number {
   if (!isPlainObject(item)) return 0
-  const qty = item.qty === undefined ? 1 : nonNegative(item.qty)
+  // Missing or null means one, as the Food stage counts it.
+  const qty = item.qty === undefined || item.qty === null ? 1 : nonNegative(item.qty)
   return nonNegative(item.weightOz) * qty
 }
 

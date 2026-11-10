@@ -80,19 +80,21 @@ function checkVariant(product: ProductLean | null, variantId: string | undefined
   if (!product.variants.some((v) => v._id.equals(variantId))) throw new HttpError(400, 'Unknown size for this product')
 }
 
-/** The caller's closet, each item with its catalog product and resolved name/weight. */
-export async function listMyGear(sub: string) {
-  const items = await GearItem.find({ ownerSub: sub }).sort({ createdAt: 1 }).lean()
+/** The caller's closet items matching `filter`, oldest first, each with its catalog product and resolved name/weight. */
+async function findResolvedGear(sub: string, filter: Record<string, unknown> = {}) {
+  const items = await GearItem.find({ ...filter, ownerSub: sub }).sort({ createdAt: 1 }).lean()
   const products = await productsById(items.map((item) => item.productId))
   return items.map((item) => withProduct(item, products.get(String(item.productId)) ?? null))
 }
 
-/** Those of `ids` that are the caller's own closet items, resolved; anyone else's are left out. */
+/** The caller's whole closet. */
+export function listMyGear(sub: string) {
+  return findResolvedGear(sub)
+}
+
+/** Those of `ids` that are the caller's own closet items; anyone else's are left out. */
 export async function findMyGearItems(sub: string, ids: Array<Types.ObjectId | string>) {
-  if (ids.length === 0) return []
-  const items = await GearItem.find({ _id: { $in: ids }, ownerSub: sub }).lean()
-  const products = await productsById(items.map((item) => item.productId))
-  return items.map((item) => withProduct(item, products.get(String(item.productId)) ?? null))
+  return ids.length === 0 ? [] : findResolvedGear(sub, { _id: { $in: ids } })
 }
 
 async function findOwnItem(sub: string, itemId: string) {
