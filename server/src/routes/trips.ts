@@ -9,6 +9,9 @@ import {
   listTripsForUser, getTripForUser, createTrip, updateTrip, removeMember,
 } from '../services/tripService'
 import { getMyFood, saveMyFood, deleteTripFood, deleteMemberFood } from '../services/planFoodService'
+import { getMyGear, packLoadout, saveMyGear, deleteTripGear, deleteMemberGear } from '../services/planGearService'
+import { partyTotals } from '../services/gearPartyService'
+import { parseLoadoutPick, parsePackEntries } from '../utils/planGearInput'
 import { suggestPermits, lookupPermit, pickZoneProduct } from '../services/permitService'
 import type { PermitLink, ZoneProductInput } from '../services/permitService'
 import { rejectInvalidId } from '../utils/objectId'
@@ -45,6 +48,30 @@ router.get('/:id/food', asyncRoute(async (req, res) => {
 router.put('/:id/food', asyncRoute(async (req, res) => {
   const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
   res.json({ food: await saveMyFood(trip, req.user.sub, (req.body as { food?: unknown }).food) })
+}))
+
+// ─── Per-person gear ──────────────────────────────────────────────────────────
+
+router.get('/:id/gear', asyncRoute(async (req, res) => {
+  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  res.json({ gear: await getMyGear(trip, req.user.sub) })
+}))
+
+router.put('/:id/gear', asyncRoute(async (req, res) => {
+  const entries = parsePackEntries(req.body)
+  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  res.json({ gear: await saveMyGear(trip, req.user.sub, entries) })
+}))
+
+router.post('/:id/gear/loadout', asyncRoute(async (req, res) => {
+  const loadoutId = parseLoadoutPick(req.body)
+  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  res.json({ gear: await packLoadout(trip, req.user.sub, loadoutId) })
+}))
+
+router.get('/:id/gear/party', asyncRoute(async (req, res) => {
+  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  res.json({ members: await partyTotals(trip) })
 }))
 
 router.post('/:id/share', asyncRoute(async (req, res) => {
@@ -91,6 +118,7 @@ router.delete('/:id/leave', asyncRoute(async (req, res) => {
 
   await removeMember(trip._id, req.user.sub)
   await deleteMemberFood(req.params.id as string, req.user.sub)
+  await deleteMemberGear(req.params.id as string, req.user.sub)
   res.status(204).send()
 }))
 
@@ -101,6 +129,7 @@ router.delete('/:id/share/:sub', asyncRoute(async (req, res) => {
 
   await removeMember(trip._id, req.params.sub as string)
   await deleteMemberFood(req.params.id as string, req.params.sub as string)
+  await deleteMemberGear(req.params.id as string, req.params.sub as string)
 
   // Cancel any pending invite so the removed user can't accept it after revocation
   await Notification.deleteMany({
@@ -120,6 +149,7 @@ router.delete('/:id', asyncRoute(async (req, res) => {
   await trip.deleteOne()
   await JournalDay.deleteMany({ tripId: req.params.id })
   await deleteTripFood(req.params.id as string)
+  await deleteTripGear(req.params.id as string)
   res.status(204).send()
 }))
 

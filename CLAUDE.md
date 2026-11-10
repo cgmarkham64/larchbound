@@ -225,9 +225,11 @@ server/
                   #   Notification.ts (toSub, fromSub, fromName, type, tripId, tripTitle, read, status),
                   #   AiUsage.ts (sub, yearMonth, count, tripId? — per-user rows + a GLOBAL_USAGE_SUB sentinel row for the global monthly ceiling),
                   #   PlanFood.ts (tripId, sub, data — each person's own Food stage; unique per trip+sub)
+                  #   PlanGear.ts (tripId, sub, sourceLoadoutId/Name, items[] — each person's own pack; name/category/weight frozen when packed;
+                  #     addedForTrip / leftHome flags; unique per trip+sub)
                   #   Migration.ts (_id = migration name, completedAt — marks one-off startup migrations done; services/migrationService.ts `runOnce`)
     routes/       # auth.ts (register + login local-dev only; GET /me, PUT/DELETE /me/avatar, PUT /me/preferences),
-                  #   trips.ts (+ GET/PUT /:id/food, POST /:id/permits/suggest, POST /:id/permits/lookup, POST /:id/permits/zone-product),
+                  #   trips.ts (+ GET/PUT /:id/food, GET/PUT /:id/gear, POST /:id/gear/loadout, GET /:id/gear/party, POST /:id/permits/suggest, POST /:id/permits/lookup, POST /:id/permits/zone-product),
                   #   loadouts.ts (the caller's loadouts), gearItems.ts (closet), gearCatalog.ts (/api/gear — catalog search/add/AI lookup, suggestions, admin review),
                   #   journalDays.ts, journalScan.ts,
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
@@ -242,7 +244,9 @@ server/
                   #   aiResponse.ts (answerText + extractJsonObject for Claude web-search answers),
                   #   gearConstants.ts (GEAR_CATEGORIES — mirror in src/types — uses, limits), gearKeys.ts (catalog matching + near-duplicates),
                   #   gearVariants.ts (reconcileVariants — product size edits keep the ids closet items point at),
-                  #   gearProductInput.ts / gearItemInput.ts (body validators; salvageProductChanges for AI output)
+                  #   gearProductInput.ts / gearItemInput.ts / loadoutInput.ts / planGearInput.ts (body validators; salvageProductChanges for AI output;
+                  #     parseSharedGear validates the planStages.gear group list), packTotals.ts (base/worn/consumable + group gear per carrier),
+                  #     foodWeight.ts (a PlanFood's total meal weight in grams)
     app.ts        # createApp() — Express app, no DB connect/listen (tests drive it via supertest); trust proxy 1 (CloudFront);
                   #   /api/auth, /health, /api/health, /api/client-errors public, all other routes behind requireAuth
     index.ts      # dotenv, lifecycle logging, MongoDB connect, startup migrations (legacy food, legacy bare-sub sharedWith → { sub, role }), then listen
@@ -287,6 +291,9 @@ docker compose.yml  # Four services on larchbound-net:
 | GET/POST       | `/api/trips`     | List owned+shared trips / create trip (ownerSub set server-side)                                                                                                                                                                                                                                                  |
 | GET/PUT/DELETE | `/api/trips/:id` | Read (owner or shared) / update (owner or `edit`-role collaborator; `read` role gets 403) / delete (owner only). GET and PUT responses populate `sharedWith` as `{ sub, name, role }[]`. GET (list and single) also returns `pendingInvites: { sub, name, role }[]` — unaccepted share invites, owner only. PUT accepts `gpxPlanned` and `gpxTracks`; `waypoints` (POST and PUT) are validated by `parseWaypoints()` (`server/src/utils/waypoints.ts`) — known `WaypointType`s only, lat/lon in range, else 400; non-owners cannot overwrite `sharedWith`. `planStages` in a PUT is a **patch** — each stage key is `$set` to its own path, so collaborators editing different stages don't clobber each other; unknown stage keys are a 400. |
 | GET/PUT        | `/api/trips/:id/food` | The caller's **own** Food stage (`{ food }`) — meals, targets, resupply status. Any collaborator incl. viewers; never visible to others. The shared `planStages.food` holds only `bearCanNeed`. Legacy trip-level meals are moved into the owner's PlanFood by `migrateAllLegacyFood()` at API startup (before listening) — runs once, then a `migrations` marker row skips it. Personal keys in a `planStages.food` patch are stripped. The client parses the response with a lenient Zod schema (`src/lib/planFood.ts`) that accepts legacy meal shapes. Deleted with the trip / when the member leaves or is removed. |
+| GET/PUT        | `/api/trips/:id/gear` | The caller's **own** pack (`{ gear }`), any collaborator incl. viewers. The first GET copies in their default loadout (not on a `complete` trip; `{ gear: null }` if they have none). PUT `{ items: [{ gearItemId, qty, use, leftHome }] }` — already-packed items keep their frozen copy, new ones are copied from the caller's own closet (400 otherwise) and marked `addedForTrip`; the client never sends names or weights. Saved loadouts are never changed. Deleted with the trip / when the member leaves or is removed. |
+| POST           | `/api/trips/:id/gear/loadout` | `{ loadoutId }` — replace the caller's pack with a fresh copy of one of their loadouts (404 if not theirs). |
+| GET            | `/api/trips/:id/gear/party` | `{ members: [{ sub, name, role, hasPack, baseGrams, wornGrams, consumableGrams, groupGrams, foodGrams }] }` — everyone's totals, never their items or meals. Group gear is `planStages.gear.groupItems[{ id, name, category, sidedness?, weightGrams, qty, carriedBySub, gearItemId? }]` (editors, via the stage patch; validated, other keys dropped, a carrier no longer on the trip saved as `null`). |
 | POST           | `/api/trips/:id/share` | Send a collaboration invite notification to a user by `sub` (owner only); idempotent; does not add to `sharedWith` directly. |
 | DELETE         | `/api/trips/:id/share/:sub` | Remove a collaborator (owner only); also cancels any pending invite notification for that user. |
 | POST           | `/api/trips/:id/permits/suggest` | (Permit AI endpoints require edit access.) AI-powered permit resource scan — returns `{ links: PermitLink[] }` (url, title, description, tier) for the trip's route area. |

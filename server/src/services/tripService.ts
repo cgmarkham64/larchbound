@@ -5,6 +5,7 @@ import { HttpError } from '../utils/routeHelpers'
 import { isPlainObject } from '../utils/isPlainObject'
 import { sharedFoodPatch } from './planFoodService'
 import { parseWaypoints } from '../utils/waypoints'
+import { parseSharedGear } from '../utils/planGearInput'
 import { withPendingInvites } from './pendingInviteService'
 import { runOnce } from './migrationService'
 
@@ -100,15 +101,22 @@ export async function getTripForUser(tripId: string, sub: string) {
   return withInvites
 }
 
+/** Stages whose shared slice is cleaned or validated before it's stored. */
+function sharedStageValue(key: string, value: unknown, trip: TripDoc): unknown {
+  if (key === 'food') return sharedFoodPatch(value)
+  if (key === 'gear') return parseSharedGear(value, (sub) => canRead(trip, sub))
+  return value
+}
+
 // Each stage is written to its own path so editors working on different stages
 // don't overwrite each other — the client only sends the stages that changed.
-function stagePatchUpdate(planStages: unknown): Record<string, unknown> {
+function stagePatchUpdate(planStages: unknown, trip: TripDoc): Record<string, unknown> {
   if (planStages === undefined) return {}
   if (!isPlainObject(planStages)) throw new HttpError(400, 'planStages must be an object')
   const update: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(planStages)) {
     if (!(STAGE_IDS as readonly string[]).includes(key)) throw new HttpError(400, `Unknown plan stage: ${key}`)
-    update[`planStages.${key}`] = key === 'food' ? sharedFoodPatch(value) : value
+    update[`planStages.${key}`] = sharedStageValue(key, value, trip)
   }
   return update
 }
@@ -252,7 +260,7 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
 
   rejectPathKeys(body)
   const loadedSharedWith: unknown[] = trip.toObject().sharedWith ?? []
-  const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(body.planStages) }
+  const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(body.planStages, trip) }
   const update = mergeUpdates(await castFieldUpdate(trip, sub, body), directUpdate)
   const stored = await applyUpdate(trip, loadedSharedWith, update)
   return populateTripUsers(toTripLean(stored))
