@@ -3,10 +3,15 @@
 # E2E: Playwright against the real API + Vite, on an in-memory MongoDB.
 name: CI
 
+# Docs-only and deploy-script-only changes skip CI.
 on:
   pull_request:
+    paths-ignore: &docs-only
+      - '**.md'
+      - 'deploy/**'
   push:
     branches: [main]
+    paths-ignore: *docs-only
 
 # A new push to the same PR/branch cancels the run already in flight.
 concurrency:
@@ -86,10 +91,14 @@ jobs:
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/test/mongoVersion.ts') }}
       # Keyed on the lockfile, so a Playwright upgrade fetches the matching browser.
       - uses: actions/cache@v6
+        id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+      # The browser is cached; its system libraries (apt) aren't, so only those install every run.
+      - run: npx playwright install chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+      - run: npx playwright install-deps chromium
       - run: npx playwright test
       - uses: actions/upload-artifact@v7
         if: failure()
