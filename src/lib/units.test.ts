@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   cToF, fmtDist, fmtElevAbs, fmtElevGain, fmtElevLoss, fmtTemp, fmtWind, fromDisplayDist, fromDisplayElevGain,
   fromDisplayTemp, fToC, ftToM, kmhToMph, kmToMiles, milesToKm, mphToKmh, mToFt, toDisplayDist, toDisplayElevGain,
-  toDisplayTemp,
+  toDisplayTemp, fmtItemWeight, fmtTotalWeight, toDisplayItemWeight, fromDisplayItemWeight, gToOz, ozToG,
 } from './units'
 
 describe('conversions', () => {
@@ -64,5 +64,24 @@ describe('form values', () => {
     expect(toDisplayTemp(50, 'metric')).toBe('10')
     expect(fromDisplayTemp(10, 'metric')).toBe(50)
     expect(fromDisplayTemp(50, 'imperial')).toBe(50)
+  })
+})
+
+describe('gear weights', () => {
+  it('formats one item in ounces or grams', () => {
+    expect(fmtItemWeight(1110, 'imperial')).toBe('39.2 oz')
+    expect(fmtItemWeight(1110.4, 'metric')).toBe('1,110 g')
+    expect(fmtItemWeight(null, 'imperial')).toBe('—')
+  })
+
+  it('formats totals in pounds or kilograms', () => {
+    expect(fmtTotalWeight(5503, 'imperial')).toBe('12.1 lb')
+    expect(fmtTotalWeight(5503, 'metric')).toBe('5.50 kg')
+  })
+
+  it('round-trips the input value through grams', () => {
+    expect(fromDisplayItemWeight(Number(toDisplayItemWeight(1050, 'imperial')), 'imperial')).toBeCloseTo(1050, -1)
+    expect(fromDisplayItemWeight(Number(toDisplayItemWeight(1050, 'metric')), 'metric')).toBe(1050)
+    expect(ozToG(gToOz(938))).toBeCloseTo(938, 9)
   })
 })

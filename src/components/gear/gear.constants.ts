@@ -1,0 +1,58 @@
+import type { GearCategory, GearUse } from '../../types'
+
+export const GEAR_CATEGORY_LABELS: Record<GearCategory, string> = {
+  pack: 'Pack',
+  shelter: 'Shelter',
+  sleep: 'Sleep',
+  kitchen: 'Kitchen',
+  water: 'Water',
+  'food-storage': 'Food storage',
+  clothing: 'Clothing',
+  footwear: 'Footwear',
+  traction: 'Traction',
+  poles: 'Poles',
+  navigation: 'Navigation',
+  electronics: 'Electronics',
+  'first-aid': 'First aid',
+  hygiene: 'Hygiene',
+  tools: 'Tools & repair',
+  other: 'Other',
+}
+
+export const GEAR_USE_LABELS: Record<GearUse, string> = {
+  carried: 'Carried',
+  worn: 'Worn',
+  consumable: 'Consumable',
+}
+
+export const SHOW_FILTERS = [
+  { id: 'all', label: 'Everything' },
+  { id: 'modified', label: 'Modified by me' },
+  { id: 'worn', label: 'Worn' },
+  { id: 'consumable', label: 'Consumables' },
+  { id: 'unverified', label: 'Unverified in catalog' },
+  { id: 'retired', label: 'Retired' },
+] as const
+
+export type ShowFilter = (typeof SHOW_FILTERS)[number]['id']
+
+export const SORT_ORDERS = [
+  { id: 'heaviest', label: 'Heaviest first' },
+  { id: 'name', label: 'Name' },
+  { id: 'recent', label: 'Recently added' },
+] as const
+
+export type SortOrder = (typeof SORT_ORDERS)[number]['id']
+
+/** The category chip that shows every category, grouped. */
+export const ALL_CATEGORIES = 'all'
+
+export type CategoryFilter = GearCategory | typeof ALL_CATEGORIES
+
+/** Shared text input look for the gear forms. */
+export const GEAR_INPUT_CLS = 'w-full px-3 py-2 border border-border focus:border-border-mid rounded-sm text-body-sm bg-surface-2 text-text outline-none transition-[border-color] duration-[140ms] placeholder:text-text-dim'
+
+export const GEAR_LABEL_CLS = 'flex flex-col gap-1 text-body-sm text-text-mid'
+
+/** A field's validation message. */
+export const GEAR_ERROR_CLS = 'text-caption text-red'

@@ -1,3 +1,5 @@
+import type { GearCategory } from '../types'
+
 // Shared icon components for the whole app.
 // All icons use stroke="currentColor" — color is controlled by the parent's text class.
 // Fixed-size icons have no props; parameterized icons accept size and/or strokeWidth.
@@ -392,6 +394,34 @@ export function IconWind({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-text-dim shrink-0">
       <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+    </svg>
+  )
+}
+// ─── Gear categories — each item's default art when it has no photo ───────────
+
+const GEAR_CATEGORY_PATHS: Record<GearCategory, string> = {
+  pack: 'M8 7V5a4 4 0 0 1 8 0v2M6 7h12v13H6zM9 13h6',
+  shelter: 'M3 20L12 4l9 16zM12 4v16',
+  sleep: 'M3 18v-6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6M3 15h18',
+  kitchen: 'M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM9 6v2M12 5v3M15 6v2',
+  water: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z',
+  'food-storage': 'M6 5h12v15H6zM6 9h12M6 16h12',
+  clothing: 'M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3-2 2h-4z',
+  footwear: 'M3 16v-5l5-1 3 3 7 1a3 3 0 0 1 3 3v1H3z',
+  traction: 'M4 10h16M6 10l-1 4M10 10l-1 4M14 10l1 4M18 10l1 4',
+  poles: 'M8 3l-2 18M16 3l2 18M7 6h2M15 6h2',
+  navigation: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
+  electronics: 'M7 3h10v18H7zM10 18h4',
+  'first-aid': 'M4 7h16v12H4zM12 10v6M9 13h6M9 7V5h6v2',
+  hygiene: 'M9 3h6v4H9zM7 7h10v14H7zM10 12h4',
+  tools: 'M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z',
+  other: 'M5 5h14v14H5zM9 12h6',
+}
+
+export function IconGearCategory({ category, size = ICON_MD, strokeWidth = 1.8 }: { category: GearCategory; size?: number; strokeWidth?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={GEAR_CATEGORY_PATHS[category]} />
     </svg>
   )
 }
