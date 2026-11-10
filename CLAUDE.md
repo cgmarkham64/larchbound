@@ -85,6 +85,8 @@ src/
                   #   notifications.ts (fetchNotifications, acceptInvite, declineInvite, markAllRead, dismissNotification),
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
                   #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema),
+                  #   gear.ts (Zod-parsed GearProduct / GearItem; catalog search, AI lookup, create — a 409 returns its duplicates; closet CRUD),
+                  #   units.ts (+ gear weights: grams in, fmtItemWeight oz/g, fmtTotalWeight lb/kg),
                   #   utils.ts (initials, extractApiError — shared across components),
                   #   dates.ts (localIsoDate — the browser-local yyyy-mm-dd; never toISOString().slice(0, 10) for a calendar day),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
@@ -92,12 +94,13 @@ src/
                   #   trips.tsx, login.tsx, register.tsx,
                   #   map.tsx, photos.tsx, gear.tsx,
                   #   plan.tsx (validateSearch for ?id= param)
-  pages/          # LandingPage (public `/`), LoginPage, RegisterPage, TripsPage (`/trips`), MapPage, PhotosPage, GearPage,
+  pages/          # LandingPage (public `/`), LoginPage, RegisterPage, TripsPage (`/trips`), MapPage, PhotosPage,
+                  #   GearPage (`/gear` — Closet tab live, Loadouts "Coming soon"; Add gear + item dialogs),
                   #   PlanPage (auto-creates a plan if no ?id= then renders PlanWizard),
                   #   NotFoundPage (router `defaultNotFoundComponent`; "Off trail" card in AuthLayout)
   store/          # auth.ts (Zustand — token, user {id, email, name, avatarUrl}, updateUser, clearAuth)
   types/          # index.ts (Trip [+ ownerSub, sharedWith: {sub,name}[], pendingInvites (owner only)], JournalDay [+ wildlife?, companions?],
-                  #            AppNotification, Photo, GearItem, GearCategory, Loadout,
+                  #            AppNotification, Photo, GEAR_CATEGORIES / GearCategory + GEAR_USES (mirror server gearConstants.ts),
                   #            GpxTrack, GpxTrackEntry, Waypoint, WaypointType), auth.ts (User, AuthResponse)
   components/
     icons.tsx     # Shared SVG icon library for the whole app — import from here, never define icons inline.
@@ -106,6 +109,17 @@ src/
                   #     IconPackage, IconDroplets, IconPencil, IconLock, IconGear, IconBell (size param),
                   #     IconDownload, IconFile, IconCircle.
                   #   Waypoint/contextual (amber-colored): IconTent, IconMountain, IconWater, IconSun.
+                  #   IconGearCategory({ category }) — one per gear category; a closet item's default art.
+    gear/         # The /gear page. ClosetView (sticky ClosetToolbar search/Show/Sort + CategoryChips; ClosetCategoryGroup boxes
+                  #     sized to their GearCards, flowing side by side and wrapping), closet.helpers.ts (filter/sort/group/totals),
+                  #   AddGearDialog + useAddGear (search → pick | AI lookup | enter manually | homemade → save; look-alikes shown
+                  #     by DuplicateBanner, then "Mine's different" saves anyway — an exact brand+name match can only be used;
+                  #     a product added before a failed closet save is remembered, so the retry only saves the item), CatalogSearchStep, ExistingProductStep,
+                  #     NewProductStep, HomemadeStep, StepFooter,
+                  #   GearItemDialog + useGearItemActions (edit own fields, retire, delete; the weight box shows a rounded copy, so the
+                  #     saved grams are only replaced when the typed text changed; Retire saves the form too), useSaveError (shared),
+                  #   MineFields / CatalogEntryFields / SizeFields / HomemadeFields (React Hook Form + useFormContext),
+                  #   gearForms.schema.ts (Zod) + gearForms.helpers.ts (form values ↔ API, weights in the user's unit), gear.constants.ts
     journal/      # DaySelector.tsx, JournalSection.tsx (wildlife + companions panels;
                   #   companions always searches LarchBound users as you type; amber chip = user; auto-shares on save)
     layout/       # IconRail.tsx (nav rail — BrandMark tile header + notification bell + account avatar + sign-out),
@@ -158,7 +172,8 @@ src/
                   #   useDebounce.ts (generic debounce hook used in search inputs),
                   #   useDocumentTitle.ts (tab title, most specific first: "Enchantments · Plan · LarchBound"; call in every page),
                   #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips),
-                  #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage)
+                  #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage),
+                  #   useGear.ts (useGearItems + create/update/delete patching the closet cache — or refetching if it never loaded; useCatalogSearch, useCatalogLookup, useCreateCatalogProduct)
   router.tsx      # TanStack Router instance
 ```
 
@@ -177,7 +192,7 @@ e2e/
   dates.ts        # isoDateFromToday (local days, via src/lib/dates.ts)
   fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
   *.spec.ts       # auth, trip-plan (Route → Food + reload), plan-roles (viewer read-only, concurrent editor/owner stage edits),
-                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (placeholder), not-found;
+                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (placeholder), gear-closet (homemade, catalog pick + trimmed weight, look-alike warning), not-found;
                   #   prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 

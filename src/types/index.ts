@@ -1,37 +1,20 @@
 // ─── Gear ────────────────────────────────────────────────────────────────────
 
-export type GearCategory =
-  | 'shelter'
-  | 'sleep'
-  | 'clothing'
-  | 'footwear'
-  | 'navigation'
-  | 'nutrition'
-  | 'hydration'
-  | 'first-aid'
-  | 'tools'
-  | 'electronics'
-  | 'other'
+// Mirrors GEAR_CATEGORIES in server/src/utils/gearConstants.ts — the server
+// rejects anything else. Order is the closet's display order. The response
+// shapes (catalog products, closet items) are Zod-inferred in src/lib/gear.ts.
+export const GEAR_CATEGORIES = [
+  'pack', 'shelter', 'sleep', 'kitchen', 'water', 'food-storage',
+  'clothing', 'footwear', 'traction', 'poles', 'navigation', 'electronics',
+  'first-aid', 'hygiene', 'tools', 'other',
+] as const
 
-export interface GearItem {
-  id: string
-  name: string
-  category: GearCategory
-  brand?: string
-  weightGrams?: number
-  isWorn?: boolean // worn weight vs pack weight
-  notes?: string
-  link?: string
-}
+export type GearCategory = (typeof GEAR_CATEGORIES)[number]
 
-export interface Loadout {
-  id: string
-  name: string
-  description?: string
-  items: GearItem[]
-  createdAt: string
-  updatedAt: string
-}
+/** How an owned item usually travels: carried counts toward base weight; worn and consumable don't. */
+export const GEAR_USES = ['carried', 'worn', 'consumable'] as const
+
+export type GearUse = (typeof GEAR_USES)[number]
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
 

@@ -87,3 +87,35 @@ export function toDisplayTemp(imperialF: number, sys: UnitSystem): string {
 export function fromDisplayTemp(displayVal: number, sys: UnitSystem): number {
   return sys === 'metric' ? cToF(displayVal) : displayVal
 }
+// ─── Gear weight (canonical value is grams — the gear catalog stores grams) ──
+
+const G_PER_OZ = 28.3495
+const OZ_PER_LB = 16
+const G_PER_KG = 1000
+
+export const gToOz = (g: number): number => g / G_PER_OZ
+export const ozToG = (oz: number): number => oz * G_PER_OZ
+
+/** The unit one item's weight is shown and entered in. */
+export const itemWeightUnit = (sys: UnitSystem) => sys === 'metric' ? 'g' : 'oz'
+
+/** One item's weight: ounces to a decimal place, or whole grams. */
+export function fmtItemWeight(grams: number | null | undefined, sys: UnitSystem): string {
+  if (grams == null) return '—'
+  return sys === 'metric' ? `${Math.round(grams).toLocaleString()} g` : `${gToOz(grams).toFixed(1)} oz`
+}
+
+/** A total — a closet or a pack: pounds or kilograms. */
+export function fmtTotalWeight(grams: number, sys: UnitSystem): string {
+  return sys === 'metric'
+    ? `${(grams / G_PER_KG).toFixed(2)} kg`
+    : `${(gToOz(grams) / OZ_PER_LB).toFixed(1)} lb`
+}
+
+export function toDisplayItemWeight(grams: number, sys: UnitSystem): string {
+  return sys === 'metric' ? Math.round(grams).toString() : gToOz(grams).toFixed(1)
+}
+
+export function fromDisplayItemWeight(displayVal: number, sys: UnitSystem): number {
+  return sys === 'metric' ? displayVal : ozToG(displayVal)
+}
