@@ -81,6 +81,8 @@ function parseVariants(value: unknown): VariantInput[] {
   const variants = value.map(parseVariant)
   const labels = new Set(variants.map((v) => v.label.toLowerCase()))
   if (labels.size !== variants.length) throw new HttpError(400, 'Variant labels must be unique')
+  const ids = variants.flatMap((v) => (v.id ? [v.id] : []))
+  if (new Set(ids).size !== ids.length) throw new HttpError(400, 'Variant ids must be unique')
   return variants
 }
 

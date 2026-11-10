@@ -48,6 +48,19 @@ describe('adding to the catalog', () => {
     expect(exact.status).toBe(409)
   })
 
+  it('answers a simultaneous add of the same product with the one that won', async () => {
+    const [first, second] = await Promise.all([addProduct(MARIPOSA), as.editor.post('/api/gear/catalog').send({ product: MARIPOSA })])
+    const statuses = [first.status, second.status].sort()
+    expect(statuses).toEqual([201, 409])
+    const [created, refused] = first.status === 201 ? [first, second] : [second, first]
+    expect(refused.body.duplicates.map((d: { _id: string }) => d._id)).toEqual([created.body._id])
+  })
+
+  it('400s size ids on a new product', async () => {
+    const res = await addProduct({ ...MARIPOSA, variants: [{ id: '64b000000000000000000001', label: 'Small' }] })
+    expect(res.status).toBe(400)
+  })
+
   it('400s a product without a known category', async () => {
     expect((await addProduct({ ...MARIPOSA, category: 'backpacks' })).status).toBe(400)
   })
@@ -68,10 +81,14 @@ describe('searching the catalog', () => {
     expect(await search('gossamer')).toEqual(['Gorilla 50', 'Mariposa 60'])
   })
 
-  it('returns nothing for an empty query, and lists by status for the review queue', async () => {
+  it('returns nothing for an empty query', async () => {
     expect(await search('  ')).toEqual([])
-    const unverified = await as.viewer.get('/api/gear/catalog?status=unverified')
+  })
+
+  it('lists unverified products for admins only', async () => {
+    const unverified = await admin.get('/api/gear/unverified')
     expect(unverified.body.map((p: { name: string }) => p.name)).toEqual(['Mariposa 60'])
+    expect((await as.viewer.get('/api/gear/unverified')).status).toBe(403)
   })
 })
 
@@ -125,6 +142,35 @@ describe('suggestions and admin review', () => {
       .toEqual([[sizeIds[0], 905], [sizeIds[1], 938]])
     expect((await admin.post(`/api/gear/suggestions/${suggestion._id}/approve`)).status).toBe(404)
     expect((await admin.get('/api/gear/suggestions')).body).toEqual([])
+  })
+
+  it('keeps size ids matched by label when a suggestion leaves the ids out', async () => {
+    const { body: suggestion } = await suggest({ variants: [{ label: 'small', weightGrams: 905 }, { label: 'Medium' }, { label: 'Large', weightGrams: 960 }] })
+    const { body: product } = await admin.post(`/api/gear/suggestions/${suggestion._id}/approve`)
+    expect(product.variants.slice(0, 2).map((v: { _id: string }) => v._id)).toEqual(sizeIds)
+    expect(product.variants).toHaveLength(3)
+  })
+
+  it('refuses to remove a size someone owns, and hands the suggestion back', async () => {
+    await as.editor.post('/api/gear-items').send({ productId, variantId: sizeIds[0] })
+    const { body: suggestion } = await suggest({ variants: [{ id: sizeIds[1], label: 'Medium' }] })
+
+    const res = await admin.post(`/api/gear/suggestions/${suggestion._id}/approve`)
+    expect(res.status).toBe(400)
+    expect((await admin.get('/api/gear/suggestions')).body.map((s: { _id: string }) => s._id)).toEqual([suggestion._id])
+    expect((await GearProduct.findById(productId).lean())?.variants).toHaveLength(2)
+  })
+
+  it('400s a suggestion carrying another product’s size id', async () => {
+    const { body: other } = await addProduct({ brand: 'Osprey', name: 'Exos 58', category: 'pack', variants: [{ label: 'L/XL' }] })
+    expect((await suggest({ variants: [{ id: other.variants[0]._id, label: 'Small' }] })).status).toBe(400)
+  })
+
+  it('409s an admin rename onto another product’s brand and name', async () => {
+    await addProduct({ brand: 'Gossamer Gear', name: 'Gorilla 50', category: 'pack' })
+    const res = await admin.patch(`/api/gear/catalog/${productId}`).send({ changes: { name: 'Gorilla 50' } })
+    expect(res.status).toBe(409)
+    expect(res.body.error).toBe('Another catalog product already has this brand and name')
   })
 
   it('rejects a suggestion without touching the product', async () => {

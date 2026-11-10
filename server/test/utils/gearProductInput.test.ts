@@ -19,6 +19,7 @@ describe('parseProductFields', () => {
     [{ ...pack, weightGrams: -1 }, /weightGrams must be a number/],
     [{ ...pack, variants: [{ label: 'M' }, { label: 'm' }] }, 'Variant labels must be unique'],
     [{ ...pack, variants: [{ label: 'M', id: 'nope' }] }, 'Variant 0 has an invalid id'],
+    [{ ...pack, variants: [{ label: 'M', id: '64b000000000000000000001' }, { label: 'L', id: '64b000000000000000000001' }] }, 'Variant ids must be unique'],
   ])('400s %o', (body, message) => {
     expect(() => parseProductFields(body)).toThrow(message)
   })

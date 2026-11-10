@@ -67,6 +67,11 @@ describe('homemade items', () => {
     expect(res.body.resolved).toMatchObject({ name: 'First aid kit', brand: null, category: 'first-aid', weightGrams: 140, modified: false })
     expect(await GearProduct.countDocuments({ name: 'First aid kit' })).toBe(0)
   })
+
+  it('400s a size on a homemade item', async () => {
+    const res = await addMine({ overrides: { name: 'Quilt', category: 'sleep' }, variantId: mediumId })
+    expect(res.body.error).toBe('This product has no sizes')
+  })
 })
 
 describe('owning and editing', () => {

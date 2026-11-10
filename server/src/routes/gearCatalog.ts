@@ -3,30 +3,44 @@ import { asyncRoute, HttpError } from '../utils/routeHelpers'
 import { rejectInvalidId } from '../utils/objectId'
 import { createRateLimiter } from '../utils/rateLimit'
 import { isPlainObject } from '../utils/isPlainObject'
-import { isProductStatus, isSuggestionStatus, MAX_PRODUCT_NAME_LENGTH } from '../utils/gearConstants'
+import { isSuggestionStatus, MAX_PRODUCT_NAME_LENGTH } from '../utils/gearConstants'
 import {
   optionalNote, parseAdminProductEdit, parseProductChanges, parseProductFields, requiredText,
 } from '../utils/gearProductInput'
 import {
-  approveSuggestion, createProduct, editProduct, findNearDuplicates, listSuggestions,
-  rejectSuggestion, searchCatalog, suggestChange,
+  approveSuggestion, createProduct, editProduct, listSuggestions, listUnverifiedProducts,
+  lookupForCatalog, rejectSuggestion, searchCatalog, suggestChange,
 } from '../services/gearCatalogService'
-import { lookupGearProduct } from '../services/gearLookupService'
-import { withAiQuota } from '../services/aiUsageService'
 import { requireAdmin } from '../middleware/requireAdmin'
 
 const router = Router()
 
 router.param('id', rejectInvalidId)
 
-// The add-gear search runs as the person types (debounced client-side).
 const SEARCH_WINDOW_MINUTES = 1
+// The add-gear search runs as the person types (debounced client-side).
 const SEARCH_MAX_PER_WINDOW = 60
+const CATALOG_WRITE_WINDOW_MINUTES = 60
+// Generous for someone entering their whole closet; stops a script flooding the shared catalog.
+const CATALOG_ADDS_PER_WINDOW = 60
+const SUGGESTIONS_PER_WINDOW = 30
 
 const searchLimiter = createRateLimiter({
   windowMinutes: SEARCH_WINDOW_MINUTES,
   max: SEARCH_MAX_PER_WINDOW,
   message: 'Too many searches — try again in a minute',
+})
+
+const addLimiter = createRateLimiter({
+  windowMinutes: CATALOG_WRITE_WINDOW_MINUTES,
+  max: CATALOG_ADDS_PER_WINDOW,
+  message: 'Too many catalog additions — try again in an hour',
+})
+
+const suggestionLimiter = createRateLimiter({
+  windowMinutes: CATALOG_WRITE_WINDOW_MINUTES,
+  max: SUGGESTIONS_PER_WINDOW,
+  message: 'Too many suggestions — try again in an hour',
 })
 
 const HTTP_CONFLICT = 409
@@ -35,15 +49,13 @@ function body(req: { body: unknown }): Record<string, unknown> {
   return isPlainObject(req.body) ? req.body : {}
 }
 
-// GET /api/gear/catalog?q=mariposa[&status=unverified]
+// GET /api/gear/catalog?q=mariposa
 router.get('/catalog', searchLimiter, asyncRoute(async (req, res) => {
-  const q = typeof req.query.q === 'string' ? req.query.q : ''
-  const status = isProductStatus(req.query.status) ? req.query.status : undefined
-  res.json(await searchCatalog(q, status))
+  res.json(await searchCatalog(typeof req.query.q === 'string' ? req.query.q : ''))
 }))
 
 // 409 with the likely matches unless `allowNearDuplicates` — an exact match always 409s.
-router.post('/catalog', asyncRoute(async (req, res) => {
+router.post('/catalog', addLimiter, asyncRoute(async (req, res) => {
   const fields = parseProductFields(body(req).product)
   const result = await createProduct(req.user.sub, fields, {
     source: body(req).source === 'ai' ? 'ai' : 'user',
@@ -56,22 +68,22 @@ router.post('/catalog', asyncRoute(async (req, res) => {
   res.status(201).json(result.product)
 }))
 
-// AI pre-fill for something the search didn't find, plus same-brand look-alikes already in the catalog.
 router.post('/catalog/lookup', asyncRoute(async (req, res) => {
   const query = requiredText(body(req).query, 'query', MAX_PRODUCT_NAME_LENGTH)
-  const lookup = await withAiQuota(req.user.sub, undefined, () => lookupGearProduct(query))
-  const { brand, name } = lookup.product
-  const duplicates = brand && name ? await findNearDuplicates(brand, name) : []
-  res.json({ ...lookup, duplicates })
+  res.json(await lookupForCatalog(req.user.sub, query))
 }))
 
-router.post('/catalog/:id/suggestions', asyncRoute(async (req, res) => {
+router.post('/catalog/:id/suggestions', suggestionLimiter, asyncRoute(async (req, res) => {
   const changes = parseProductChanges(body(req).changes)
   const suggestion = await suggestChange(req.user.sub, req.params.id as string, changes, optionalNote(body(req).note))
   res.status(201).json(suggestion)
 }))
 
 // ─── Admin review ─────────────────────────────────────────────────────────────
+
+router.get('/unverified', requireAdmin, asyncRoute(async (_req, res) => {
+  res.json(await listUnverifiedProducts())
+}))
 
 router.patch('/catalog/:id', requireAdmin, asyncRoute(async (req, res) => {
   const { changes, status } = parseAdminProductEdit(req.body)

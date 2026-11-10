@@ -217,6 +217,7 @@ server/
                   #   waypoints.ts (WAYPOINT_TYPES enum mirrored from src/types + parseWaypoints validator),
                   #   aiResponse.ts (answerText + extractJsonObject for Claude web-search answers),
                   #   gearConstants.ts (GEAR_CATEGORIES — mirror in src/types — uses, limits), gearKeys.ts (catalog matching + near-duplicates),
+                  #   gearVariants.ts (reconcileVariants — product size edits keep the ids closet items point at),
                   #   gearProductInput.ts / gearItemInput.ts (body validators; salvageProductChanges for AI output)
     app.ts        # createApp() — Express app, no DB connect/listen (tests drive it via supertest); trust proxy 1 (CloudFront);
                   #   /api/auth, /health, /api/health, /api/client-errors public, all other routes behind requireAuth
@@ -277,11 +278,12 @@ docker compose.yml  # Four services on larchbound-net:
 **Gear catalog (all require JWT; shared by every user)** — weights are grams throughout; the client converts per `unitSystem`.
 | Method | Path | Description |
 |--------|------|-------------|
-| GET    | `/api/gear/catalog?q=[&status=]` | Products whose brand + name contain every word of `q`, verified first (20 max, 60 req/min). `status` alone lists that status (the admin's unverified queue). |
-| POST   | `/api/gear/catalog` | `{ product, allowNearDuplicates?, source? }` — adds an `unverified` product. 409 `{ duplicates }` for same-brand look-alikes unless `allowNearDuplicates`; an exact brand + name match always 409s. |
+| GET    | `/api/gear/catalog?q=` | Products whose brand + name contain every word of `q`, verified first (20 max, 60 req/min). |
+| POST   | `/api/gear/catalog` | `{ product, allowNearDuplicates?, source? }` — adds an `unverified` product (60/hour). 409 `{ duplicates }` for same-brand look-alikes unless `allowNearDuplicates`; an exact brand + name match always 409s, including a simultaneous add that lost the race. `source` is self-reported provenance only. |
 | POST   | `/api/gear/catalog/lookup` | `{ query }` — AI pre-fill (web search; counts against the AI quota) → `{ product, confidence, duplicates }`. |
-| POST   | `/api/gear/catalog/:id/suggestions` | `{ changes, note? }` — propose a correction for admin review. |
-| PATCH  | `/api/gear/catalog/:id` | **Admin.** `{ changes?, status? }` — edit and/or verify a product. Variants sent with their `id` keep it (closet items point at variant ids). |
+| POST   | `/api/gear/catalog/:id/suggestions` | `{ changes, note? }` — propose a correction for admin review (30/hour). |
+| GET    | `/api/gear/unverified` | **Admin.** Products nobody has verified yet, oldest first (200 max). |
+| PATCH  | `/api/gear/catalog/:id` | **Admin.** `{ changes?, status? }` — edit and/or verify a product. Closet items point at variant ids, so sizes keep their id (sent, or matched by label — `utils/gearVariants.ts`); ids from another product 400, and removing a size someone owns 400s. |
 | GET    | `/api/gear/suggestions?status=` | **Admin.** Review queue (default `pending`), oldest first, each with its `product`. |
 | POST   | `/api/gear/suggestions/:id/approve` · `/reject` | **Admin.** Approve applies the changes for everyone; reject takes an optional `note`. |
 

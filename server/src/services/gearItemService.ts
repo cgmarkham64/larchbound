@@ -68,9 +68,9 @@ function withProduct<T extends ItemView>(item: T, product: ProductLean | null) {
   return { ...item, product, resolved: resolveGear(item, product) }
 }
 
-/** A catalog product with sizes needs one picked; one without can't have one. */
-function checkVariant(product: ProductLean, variantId: string | undefined): void {
-  if (product.variants.length === 0) {
+/** A catalog product with sizes needs one picked; a product without sizes, or a homemade item, can't have one. */
+function checkVariant(product: ProductLean | null, variantId: string | undefined): void {
+  if (!product || product.variants.length === 0) {
     if (variantId) throw new HttpError(400, 'This product has no sizes')
     return
   }
@@ -109,7 +109,7 @@ function createFields({ color, notes, purchaseDate, ...rest }: GearItemCreate) {
 export async function createGearItem(sub: string, input: GearItemCreate) {
   const product = input.productId ? await findProduct(input.productId) : null
   if (input.productId && !product) throw new HttpError(400, 'Unknown catalog product')
-  if (product) checkVariant(product, input.variantId)
+  checkVariant(product, input.variantId)
   const item = await GearItem.create({ ...createFields(input), ownerSub: sub })
   return withProduct(item.toObject(), product)
 }
@@ -117,10 +117,7 @@ export async function createGearItem(sub: string, input: GearItemCreate) {
 export async function updateGearItem(sub: string, itemId: string, changes: GearItemChanges) {
   const item = await findOwnItem(sub, itemId)
   const product = item.productId ? await findProduct(item.productId) : null
-  if (changes.variantId !== undefined) {
-    if (!product) throw new HttpError(400, 'This item has no sizes')
-    checkVariant(product, changes.variantId)
-  }
+  if (changes.variantId !== undefined) checkVariant(product, changes.variantId)
   if (!item.productId && changes.overrides && (!changes.overrides.name || !changes.overrides.category)) {
     throw new HttpError(400, 'A homemade item needs a name and category')
   }

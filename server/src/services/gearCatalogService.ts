@@ -1,51 +1,50 @@
-import { Types } from 'mongoose'
+import type { Types } from 'mongoose'
+import { GearItem } from '../models/GearItem'
 import { GearProduct } from '../models/GearProduct'
 import { GearSuggestion } from '../models/GearSuggestion'
-import { HttpError } from '../utils/routeHelpers'
+import { HttpError, isDuplicateKeyError } from '../utils/routeHelpers'
 import { brandKey, isNearDuplicateName, nameTokens, searchKey } from '../utils/gearKeys'
+import { droppedVariantIds, reconcileVariants } from '../utils/gearVariants'
 import { parseProductChanges } from '../utils/gearProductInput'
-import type { ProductChanges, ProductFields, VariantInput } from '../utils/gearProductInput'
+import type { ProductChanges, ProductFields } from '../utils/gearProductInput'
 import type { ProductSource, ProductStatus, SuggestionStatus } from '../utils/gearConstants'
+import { withAiQuota } from './aiUsageService'
+import { lookupGearProduct } from './gearLookupService'
 
 const SEARCH_RESULT_LIMIT = 20
 const NEAR_DUPLICATE_LIMIT = 5
-// How many same-brand products to compare names against — far more than any brand has here.
+// How many same-brand names to compare against — far more than any brand has here.
 const SAME_BRAND_SCAN_LIMIT = 200
 const SUGGESTION_LIST_LIMIT = 100
+const REVIEW_LIST_LIMIT = 200
 
 function keysFor({ brand, name }: { brand: string; name: string }) {
   return { brandKey: brandKey(brand), searchKey: searchKey(brand, name) }
 }
 
-function toVariantDocs(variants: VariantInput[]) {
-  return variants.map(({ id, label, weightGrams }) => ({
-    ...(id ? { _id: new Types.ObjectId(id) } : {}),
-    label,
-    ...(weightGrams === undefined ? {} : { weightGrams }),
-  }))
-}
-
-/**
- * Products whose brand + name contain every word of `query`, verified first.
- * A status alone (no words) lists that status — the admin's unverified queue.
- */
-export async function searchCatalog(query: string, status?: ProductStatus) {
+/** Products whose brand + name contain every word of `query`, verified first. */
+export async function searchCatalog(query: string) {
   const words = nameTokens(query)
-  if (words.length === 0 && !status) return []
+  if (words.length === 0) return []
   // nameTokens leaves only [a-z0-9], so each word is safe to use as a pattern.
-  const wordFilters = words.map((word) => ({ searchKey: { $regex: word } }))
-  const filter = {
-    ...(status ? { status } : {}),
-    ...(wordFilters.length ? { $and: wordFilters } : {}),
-  }
+  const filter = { $and: words.map((word) => ({ searchKey: { $regex: word } })) }
   // 'verified' sorts after 'unverified', so descending puts verified first.
   return GearProduct.find(filter).sort({ status: -1, brand: 1, name: 1 }).limit(SEARCH_RESULT_LIMIT).lean()
 }
 
+/** The admin's review queue of products nobody has checked yet, oldest first. */
+export function listUnverifiedProducts() {
+  return GearProduct.find({ status: 'unverified' }).sort({ createdAt: 1 }).limit(REVIEW_LIST_LIMIT).lean()
+}
+
 /** Same-brand products whose names look like this one ("Mariposa" for "Mariposa 60"). */
 export async function findNearDuplicates(brand: string, name: string) {
-  const sameBrand = await GearProduct.find({ brandKey: brandKey(brand) }).limit(SAME_BRAND_SCAN_LIMIT).lean()
-  return sameBrand.filter((product) => isNearDuplicateName(product.name, name)).slice(0, NEAR_DUPLICATE_LIMIT)
+  const sameBrand = await GearProduct.find({ brandKey: brandKey(brand) }).select('name').limit(SAME_BRAND_SCAN_LIMIT).lean()
+  const ids = sameBrand
+    .filter((product) => isNearDuplicateName(product.name, name))
+    .slice(0, NEAR_DUPLICATE_LIMIT)
+    .map((product) => product._id)
+  return ids.length ? GearProduct.find({ _id: { $in: ids } }).lean() : []
 }
 
 async function duplicatesOf(fields: ProductFields, allowNearDuplicates: boolean) {
@@ -55,23 +54,45 @@ async function duplicatesOf(fields: ProductFields, allowNearDuplicates: boolean)
 }
 
 interface CreateOptions {
+  /** Self-reported by the client (it came from the AI pre-fill) — provenance only, never trusted. */
   source: ProductSource
   /** The person saw the near-duplicates and says theirs is different. Exact matches are never allowed. */
   allowNearDuplicates: boolean
+}
+
+async function insertProduct(sub: string, fields: ProductFields, source: ProductSource) {
+  const product = await GearProduct.create({
+    ...fields, ...keysFor(fields), variants: reconcileVariants([], fields.variants), source, createdBySub: sub,
+  })
+  return product.toObject()
 }
 
 /** Adds a product to the shared catalog, unless it (or something like it) is already there. */
 export async function createProduct(sub: string, fields: ProductFields, { source, allowNearDuplicates }: CreateOptions) {
   const duplicates = await duplicatesOf(fields, allowNearDuplicates)
   if (duplicates.length > 0) return { created: false as const, duplicates }
-  const product = await GearProduct.create({
-    ...fields, ...keysFor(fields), variants: toVariantDocs(fields.variants), source, createdBySub: sub,
-  })
-  return { created: true as const, product: product.toObject() }
+  try {
+    return { created: true as const, product: await insertProduct(sub, fields, source) }
+  } catch (err) {
+    if (!isDuplicateKeyError(err)) throw err
+    // Someone added the same product between the check and the insert.
+    return { created: false as const, duplicates: await duplicatesOf(fields, true) }
+  }
+}
+
+/** AI pre-fill for something the search didn't find, plus same-brand look-alikes already in the catalog. */
+export async function lookupForCatalog(sub: string, query: string) {
+  const lookup = await withAiQuota(sub, undefined, () => lookupGearProduct(query))
+  const { brand, name } = lookup.product
+  const duplicates = brand && name ? await findNearDuplicates(brand, name) : []
+  return { ...lookup, duplicates }
 }
 
 export async function suggestChange(sub: string, productId: string, changes: ProductChanges, note?: string) {
-  if (!(await GearProduct.exists({ _id: productId }))) throw new HttpError(404, 'Product not found')
+  const product = await GearProduct.findById(productId).select('variants').lean()
+  if (!product) throw new HttpError(404, 'Product not found')
+  // Refuse size ids from another product now, not when an admin approves.
+  if (changes.variants) reconcileVariants(product.variants, changes.variants)
   const suggestion = await GearSuggestion.create({ productId, sub, changes, ...(note ? { note } : {}) })
   return suggestion.toObject()
 }
@@ -84,16 +105,37 @@ export async function listSuggestions(status: SuggestionStatus) {
   return suggestions.map((s) => ({ ...s, product: productsById.get(String(s.productId)) ?? null }))
 }
 
-/** Applies field changes and/or a new status (an admin verifying a product). Keeps variant ids it's given. */
+/** A size someone has in their closet can't be removed — their item would lose its size and weight. */
+async function refuseDroppingOwnedSizes(productId: string, dropped: Types.ObjectId[]): Promise<void> {
+  if (dropped.length === 0) return
+  if (await GearItem.exists({ productId, variantId: { $in: dropped } })) {
+    throw new HttpError(400, "That removes a size someone owns — keep it, or rename it instead")
+  }
+}
+
+async function saveProduct(product: { save: () => Promise<unknown> }): Promise<void> {
+  try {
+    await product.save()
+  } catch (err) {
+    if (isDuplicateKeyError(err)) throw new HttpError(409, 'Another catalog product already has this brand and name')
+    throw err
+  }
+}
+
+/** Applies field changes and/or a new status (an admin verifying a product), keeping size ids. */
 export async function editProduct(productId: string, changes: ProductChanges, status?: ProductStatus) {
   const product = await GearProduct.findById(productId)
   if (!product) throw new HttpError(404, 'Product not found')
   const { variants, ...fields } = changes
+  if (variants) {
+    const next = reconcileVariants(product.variants, variants)
+    await refuseDroppingOwnedSizes(productId, droppedVariantIds(product.variants, next))
+    product.set('variants', next)
+  }
   product.set(fields)
-  if (variants) product.set('variants', toVariantDocs(variants))
   product.set(keysFor(product))
   if (status) product.set('status', status)
-  await product.save()
+  await saveProduct(product)
   return product.toObject()
 }
 

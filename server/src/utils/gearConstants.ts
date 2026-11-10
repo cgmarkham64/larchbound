@@ -1,5 +1,6 @@
-// Gear categories, mirrored in src/types/index.ts — the client draws an icon per
-// category (its default art when an item has no photo), so nothing else may be stored.
+// Gear categories. The client draws an icon per category (its default art when an
+// item has no photo), so nothing else may be stored. Mirror in src/types/index.ts —
+// it still has the pre-rebuild list until the Gear UI lands (rebuild phase 2).
 export const GEAR_CATEGORIES = [
   'pack', 'shelter', 'sleep', 'kitchen', 'water', 'food-storage',
   'clothing', 'footwear', 'traction', 'poles', 'navigation', 'electronics',
