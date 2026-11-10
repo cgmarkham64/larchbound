@@ -1,0 +1,39 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Modal } from './Modal'
+
+describe('Modal', () => {
+  it('closes on Escape', async () => {
+    const onClose = vi.fn()
+    render(<Modal label="Add gear" panelClassName="" onClose={onClose}><p>Body</p></Modal>)
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes only the topmost dialog when two are open', async () => {
+    const under = vi.fn()
+    const over = vi.fn()
+    render(
+      <>
+        <Modal label="Item" panelClassName="" onClose={under}><p>Item</p></Modal>
+        <Modal label="Delete?" panelClassName="" onClose={over}><p>Sure?</p></Modal>
+      </>,
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(over).toHaveBeenCalledTimes(1)
+    expect(under).not.toHaveBeenCalled()
+  })
+
+  it("ignores Escape while it can't be closed", async () => {
+    const under = vi.fn()
+    render(
+      <>
+        <Modal label="Item" panelClassName="" onClose={under}><p>Item</p></Modal>
+        <Modal label="Deleting" panelClassName=""><p>Deleting…</p></Modal>
+      </>,
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(under).not.toHaveBeenCalled()
+  })
+})

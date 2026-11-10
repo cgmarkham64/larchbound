@@ -18,6 +18,8 @@ interface Props {
 
 type Adding = 'closet' | 'typed' | null
 
+const PACKED_HINT = "Gear in your pack isn't listed here. To share it, use the group button on its row in My pack."
+
 /** Shared gear; each item's weight counts toward whoever carries it. */
 export function GroupGearList({ items, carriers, me, packedIds, onChange }: Props) {
   const [adding, setAdding] = useState<Adding>(null)
@@ -47,7 +49,15 @@ export function GroupGearList({ items, carriers, me, packedIds, onChange }: Prop
           <GroupGearRow key={item.id} item={item} carriers={carriers} onCarrier={onChange ? (sub) => update(item.id, { carriedBySub: sub }) : undefined} onRemove={onChange ? () => remove(item.id) : undefined} />
         ))}</ul>
         : <p className="px-[18px] py-4 border-t border-border text-body-sm text-text-mid">No group gear yet. Add the tent, stove or filter you're sharing.</p>}
-      {adding === 'closet' && <ClosetPickerDialog title="Add group gear" excluded={excluded} onPick={fromCloset} onClose={() => setAdding(null)} />}
+      {adding === 'closet' && (
+        <ClosetPickerDialog
+          title="Add group gear"
+          excluded={excluded}
+          onPick={fromCloset}
+          onClose={() => setAdding(null)}
+          hint={packedIds.size > 0 ? PACKED_HINT : undefined}
+        />
+      )}
     </section>
   )
 }

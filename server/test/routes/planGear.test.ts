@@ -55,6 +55,16 @@ describe('opening the Gear stage', () => {
     expect(await PlanGear.countDocuments()).toBe(0)
   })
 
+  it('marks the automatic copy unreviewed until its owner opens it, or changes it', async () => {
+    expect((await as.owner.get(gearUrl())).body.gear.reviewed).toBe(false)
+    expect((await as.owner.post(`${gearUrl()}/reviewed`)).status).toBe(204)
+    expect((await as.owner.get(gearUrl())).body.gear.reviewed).toBe(true)
+    expect((await as.editor.post(`${gearUrl()}/reviewed`)).status).toBe(404)
+
+    await as.viewer.put(gearUrl()).send({ items: [] })
+    expect((await as.viewer.get(gearUrl())).body.gear.reviewed).toBe(true)
+  })
+
   it('copies once when two first opens race', async () => {
     await Promise.all([as.owner.get(gearUrl()), as.owner.get(gearUrl())])
     expect(await PlanGear.countDocuments({ tripId, sub: USERS.owner.sub })).toBe(1)

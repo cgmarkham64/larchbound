@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { groupItemsFrom, type GroupItem } from '../../../../lib/planGear'
-import { useMyGear } from '../../../../hooks/useMyGear'
+import { useMarkGearReviewed, useMyGear } from '../../../../hooks/useMyGear'
 import type { StageBodyProps } from '../../types'
 import { useReportProgress } from '../../useReportProgress'
 import { gearAdjustedFrom, gearChecklistItems } from './gearChecklist.helpers'
@@ -13,6 +13,9 @@ import { gearAdjustedFrom, gearChecklistItems } from './gearChecklist.helpers'
  */
 export function useGearStage(tripId: string, { plan, onChange, onProgress }: StageBodyProps) {
   const pack = useMyGear(tripId)
+  const markReviewed = useMarkGearReviewed(tripId)
+  const needsReview = pack.data ? !pack.data.reviewed : false
+  useEffect(() => { if (needsReview) markReviewed() }, [needsReview, markReviewed])
   const [groupItems, setGroupItemsState] = useState<GroupItem[]>(() => groupItemsFrom(plan?.gear))
   const [gearAdjusted, setGearAdjustedState] = useState(() => gearAdjustedFrom(plan))
 

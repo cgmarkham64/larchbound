@@ -49,6 +49,9 @@ async function packFromLoadout(sub: string, loadout: LoadoutLean) {
   return { sourceLoadoutId: loadout._id, sourceLoadoutName: loadout.name, items }
 }
 
+/** A pack someone chose or changed themselves. */
+const REVIEWED = { reviewed: true }
+
 /** Two first opens racing (two tabs) both upsert; the loser retries as a plain update. */
 async function upsertPack(tripId: unknown, sub: string, update: Record<string, unknown>): Promise<void> {
   try {
@@ -74,7 +77,7 @@ export async function getMyGear(trip: TripLean, sub: string): Promise<PackDoc | 
   if (existing || trip.status === COMPLETE_STATUS) return existing
   const loadout = await findDefaultLoadout(sub)
   if (!loadout) return null
-  await upsertPack(trip._id, sub, { $setOnInsert: await packFromLoadout(sub, loadout) })
+  await upsertPack(trip._id, sub, { $setOnInsert: { ...(await packFromLoadout(sub, loadout)), reviewed: false } })
   return readPack(trip._id, sub)
 }
 
@@ -82,7 +85,7 @@ export async function getMyGear(trip: TripLean, sub: string): Promise<PackDoc | 
 export async function packLoadout(trip: TripLean, sub: string, loadoutId: string): Promise<PackDoc> {
   const loadout = await Loadout.findOne({ _id: loadoutId, ownerSub: sub }).lean()
   if (!loadout) throw new HttpError(404, 'Loadout not found')
-  await upsertPack(trip._id, sub, { $set: await packFromLoadout(sub, loadout) })
+  await upsertPack(trip._id, sub, { $set: { ...(await packFromLoadout(sub, loadout)), ...REVIEWED } })
   return readPack(trip._id, sub)
 }
 
@@ -105,8 +108,14 @@ export async function saveMyGear(trip: TripLean, sub: string, entries: PackEntry
     ...(packed.get(gearItemId) ?? addedItem(closet, gearItemId)),
     qty, use, leftHome,
   }))
-  await upsertPack(trip._id, sub, { $set: { items } })
+  await upsertPack(trip._id, sub, { $set: { items, ...REVIEWED } })
   return readPack(trip._id, sub)
+}
+
+/** Marks the caller's pack as looked over (they opened the Gear stage). 404 if they have none. */
+export async function markGearReviewed(trip: TripLean, sub: string): Promise<void> {
+  const { matchedCount } = await PlanGear.updateOne({ tripId: trip._id, sub }, { $set: REVIEWED })
+  if (matchedCount === 0) throw new HttpError(404, 'No pack for this trip yet')
 }
 
 export async function deleteTripGear(tripId: string): Promise<void> {

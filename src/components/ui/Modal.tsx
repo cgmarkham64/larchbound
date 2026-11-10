@@ -1,4 +1,5 @@
 import type { ReactNode, MouseEvent } from 'react'
+import { useEscapeToClose } from './useEscapeToClose'
 
 interface Props {
   children: ReactNode
@@ -21,6 +22,8 @@ export function Modal({
   zIndexClassName = DEFAULT_Z_INDEX,
   onClose,
 }: Props) {
+  // Escape does what clicking the backdrop does, so a dialog that can't close yet ignores both.
+  useEscapeToClose(onClose)
   return (
     <div
       className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center ${backdropClassName}`}

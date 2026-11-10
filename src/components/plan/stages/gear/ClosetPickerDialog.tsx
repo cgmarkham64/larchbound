@@ -14,10 +14,12 @@ interface Props {
   excluded: Set<string>
   onPick: (item: GearItem) => void
   onClose: () => void
+  /** Explains anything left out of the list. */
+  hint?: string
 }
 
 /** Picks items from the caller's closet; stays open so several can be added in a row. */
-export function ClosetPickerDialog({ title, excluded, onPick, onClose }: Props) {
+export function ClosetPickerDialog({ title, excluded, onPick, onClose, hint }: Props) {
   const sys = useUnitSystem()
   const { data: closet = [], isPending } = useGearItems()
   const [filter, setFilter] = useState('')
@@ -34,6 +36,7 @@ export function ClosetPickerDialog({ title, excluded, onPick, onClose }: Props) 
         <span className="sr-only">Filter your closet</span>
         <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter" autoFocus className="flex-1 min-w-0 bg-transparent border-none outline-none text-text text-body-sm" />
       </label>
+      {hint && <p className="text-fine text-text-mid">{hint}</p>}
       <ul className="list-none m-0 p-0 flex flex-col gap-1.5 overflow-y-auto">
         {items.map((item) => (
           <li key={item._id} className="flex items-center gap-2.5 px-2.5 py-2 border border-border rounded-md">

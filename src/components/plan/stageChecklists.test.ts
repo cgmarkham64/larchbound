@@ -111,16 +111,20 @@ describe('gear checklist', () => {
     gearItemId: 'g1', name: 'Tarp', category: 'shelter', weightGrams: 400, qty: 1, use: 'carried',
     addedForTrip: false, leftHome: false, ...overrides,
   })
-  const pack = (...items: PackedItem[]): Pack => ({ items })
+  const pack = (...items: PackedItem[]): Pack => ({ items, reviewed: true })
   const group = (overrides: Partial<GroupItem> = {}): GroupItem => ({
     id: 'x', name: 'Stove', category: 'kitchen', weightGrams: 200, qty: 1, carriedBySub: 'a', ...overrides,
   })
   const gear = (plan: PlanData, myGear: Pack | null) => stageChecklist('gear', plan, { ...NO_CTX, myGear })
 
-  it('only asks for a pack when nothing else applies', () => {
-    expect(texts(gear({}, null))).toEqual(['Pack picked for this trip'])
-    expect(doneTexts(gear({}, pack(packed())))).toEqual(['Pack picked for this trip'])
+  it('only asks for a reviewed pack when nothing else applies', () => {
+    expect(texts(gear({}, null))).toEqual(['Pack reviewed for this trip'])
+    expect(doneTexts(gear({}, pack(packed())))).toEqual(['Pack reviewed for this trip'])
     expect(doneTexts(gear({}, pack(packed({ leftHome: true }))))).toEqual([])
+  })
+
+  it("doesn't count a pack copied in automatically until its owner has looked at it", () => {
+    expect(doneTexts(gear({}, { items: [packed()], reviewed: false }))).toEqual([])
   })
 
   it('asks for a canister when Food needs one, and counts one carried as group gear', () => {

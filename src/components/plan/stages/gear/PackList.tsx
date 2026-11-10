@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Pack } from '../../../../lib/planGear'
+import type { Pack, PackedItem } from '../../../../lib/planGear'
 import { ClosetPickerDialog } from './ClosetPickerDialog'
 import { PackItemRow } from './PackItemRow'
 import { usePackEdits } from './usePackEdits'
@@ -11,15 +11,19 @@ interface Props {
   pack: Pack | null
   /** Closet items already in the group gear — one thing can't be both, or its weight counts twice. */
   groupGearIds: Set<string>
+  /** Moves an item into the group gear. Omitted on a solo trip, or for a viewer. */
+  onShare?: (item: PackedItem) => void
 }
 
 /** The caller's pack for this trip, with what's staying home listed last. */
-export function PackList({ tripId, pack, groupGearIds }: Props) {
+export function PackList({ tripId, pack, groupGearIds, onShare }: Props) {
   const edits = usePackEdits(tripId)
   const [picking, setPicking] = useState(false)
   const items = pack?.items ?? []
   const going = items.filter((i) => !i.leftHome)
   const ordered = [...going, ...items.filter((i) => i.leftHome)]
+  // Off the pack (left home, or gone if it was added for this trip) and into the group gear.
+  const share = onShare && ((item: PackedItem) => { edits.remove(item); onShare(item) })
 
   return (
     <section aria-labelledby="pack-h" className="bg-surface border border-border rounded-lg overflow-hidden">
@@ -31,7 +35,7 @@ export function PackList({ tripId, pack, groupGearIds }: Props) {
       </div>
       {edits.failed && <p role="alert" className="px-[18px] pb-2 font-mono text-caption text-red">{SAVE_FAILED}</p>}
       {ordered.length > 0
-        ? <ul className="list-none m-0 p-0">{ordered.map((item) => <PackItemRow key={item.gearItemId} item={item} edits={edits} />)}</ul>
+        ? <ul className="list-none m-0 p-0">{ordered.map((item) => <PackItemRow key={item.gearItemId} item={item} edits={edits} inGroup={groupGearIds.has(item.gearItemId)} onShare={share && (() => share(item))} />)}</ul>
         : <p className="px-[18px] py-4 border-t border-border text-body-sm text-text-mid">Nothing packed yet.</p>}
       {picking && (
         <ClosetPickerDialog

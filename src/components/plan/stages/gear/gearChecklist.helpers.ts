@@ -2,7 +2,7 @@ import type { GroupItem, Pack } from '../../../../lib/planGear'
 import type { PlanData } from '../../types'
 import { isGearReviewNeeded } from '../weather/weatherStage.helpers'
 
-export const PACK_PICKED_ITEM = 'Pack picked for this trip'
+export const PACK_REVIEWED_ITEM = 'Pack reviewed for this trip'
 export const CANISTER_ITEM = 'Bear canister packed'
 export const CARRIERS_ITEM = 'Group gear has carriers'
 export const CONDITIONS_ITEM = 'Gear adjusted for conditions'
@@ -43,9 +43,10 @@ export const hasCanister = (pack: Pack | null | undefined, groupItems: GroupItem
  */
 export function gearChecklistItems(input: GearChecklistInput): Array<{ text: string; done: boolean }> {
   const { pack, groupItems, bearCanNeed, departureRisk, gearAdjusted } = input
-  const packed = (pack?.items ?? []).some((i) => !i.leftHome)
+  // A pack copied in automatically only counts once its owner has looked at it.
+  const packed = (pack?.items ?? []).some((i) => !i.leftHome) && (pack?.reviewed ?? false)
   return [
-    { text: PACK_PICKED_ITEM, done: packed },
+    { text: PACK_REVIEWED_ITEM, done: packed },
     ...(canisterNeeded(bearCanNeed) ? [{ text: CANISTER_ITEM, done: hasCanister(pack, groupItems) }] : []),
     ...(groupItems.length > 0 ? [{ text: CARRIERS_ITEM, done: groupItems.every((i) => i.carriedBySub) }] : []),
     ...(isGearReviewNeeded(departureRisk) ? [{ text: CONDITIONS_ITEM, done: gearAdjusted }] : []),

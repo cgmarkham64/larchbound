@@ -31,6 +31,8 @@ const packSchema = z.object({
   sourceLoadoutId: z.string().optional().catch(undefined),
   sourceLoadoutName: z.string().optional().catch(undefined),
   items: lenientArray(packedItemSchema),
+  /** False for a copy made automatically from the default loadout, until its owner opens the stage. */
+  reviewed: z.boolean().catch(false),
 })
 
 /** One closet item packed for this trip — name and weight as they were when it was packed. */
@@ -90,6 +92,10 @@ export async function fetchMyGear(tripId: string): Promise<Pack | null> {
 
 export async function saveMyGear(tripId: string, items: PackEntry[]): Promise<void> {
   await api.put(`/api/trips/${tripId}/gear`, { items })
+}
+
+export async function markGearReviewed(tripId: string): Promise<void> {
+  await api.post(`/api/trips/${tripId}/gear/reviewed`)
 }
 
 export async function packLoadout(tripId: string, loadoutId: string): Promise<Pack> {

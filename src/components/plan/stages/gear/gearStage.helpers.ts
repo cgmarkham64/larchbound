@@ -90,6 +90,12 @@ export function groupItemFromCloset(item: GearItem, carrierSub: string | null): 
   }
 }
 
+/** A packed item moved into the group gear, carried by whoever shared it to start with. */
+export function groupItemFromPacked(item: PackedItem, carrierSub: string | null): GroupItem {
+  const { gearItemId, name, category, sidedness, weightGrams, qty } = item
+  return { id: crypto.randomUUID(), name, category, sidedness, weightGrams, qty, carriedBySub: carrierSub, gearItemId }
+}
+
 /** Closet items that aren't retired and aren't already in `excluded`, matching every word of `filter`. */
 export function pickableCloset(closet: GearItem[], excluded: Set<string>, filter: string): GearItem[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean)

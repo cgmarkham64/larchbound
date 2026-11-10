@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { fetchGearParty, fetchMyGear, packLoadout, saveMyGear, type Pack, type PackedItem } from '../lib/planGear'
+import { fetchGearParty, fetchMyGear, markGearReviewed, packLoadout, saveMyGear, type Pack, type PackedItem } from '../lib/planGear'
 
 const myGearKey = (tripId: string) => ['myGear', tripId]
 const gearPartyKey = (tripId: string) => ['gearParty', tripId]
@@ -61,11 +61,28 @@ export function useSavePack(tripId: string) {
 
   const save = useCallback((items: PackedItem[]) => {
     void qc.cancelQueries({ queryKey: myGearKey(tripId) })
-    qc.setQueryData<Pack | null>(myGearKey(tripId), (pack) => ({ ...pack, items }))
+    // Changing the pack counts as reviewing it, as the server records too.
+    qc.setQueryData<Pack | null>(myGearKey(tripId), (pack) => ({ ...pack, items, reviewed: true }))
     mutate(items)
   }, [qc, tripId, mutate])
 
   return { save, failed: isError }
+}
+
+/**
+ * Opening the Gear stage counts as reviewing a pack that was copied in
+ * automatically. Shown at once; a failed save only means it's asked again.
+ */
+export function useMarkGearReviewed(tripId: string) {
+  const qc = useQueryClient()
+  const { mutate } = useMutation({
+    mutationFn: () => markGearReviewed(tripId),
+    onError: () => qc.invalidateQueries({ queryKey: myGearKey(tripId) }),
+  })
+  return useCallback(() => {
+    qc.setQueryData<Pack | null>(myGearKey(tripId), (pack) => (pack ? { ...pack, reviewed: true } : pack))
+    mutate()
+  }, [qc, tripId, mutate])
 }
 
 /** Replaces the pack with a fresh copy of one of the caller's loadouts. */
