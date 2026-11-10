@@ -86,7 +86,7 @@ function parseVariants(value: unknown): VariantInput[] {
   return variants
 }
 
-function parseSidedness(value: unknown): Sidedness {
+export function parseSidedness(value: unknown): Sidedness {
   if (!isSidedness(value)) throw new HttpError(400, 'sidedness must be hard or soft')
   return value
 }

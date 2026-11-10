@@ -40,6 +40,9 @@ export const MAX_LOADOUT_NAME_LENGTH = 80
 export const MAX_LOADOUT_DESCRIPTION_LENGTH = 500
 export const MAX_LOADOUT_QTY = 99
 export const MAX_LOADOUT_ITEMS = 300
+export const MAX_GROUP_ITEMS = 100
+/** A group item's id is made by the client (a UUID), so the list can be edited before it's saved. */
+export const MAX_GROUP_ITEM_ID_LENGTH = 64
 
 function isOneOf<T extends string>(options: readonly T[], value: unknown): value is T {
   return (options as readonly unknown[]).includes(value)

@@ -25,25 +25,32 @@ export interface LoadoutCreate extends LoadoutChanges {
   name: string
 }
 
-function parseEntry(value: unknown, index: number): LoadoutEntryInput {
+/** A whole number from 1 to MAX_LOADOUT_QTY; `label` names the item in the error. */
+export function parseQty(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > MAX_LOADOUT_QTY) {
+    throw new HttpError(400, `${label} qty must be a whole number from 1 to ${MAX_LOADOUT_QTY}`)
+  }
+  return value
+}
+
+export function parseLoadoutEntry(value: unknown, index: number): LoadoutEntryInput {
   if (!isPlainObject(value)) throw new HttpError(400, `Item ${index} is malformed`)
   const { gearItemId, qty = 1, use } = value
   if (typeof gearItemId !== 'string' || !validObjectId(gearItemId)) throw new HttpError(400, `Item ${index} has an invalid gearItemId`)
-  if (typeof qty !== 'number' || !Number.isInteger(qty) || qty < 1 || qty > MAX_LOADOUT_QTY) {
-    throw new HttpError(400, `Item ${index} qty must be a whole number from 1 to ${MAX_LOADOUT_QTY}`)
-  }
   if (!isGearUse(use)) throw new HttpError(400, `Item ${index} use must be one of: ${GEAR_USES.join(', ')}`)
-  return { gearItemId, qty, use }
+  return { gearItemId, qty: parseQty(qty, `Item ${index}`), use }
 }
 
 /** Each closet item at most once — quantity covers "two of these". */
-function parseEntries(value: unknown): LoadoutEntryInput[] {
+export function parseEntryList<T extends LoadoutEntryInput>(value: unknown, parse: (value: unknown, index: number) => T): T[] {
   if (!Array.isArray(value)) throw new HttpError(400, 'items must be an array')
   if (value.length > MAX_LOADOUT_ITEMS) throw new HttpError(400, `At most ${MAX_LOADOUT_ITEMS} items`)
-  const entries = value.map(parseEntry)
+  const entries = value.map(parse)
   if (new Set(entries.map((e) => e.gearItemId)).size !== entries.length) throw new HttpError(400, 'Each item can appear once')
   return entries
 }
+
+const parseEntries = (value: unknown) => parseEntryList(value, parseLoadoutEntry)
 
 function parseDescription(value: unknown): string | null {
   if (value === null || (typeof value === 'string' && value.trim() === '')) return null

@@ -80,11 +80,21 @@ function checkVariant(product: ProductLean | null, variantId: string | undefined
   if (!product.variants.some((v) => v._id.equals(variantId))) throw new HttpError(400, 'Unknown size for this product')
 }
 
-/** The caller's closet, each item with its catalog product and resolved name/weight. */
-export async function listMyGear(sub: string) {
-  const items = await GearItem.find({ ownerSub: sub }).sort({ createdAt: 1 }).lean()
+/** The caller's closet items matching `filter`, oldest first, each with its catalog product and resolved name/weight. */
+async function findResolvedGear(sub: string, filter: Record<string, unknown> = {}) {
+  const items = await GearItem.find({ ...filter, ownerSub: sub }).sort({ createdAt: 1 }).lean()
   const products = await productsById(items.map((item) => item.productId))
   return items.map((item) => withProduct(item, products.get(String(item.productId)) ?? null))
+}
+
+/** The caller's whole closet. */
+export function listMyGear(sub: string) {
+  return findResolvedGear(sub)
+}
+
+/** Those of `ids` that are the caller's own closet items; anyone else's are left out. */
+export async function findMyGearItems(sub: string, ids: Array<Types.ObjectId | string>) {
+  return ids.length === 0 ? [] : findResolvedGear(sub, { _id: { $in: ids } })
 }
 
 async function findOwnItem(sub: string, itemId: string) {
@@ -128,7 +138,7 @@ export async function updateGearItem(sub: string, itemId: string, changes: GearI
   return withProduct(item.toObject(), product)
 }
 
-/** Deletes the item and takes it out of the owner's loadouts. Trips keep their own copies (phase 4). */
+/** Deletes the item and takes it out of the owner's loadouts. Trips keep their own copies (PlanGear). */
 export async function deleteGearItem(sub: string, itemId: string): Promise<void> {
   const { deletedCount } = await GearItem.deleteOne({ _id: itemId, ownerSub: sub })
   if (deletedCount === 0) throw new HttpError(404, 'Gear item not found')

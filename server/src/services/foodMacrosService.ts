@@ -1,10 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { HttpError } from '../utils/routeHelpers'
+import { GRAMS_PER_OUNCE } from '../utils/units'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 const FDC_BASE = 'https://api.nal.usda.gov/fdc/v1'
-const G_PER_OZ = 28.3495
 
 // Standard USDA FDC nutrient IDs
 const NID_ENERGY  = 1008  // Energy (kcal)
@@ -63,7 +63,7 @@ function foodToResult(food: FdcFood): MacroResult {
     proteinG: Math.round(nutrientPer100g(food.foodNutrients, NID_PROTEIN) * scale),
     fatG:     Math.round(nutrientPer100g(food.foodNutrients, NID_FAT)     * scale),
     carbsG:   Math.round(nutrientPer100g(food.foodNutrients, NID_CARBS)   * scale),
-    weightOz: Number((servingG / G_PER_OZ).toFixed(1)),
+    weightOz: Number((servingG / GRAMS_PER_OUNCE).toFixed(1)),
     note:     [food.description, food.brandOwner, `${Math.round(servingG)}g serving`]
       .filter(Boolean).join(' · '),
   }
