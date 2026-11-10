@@ -32,7 +32,7 @@ export function PackSourceCard({ tripId, pack }: { tripId: string; pack: Pack | 
       {loadouts.length > 0 && (
         <div className="flex gap-2 items-center flex-wrap">
           <label className="sr-only" htmlFor="pack-loadout">Start from a loadout</label>
-          <select id="pack-loadout" value={choice} onChange={(e) => setChoice(e.target.value)} className="min-h-10 px-2 rounded-md border border-border bg-surface-2 text-text text-body-sm">
+          <select id="pack-loadout" value={choice} onChange={(e) => setChoice(e.target.value)} className="min-h-10 pl-2.5 pr-8 rounded-md border border-border bg-surface-2 text-text text-body-sm">
             <option value="">{pack ? 'Start from another…' : 'Pick a loadout…'}</option>
             {loadouts.map((l) => <option key={l._id} value={l._id}>{l.name}{l.isDefault ? ' ★' : ''}</option>)}
           </select>

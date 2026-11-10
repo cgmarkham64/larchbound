@@ -43,7 +43,7 @@ export function PackItemRow({ item, edits, inGroup, onShare }: Props) {
             id={`pack-use-${gearItemId}`}
             value={item.use}
             onChange={(e) => edits.setUse(gearItemId, GEAR_USES.find((u) => u === e.target.value) ?? 'carried')}
-            className="min-h-8 px-2 rounded-sm border border-border bg-surface-2 text-text text-fine"
+            className="min-h-8 pl-2 pr-8 rounded-sm border border-border bg-surface-2 text-text text-fine"
           >
             {GEAR_USES.map((use) => <option key={use} value={use}>{GEAR_USE_LABELS[use]}</option>)}
           </select>

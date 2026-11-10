@@ -44,6 +44,16 @@ export const SORT_ORDERS = [
 
 export type SortOrder = (typeof SORT_ORDERS)[number]['id']
 
+export const CLOSET_VIEWS = [
+  { id: 'cards', label: 'Cards' },
+  { id: 'table', label: 'Table' },
+] as const
+
+export type ClosetViewMode = (typeof CLOSET_VIEWS)[number]['id']
+
+/** localStorage key for the closet's last-used view. */
+export const CLOSET_VIEW_STORAGE_KEY = 'larchbound-closet-view'
+
 /** The category chip that shows every category, grouped. */
 export const ALL_CATEGORIES = 'all'
 
@@ -51,6 +61,9 @@ export type CategoryFilter = GearCategory | typeof ALL_CATEGORIES
 
 /** Shared text input look for the gear forms. */
 export const GEAR_INPUT_CLS = 'w-full px-3 py-2 border border-border focus:border-border-mid rounded-sm text-body-sm bg-surface-2 text-text outline-none transition-[border-color] duration-[140ms] placeholder:text-text-dim'
+
+/** The gear input look for a select, leaving room for its arrow. */
+export const GEAR_SELECT_CLS = `${GEAR_INPUT_CLS} pr-8`
 
 export const GEAR_LABEL_CLS = 'flex flex-col gap-1 text-body-sm text-text-mid'
 

@@ -158,6 +158,17 @@
 
   p { margin: 0; }
 
+  /* One dropdown arrow for every select — the browser's sits flush against the right edge.
+     Give each select `pr-8` so its text stops short of the arrow (a px-* utility would override padding here).
+     The stroke is --color-text-mid; a data URI can't read the variable. */
+  select:not([multiple]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2395a2b3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.625rem center;
+    background-size: 0.75rem;
+  }
+
   ::-webkit-scrollbar        { width: 4px; height: 4px; }
   ::-webkit-scrollbar-track  { background: transparent; }
   ::-webkit-scrollbar-thumb  { background: var(--color-border); border-radius: 2px; }

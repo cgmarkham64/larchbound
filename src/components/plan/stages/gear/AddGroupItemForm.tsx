@@ -5,7 +5,7 @@ import type { GroupItem } from '../../../../lib/planGear'
 import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import { fromDisplayItemWeight, itemWeightUnit } from '../../../../lib/units'
 import { GEAR_CATEGORIES } from '../../../../types'
-import { GEAR_CATEGORY_LABELS, GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_LABEL_CLS } from '../../../gear/gear.constants'
+import { GEAR_CATEGORY_LABELS, GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_SELECT_CLS, GEAR_LABEL_CLS } from '../../../gear/gear.constants'
 import { MAX_NAME_LENGTH, numberText } from '../../../gear/gearForms.schema'
 
 const schema = z.object({
@@ -44,7 +44,7 @@ export function AddGroupItemForm({ carrierSub, onAdd, onCancel }: Props) {
       </label>
       <label className={`${GEAR_LABEL_CLS} flex-[1_1_140px]`}>
         Category
-        <select {...register('category')} className={GEAR_INPUT_CLS}>
+        <select {...register('category')} className={GEAR_SELECT_CLS}>
           {GEAR_CATEGORIES.map((c) => <option key={c} value={c}>{GEAR_CATEGORY_LABELS[c]}</option>)}
         </select>
       </label>

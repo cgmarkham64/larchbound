@@ -2,7 +2,7 @@ import { setActiveField } from './drawConfirmTray.helpers'
 import type { SetActiveDrawState } from './drawConfirmTray.helpers'
 import type { DrawState, SegRow } from './routeStage.types'
 
-const SELECT_CLS = 'w-full px-2 py-1.5 bg-surface border border-border rounded-sm font-mono text-fine text-text outline-none focus:border-border-mid transition-[border-color]'
+const SELECT_CLS = 'w-full pl-2 pr-8 py-1.5 bg-surface border border-border rounded-sm font-mono text-fine text-text outline-none focus:border-border-mid transition-[border-color]'
 
 type WaterExposureSelectsProps = {
   drawState: Extract<DrawState, { phase: 'active' }>

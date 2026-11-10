@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GearItem } from '../../lib/gear'
 import type { GearCategory } from '../../types'
-import { categoryCounts, filterCloset, groupByCategory, totalGrams } from './closet.helpers'
+import { CARD_SORTERS, categoryCounts, filterCloset, groupByCategory, totalGrams } from './closet.helpers'
 
 let nextId = 0
 function item(name: string, category: GearCategory, weightGrams: number | null, extra: Partial<GearItem> = {}): GearItem {
@@ -41,16 +41,16 @@ describe('groupByCategory', () => {
   const visible = filterCloset(all, '', 'all')
 
   it('lists non-empty categories in display order, each sorted, with totals', () => {
-    const groups = groupByCategory(visible, 'all', 'heaviest')
+    const groups = groupByCategory(visible, 'all', CARD_SORTERS.heaviest)
     expect(groups.map((g) => g.category)).toEqual(['pack', 'shelter', 'sleep', 'footwear'])
     expect(groups[2]).toMatchObject({ totalGrams: 1010 })
     expect(groups[2].items.map((i) => i.resolved.name)).toEqual(['Revelation 20', 'NeoAir XLite'])
-    expect(groupByCategory(visible, 'all', 'name')[2].items.map((i) => i.resolved.name)).toEqual(['NeoAir XLite', 'Revelation 20'])
+    expect(groupByCategory(visible, 'all', CARD_SORTERS.name)[2].items.map((i) => i.resolved.name)).toEqual(['NeoAir XLite', 'Revelation 20'])
   })
 
   it('narrows to the chosen category, and is empty when it has nothing', () => {
-    expect(groupByCategory(visible, 'sleep', 'heaviest').map((g) => g.category)).toEqual(['sleep'])
-    expect(groupByCategory(visible, 'kitchen', 'heaviest')).toEqual([])
+    expect(groupByCategory(visible, 'sleep', CARD_SORTERS.heaviest).map((g) => g.category)).toEqual(['sleep'])
+    expect(groupByCategory(visible, 'kitchen', CARD_SORTERS.heaviest)).toEqual([])
   })
 })
 

@@ -2,7 +2,7 @@ import { useFormContext } from 'react-hook-form'
 import { useUnitSystem } from '../../hooks/useUnitSystem'
 import { itemWeightUnit, toDisplayItemWeight } from '../../lib/units'
 import { GEAR_USES } from '../../types'
-import { GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_LABEL_CLS, GEAR_USE_LABELS } from './gear.constants'
+import { GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_SELECT_CLS, GEAR_LABEL_CLS, GEAR_USE_LABELS } from './gear.constants'
 import type { MineValues } from './gearForms.schema'
 
 interface Props {
@@ -26,7 +26,7 @@ export function MineFields({ sizes, catalogWeightGrams }: Props) {
         {sizes.length > 0 && (
           <label className={GEAR_LABEL_CLS}>
             Your size
-            <select {...register('variant')} className={GEAR_INPUT_CLS}>
+            <select {...register('variant')} className={GEAR_SELECT_CLS}>
               <option value="">Pick one</option>
               {sizes.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
