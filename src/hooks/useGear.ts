@@ -46,10 +46,15 @@ export function useUpdateGearItem() {
 }
 
 export function useDeleteGearItem() {
+  const qc = useQueryClient()
   const editCache = useEditClosetCache()
   return useMutation({
     mutationFn: deleteGearItem,
-    onSuccess: (_void, id) => editCache((items) => items.filter((i) => i._id !== id)),
+    onSuccess: (_void, id) => {
+      editCache((items) => items.filter((i) => i._id !== id))
+      // The server takes a deleted item out of every loadout too.
+      qc.invalidateQueries({ queryKey: ['loadouts'] })
+    },
   })
 }
 

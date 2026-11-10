@@ -7,7 +7,13 @@ import { GEAR_CATEGORY_LABELS } from './gear.constants'
 import type { CategoryGroup } from './closet.helpers'
 
 // Sized to its cards, so small categories sit side by side and wrap row by row.
-export function ClosetCategoryGroup({ group, onOpen }: { group: CategoryGroup; onOpen: (item: GearItem) => void }) {
+interface Props {
+  group: CategoryGroup
+  loadoutCounts: Map<string, number>
+  onOpen: (item: GearItem) => void
+}
+
+export function ClosetCategoryGroup({ group, loadoutCounts, onOpen }: Props) {
   const sys = useUnitSystem()
   const label = GEAR_CATEGORY_LABELS[group.category]
 
@@ -21,7 +27,7 @@ export function ClosetCategoryGroup({ group, onOpen }: { group: CategoryGroup; o
         </span>
       </div>
       <div className="flex flex-wrap gap-3">
-        {group.items.map((item) => <GearCard key={item._id} item={item} onOpen={onOpen} />)}
+        {group.items.map((item) => <GearCard key={item._id} item={item} loadoutCount={loadoutCounts.get(item._id) ?? 0} onOpen={onOpen} />)}
       </div>
     </section>
   )

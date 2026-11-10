@@ -14,7 +14,6 @@ const TripSchema = new Schema(
     gpxTracks: Schema.Types.Mixed,
     waypoints: Schema.Types.Mixed,
     coverPhotoId: String,
-    loadoutId: { type: Schema.Types.ObjectId, ref: 'Loadout' },
     planStages: { type: Schema.Types.Mixed, default: {} },
     status: { type: String, enum: ['planning', 'ready', 'on-trail', 'wrap-up', 'complete'], default: 'complete' },
     ownerSub: { type: String, required: true, index: true },

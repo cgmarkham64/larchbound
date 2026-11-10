@@ -7,7 +7,7 @@ const CARD_ART_ICON_SIZE = 34
 const TAG_CLS = 'block mt-2 font-mono text-label tracking-[0.08em] uppercase'
 
 /** The one most useful fact about an item, or nothing. */
-function cardTag(item: GearItem, sys: UnitSystem): { text: string; tone: string } | null {
+function cardTag(item: GearItem, loadoutCount: number, sys: UnitSystem): { text: string; tone: string } | null {
   const { resolved, product } = item
   if (item.retired) return { text: 'Retired', tone: 'text-text-dim' }
   if (resolved.modified && resolved.weightGrams != null && resolved.catalogWeightGrams != null) {
@@ -18,13 +18,14 @@ function cardTag(item: GearItem, sys: UnitSystem): { text: string; tone: string 
   if (item.defaultUse === 'consumable') return { text: 'Consumable', tone: 'text-pine' }
   if (!product) return { text: 'Homemade · private', tone: 'text-text-mid' }
   if (product.status === 'unverified') return { text: 'Unverified in catalog', tone: 'text-text-mid' }
+  if (loadoutCount > 0) return { text: `In ${loadoutCount} loadout${loadoutCount === 1 ? '' : 's'}`, tone: 'text-text-dim' }
   return null
 }
 
-export function GearCard({ item, onOpen }: { item: GearItem; onOpen: (item: GearItem) => void }) {
+export function GearCard({ item, loadoutCount, onOpen }: { item: GearItem; loadoutCount: number; onOpen: (item: GearItem) => void }) {
   const sys = useUnitSystem()
   const { resolved } = item
-  const tag = cardTag(item, sys)
+  const tag = cardTag(item, loadoutCount, sys)
   const variant = item.product?.variants.find((v) => v._id === item.variantId)
   const sub = [resolved.brand, variant?.label, item.color].filter(Boolean).join(' · ')
 

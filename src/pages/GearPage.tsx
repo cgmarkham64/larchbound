@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import type { GearItem } from '../lib/gear'
 import { useGearItems } from '../hooks/useGear'
+import { useLoadouts } from '../hooks/useLoadouts'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useUnitSystem } from '../hooks/useUnitSystem'
 import { fmtTotalWeight } from '../lib/units'
 import { IconPlus } from '../components/icons'
+import { MoonLoader } from '../components/ui/MoonLoader'
 import { ClosetView } from '../components/gear/ClosetView'
 import { AddGearDialog } from '../components/gear/AddGearDialog'
 import { GearItemDialog } from '../components/gear/GearItemDialog'
 import { totalGrams } from '../components/gear/closet.helpers'
+import { LoadoutsView } from '../components/gear/loadouts/LoadoutsView'
+import { loadoutCounts } from '../components/gear/loadouts/loadout.helpers'
 
 const TABS = [
   { id: 'closet', label: 'Closet' },
@@ -37,6 +41,9 @@ export function GearPage() {
   const [adding, setAdding] = useState(false)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
   const { data: items, isLoading, isError } = useGearItems()
+  const { data: loadouts } = useLoadouts()
+  const counts = loadoutCounts(loadouts ?? [])
+  const tabCounts: Record<Tab, number | undefined> = { closet: items?.filter((i) => !i.retired).length, loadouts: loadouts?.length }
   // Looked up by id so the dialog shows the latest copy after a save.
   const openItem = items?.find((item) => item._id === openItemId)
 
@@ -65,23 +72,23 @@ export function GearPage() {
               className={`${TAB_CLS} ${tab === t.id ? 'border-amber text-text' : 'border-transparent text-text-mid hover:text-text'}`}
             >
               {t.label}
+              {tabCounts[t.id] !== undefined && <span className="ml-1.5 font-mono font-normal text-text-mid">{tabCounts[t.id]}</span>}
             </button>
           ))}
         </div>
 
         {tab === 'closet' && (
-          <ClosetView items={items} isLoading={isLoading} isError={isError} onOpen={(item) => setOpenItemId(item._id)} onAdd={() => setAdding(true)} />
+          <ClosetView items={items} isLoading={isLoading} isError={isError} loadoutCounts={counts} onOpen={(item) => setOpenItemId(item._id)} onAdd={() => setAdding(true)} />
         )}
         {tab === 'loadouts' && (
-          <div className="px-6 py-12 text-center border border-dashed border-border rounded-xl">
-            <p className="font-mono text-label tracking-[0.2em] uppercase text-text-dim mb-1">Coming soon</p>
-            <p className="text-body-sm text-text-mid">Build loadouts from your closet and pick one for each trip.</p>
-          </div>
+          isLoading ? <div className="flex justify-center py-16"><MoonLoader /></div>
+            : isError || !items ? <p role="alert" className="text-body-sm text-red">Couldn't load your gear. Try refreshing.</p>
+              : <LoadoutsView closet={items} onAddGear={() => setAdding(true)} />
         )}
       </div>
 
       {adding && <AddGearDialog onClose={() => setAdding(false)} onAdded={() => setAdding(false)} />}
-      {openItem && <GearItemDialog key={openItem._id} item={openItem} onClose={() => setOpenItemId(null)} />}
+      {openItem && <GearItemDialog key={openItem._id} item={openItem} loadoutCount={counts.get(openItem._id) ?? 0} onClose={() => setOpenItemId(null)} />}
     </main>
   )
 }

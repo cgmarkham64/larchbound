@@ -26,7 +26,7 @@ function CatalogWeight({ item }: { item: GearItem }) {
 }
 
 // One owned item: its own fields are editable; the catalog's are shown, not edited here.
-export function GearItemDialog({ item, onClose }: { item: GearItem; onClose: () => void }) {
+export function GearItemDialog({ item, loadoutCount, onClose }: { item: GearItem; loadoutCount: number; onClose: () => void }) {
   const sys = useUnitSystem()
   const { error, save, confirmDelete, confirmingDelete, setConfirmingDelete, busy, saving, deleting } = useGearItemActions(item, onClose)
   const homemade = !item.product
@@ -86,7 +86,7 @@ export function GearItemDialog({ item, onClose }: { item: GearItem; onClose: () 
       {confirmingDelete && (
         <ConfirmDialog
           title="Delete this gear?"
-          body={<p className="text-body-sm text-text-mid">{item.resolved.name} leaves your closet. Retire it instead to keep it in past trips' records.</p>}
+          body={<p className="text-body-sm text-text-mid">{item.resolved.name} leaves your closet{loadoutCount > 0 ? ` and ${loadoutCount === 1 ? 'the loadout' : `all ${loadoutCount} loadouts`} it's in` : ''}. Retire it instead to keep it in past trips' records.</p>}
           confirmLabel="Delete"
           pendingLabel="Deleting…"
           isPending={deleting}

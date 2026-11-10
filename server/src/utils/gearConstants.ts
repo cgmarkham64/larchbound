@@ -36,6 +36,10 @@ export const MAX_WEIGHT_GRAMS = 50_000
 export const MAX_VOLUME_LITERS = 150
 export const MAX_NOTE_LENGTH = 2000
 export const MAX_COLOR_LENGTH = 40
+export const MAX_LOADOUT_NAME_LENGTH = 80
+export const MAX_LOADOUT_DESCRIPTION_LENGTH = 500
+export const MAX_LOADOUT_QTY = 99
+export const MAX_LOADOUT_ITEMS = 300
 
 function isOneOf<T extends string>(options: readonly T[], value: unknown): value is T {
   return (options as readonly unknown[]).includes(value)

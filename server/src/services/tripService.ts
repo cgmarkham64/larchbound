@@ -1,5 +1,4 @@
 import { Types } from 'mongoose'
-import { Loadout } from '../models/Loadout'
 import { Trip } from '../models/Trip'
 import { UserProfile } from '../models/UserProfile'
 import { HttpError } from '../utils/routeHelpers'
@@ -67,10 +66,8 @@ export async function populateTripUsers(trip: TripLean) {
   }
 }
 
-export async function fetchTripForRead(tripId: string, sub: string, populate?: string): Promise<TripLean> {
-  const query = Trip.findById(tripId)
-  if (populate) query.populate(populate)
-  const trip = (await query.lean()) as TripLean | null
+export async function fetchTripForRead(tripId: string, sub: string): Promise<TripLean> {
+  const trip = (await Trip.findById(tripId).lean()) as TripLean | null
   if (!trip) throw new HttpError(404, 'Trip not found')
   if (!canRead(trip, sub)) throw new HttpError(403, 'Forbidden')
   return trip
@@ -93,13 +90,12 @@ export async function fetchTripForOwner(tripId: string, sub: string): Promise<Tr
 /** Lists the caller's owned + shared trips — shared in either sharedWith shape. */
 export async function listTripsForUser(sub: string) {
   const trips = await Trip.find({ $or: [{ ownerSub: sub }, { 'sharedWith.sub': sub }, { sharedWith: sub }] })
-    .populate('loadoutId')
     .lean<TripLean[]>()
   return withPendingInvites(await Promise.all(trips.map(populateTripUsers)), sub)
 }
 
 export async function getTripForUser(tripId: string, sub: string) {
-  const trip = await fetchTripForRead(tripId, sub, 'loadoutId')
+  const trip = await fetchTripForRead(tripId, sub)
   const [withInvites] = await withPendingInvites([await populateTripUsers(trip)], sub)
   return withInvites
 }
@@ -248,12 +244,6 @@ function toTripLean(doc: Record<string, unknown>): TripLean {
   return { ...doc, _id: doc._id, ownerSub, sharedWith }
 }
 
-/** What `.populate('loadoutId')` gives a lean trip: the loadout, or null if it's gone. */
-async function withLoadout(trip: TripLean): Promise<TripLean> {
-  if (!trip.loadoutId) return trip
-  return { ...trip, loadoutId: await Loadout.findById(trip.loadoutId).lean() }
-}
-
 /** Builds the whole update first, then writes it in one call, so a failed write never leaves half of it stored. */
 export async function updateTrip(tripId: string, sub: string, body: Record<string, unknown>) {
   const trip = await Trip.findById(tripId)
@@ -265,7 +255,7 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
   const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(body.planStages) }
   const update = mergeUpdates(await castFieldUpdate(trip, sub, body), directUpdate)
   const stored = await applyUpdate(trip, loadedSharedWith, update)
-  return populateTripUsers(await withLoadout(toTripLean(stored)))
+  return populateTripUsers(toTripLean(stored))
 }
 /**
  * Drops a member from sharedWith in either shape (legacy bare sub or
