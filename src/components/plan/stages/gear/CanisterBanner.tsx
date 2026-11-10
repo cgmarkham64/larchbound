@@ -14,10 +14,9 @@ interface Props {
 const NEED_LABEL = { required: 'Bear canister required.', recommended: 'Bear canister recommended.' } as const
 
 function canisterDetail(ok: boolean, storage: ReturnType<typeof packedFoodStorage>): string {
-  if (ok) {
-    const canister = storage.find((i) => i.sidedness !== 'soft')
-    return `${canister?.name ?? 'A canister'} is going${canister?.sidedness === 'hard' ? ' (hard-sided)' : ''}.`
-  }
+  if (ok) return `${storage.find((i) => i.sidedness === 'hard')?.name ?? 'A canister'} is going (hard-sided).`
+  const unmarked = storage.find((i) => i.sidedness === undefined)
+  if (unmarked) return `${unmarked.name} isn't marked hard-sided, so it doesn't count. Only a hard-sided canister does.`
   if (storage.length > 0) return "Only soft-sided storage is packed. Check it's allowed where you camp."
   return 'Add one from your closet, or as group gear someone carries.'
 }

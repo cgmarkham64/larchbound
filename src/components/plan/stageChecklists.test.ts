@@ -132,7 +132,8 @@ describe('gear checklist', () => {
     expect(doneTexts(gear(plan, pack(packed())))).not.toContain('Bear canister packed')
     expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage', sidedness: 'hard' }))))).toContain('Bear canister packed')
     expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage', sidedness: 'soft' }))))).not.toContain('Bear canister packed')
-    const withGroupCan: PlanData = { ...plan, gear: { groupItems: [group({ category: 'food-storage' })] } }
+    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage' }))))).not.toContain('Bear canister packed')
+    const withGroupCan: PlanData = { ...plan, gear: { groupItems: [group({ category: 'food-storage', sidedness: 'hard' })] } }
     expect(doneTexts(gear(withGroupCan, null))).toContain('Bear canister packed')
     expect(texts(gear({ food: { bearCanNeed: 'not_needed' } }, null))).not.toContain('Bear canister packed')
   })

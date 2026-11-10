@@ -33,11 +33,12 @@ export function packedFoodStorage(pack: Pack | null | undefined, groupItems: Gro
 }
 
 /**
- * A bear canister is hard-sided. Soft bags (an Ursack) don't count, but food
- * storage with no sidedness recorded (homemade) gets the benefit of the doubt.
+ * A bear canister is hard-sided, and only food storage marked hard-sided
+ * counts — not a soft bag (an Ursack), and not storage with no sidedness
+ * recorded (homemade canisters aren't something to encourage).
  */
 export const hasCanister = (pack: Pack | null | undefined, groupItems: GroupItem[]) =>
-  packedFoodStorage(pack, groupItems).some((i) => i.sidedness !== 'soft')
+  packedFoodStorage(pack, groupItems).some((i) => i.sidedness === 'hard')
 
 /**
  * The Gear stage's checklist. Items appear only when they apply: the canister
