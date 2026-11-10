@@ -1,7 +1,6 @@
 import { Types } from 'mongoose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../src/app'
-import { Loadout } from '../../src/models/Loadout'
 import { Trip } from '../../src/models/Trip'
 import { setupTestDb } from '../helpers'
 import { clientsFor, seedProfiles, seedSharedTrip, tripBody, USERS } from '../fixtures'
@@ -122,15 +121,6 @@ describe('trip updates', () => {
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ title: 'Renamed', planStages: { weather: { checked: true } }, ownerName: 'Test Owner' })
     expect([reads.mock.calls.length, writes.mock.calls.length]).toEqual([1, 1])
-  })
-
-  it('returns the trip’s loadout populated, as GET does', async () => {
-    const loadout = await Loadout.create({ name: 'Summer kit', ownerSub: USERS.owner.sub })
-    await Trip.updateOne({ _id: tripId }, { loadoutId: loadout._id })
-    const res = await as.owner.put(`/api/trips/${tripId}`).send({ title: 'Renamed' })
-    expect(res.status).toBe(200)
-    expect(res.body.loadoutId).toMatchObject({ _id: String(loadout._id), name: 'Summer kit' })
-    expect(res.body.loadoutId).toEqual((await as.owner.get(`/api/trips/${tripId}`)).body.loadoutId)
   })
 
   // Regression: a trip deleted between updateTrip's load and its write was

@@ -86,6 +86,7 @@ src/
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
                   #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema),
                   #   gear.ts (Zod-parsed GearProduct / GearItem; catalog search, AI lookup, create — a 409 returns its duplicates; closet CRUD),
+                  #   loadouts.ts (Zod-parsed Loadout — entries { gearItemId, qty, use }, bad ones dropped; CRUD),
                   #   units.ts (+ gear weights: grams in, fmtItemWeight oz/g, fmtTotalWeight lb/kg),
                   #   utils.ts (initials, extractApiError — shared across components),
                   #   dates.ts (localIsoDate — the browser-local yyyy-mm-dd; never toISOString().slice(0, 10) for a calendar day),
@@ -95,7 +96,7 @@ src/
                   #   map.tsx, photos.tsx, gear.tsx,
                   #   plan.tsx (validateSearch for ?id= param)
   pages/          # LandingPage (public `/`), LoginPage, RegisterPage, TripsPage (`/trips`), MapPage, PhotosPage,
-                  #   GearPage (`/gear` — Closet tab live, Loadouts "Coming soon"; Add gear + item dialogs),
+                  #   GearPage (`/gear` — Closet and Loadouts tabs; Add gear + item dialogs),
                   #   PlanPage (auto-creates a plan if no ?id= then renders PlanWizard),
                   #   NotFoundPage (router `defaultNotFoundComponent`; "Off trail" card in AuthLayout)
   store/          # auth.ts (Zustand — token, user {id, email, name, avatarUrl}, updateUser, clearAuth)
@@ -120,6 +121,10 @@ src/
                   #     saved grams are only replaced when the typed text changed; Retire saves the form too), useSaveError (shared),
                   #   MineFields / CatalogEntryFields / SizeFields / HomemadeFields (React Hook Form + useFormContext),
                   #   gearForms.schema.ts (Zod) + gearForms.helpers.ts (form values ↔ API, weights in the user's unit), gear.constants.ts
+                  #   loadouts/ — the Loadouts tab's three-pane builder: LoadoutsView (LoadoutList | LoadoutEditor | ClosetPicker),
+                  #     LoadoutHeader (name/description edit in place, ★ default, delete), LoadoutTotals (base/worn/consumable tiles +
+                  #     base weight bar in five WEIGHT_GROUPS), LoadoutEntryRow (use select, qty stepper), useLoadoutEdits (every edit
+                  #     saves at once), loadout.helpers.ts (join entries with the closet, totals, groups, per-item loadout counts)
     journal/      # DaySelector.tsx, JournalSection.tsx (wildlife + companions panels;
                   #   companions always searches LarchBound users as you type; amber chip = user; auto-shares on save)
     layout/       # IconRail.tsx (nav rail — BrandMark tile header + notification bell + account avatar + sign-out),
@@ -173,7 +178,10 @@ src/
                   #   useDocumentTitle.ts (tab title, most specific first: "Enchantments · Plan · LarchBound"; call in every page),
                   #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips),
                   #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage),
-                  #   useGear.ts (useGearItems + create/update/delete patching the closet cache — or refetching if it never loaded; useCatalogSearch, useCatalogLookup, useCreateCatalogProduct)
+                  #   useGear.ts (useGearItems + create/update/delete patching the closet cache — or refetching if it never loaded; useCatalogSearch, useCatalogLookup, useCreateCatalogProduct;
+                  #     deleting an item refetches loadouts),
+                  #   useLoadouts.ts (useLoadouts, create/update/delete — updates show at once, run one at a time in order (one mutation
+                  #     scope, since each sends the whole item list), and refetch if a save fails)
   router.tsx      # TanStack Router instance
 ```
 
@@ -192,7 +200,7 @@ e2e/
   dates.ts        # isoDateFromToday (local days, via src/lib/dates.ts)
   fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
   *.spec.ts       # auth, trip-plan (Route → Food + reload), plan-roles (viewer read-only, concurrent editor/owner stage edits),
-                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (placeholder), gear-closet (homemade, catalog pick + trimmed weight, look-alike warning), not-found;
+                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (placeholder), gear-closet (homemade, catalog pick + trimmed weight, look-alike warning), gear-loadouts (build, reload, default, delete), not-found;
                   #   prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 
@@ -207,7 +215,7 @@ server/
                   #   errorHandler.ts (final JSON error handler; 5xx → res.err for the request log line),
                   #   requireAdmin.ts (after requireAuth — 403 unless UserProfile.role is 'admin')
     models/       # UserProfile.ts (sub, name, email, avatarUrl, preferences, role 'user'|'admin' set by hand in Atlas — upserted from JWT on every login),
-                  #   Trip.ts (+ ownerSub, sharedWith[], status, planStages: Mixed), Loadout.ts (+ ownerSub; rebuild pending),
+                  #   Trip.ts (+ ownerSub, sharedWith[], status, planStages: Mixed), Loadout.ts (ownerSub, name, description, isDefault — one per owner by partial unique index, items[{ gearItemId, qty, use }]),
                   #   GearProduct.ts (shared catalog — brand, name, category, variants[{label, weightGrams}], sidedness/volumeL,
                   #     status unverified|verified, brandKey + unique searchKey from utils/gearKeys.ts),
                   #   GearSuggestion.ts (proposed product changes; pending → approved/rejected by an admin),
@@ -219,7 +227,7 @@ server/
                   #   Migration.ts (_id = migration name, completedAt — marks one-off startup migrations done; services/migrationService.ts `runOnce`)
     routes/       # auth.ts (register + login local-dev only; GET /me, PUT/DELETE /me/avatar, PUT /me/preferences),
                   #   trips.ts (+ GET/PUT /:id/food, POST /:id/permits/suggest, POST /:id/permits/lookup, POST /:id/permits/zone-product),
-                  #   loadouts.ts, gearItems.ts (closet), gearCatalog.ts (/api/gear — catalog search/add/AI lookup, suggestions, admin review),
+                  #   loadouts.ts (the caller's loadouts), gearItems.ts (closet), gearCatalog.ts (/api/gear — catalog search/add/AI lookup, suggestions, admin review),
                   #   journalDays.ts, journalScan.ts,
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
                   #   food.ts (POST /macros — AI-assisted macro lookup), aiUsage.ts (GET / — per-user quota summary)
@@ -307,8 +315,8 @@ docker compose.yml  # Four services on larchbound-net:
 |----------------|-----------------------|------------------------------------------------|
 | GET/POST       | `/api/gear-items`     | The caller's closet / add an item: `productId` + `variantId` (required when the product has sizes), or homemade with `overrides.name` + `overrides.category`. Each item comes back with its `product` and `resolved` (name, brand, category, weightGrams, catalogWeightGrams, modified). |
 | GET/PUT/DELETE | `/api/gear-items/:id` | Read / update / delete (404 if not the caller's). PUT replaces `overrides` wholesale; `null` clears color/notes/purchaseDate. |
-| GET/POST       | `/api/loadouts`       | List / create loadouts (populates items) — rebuild pending (Gear phase 3) |
-| GET/PUT/DELETE | `/api/loadouts/:id`   | Read / update / delete loadout                 |
+| GET/POST       | `/api/loadouts`       | The caller's loadouts, oldest first / create one (`{ name, description?, items?, isDefault? }`). Entries are `{ gearItemId, qty 1–99, use }` — each of the caller's own closet items at most once (else 400); the client joins them with `/api/gear-items`. A person's first loadout becomes their default. |
+| GET/PUT/DELETE | `/api/loadouts/:id`   | Read / update / delete (404 if not the caller's). PUT `items` replaces the list; `isDefault: true` takes the default from their other loadout. Deleting a closet item removes it from every loadout. |
 
 **Users (all require JWT)**
 | Method | Path                    | Description                                                                                                      |
@@ -403,8 +411,6 @@ Subsequent `docker compose up` calls don't need the realm re-created if the `key
 - Remaining post-launch work lives under **Active Work** in `TODO.md`: **Beta (do now)** (remaining beta invites, GPX import hardening) and **After the beta** (IAM scoping, supporter/Venmo, prod Keycloak).
 
 ### Notes
-- GET /api/loadouts/:id — automatically populates the full GearItem documents so the frontend doesn't need a second request
-- GET /api/trips/:id — populates the full Loadout (but not the loadout's items — you'd need a second populate for that; we can address it when you hook up the frontend)
 - Auth middleware is wired in — all API routes except `/api/auth` require a valid Bearer JWT. `req.user.sub` is available in every route handler.
 - `CORS_ORIGIN` env var controls Express CORS allowed origin (defaults to `http://localhost:5173` for local dev; docker compose sets it to `http://localhost:3000`)
 - In Docker, `VITE_API_URL` is built as empty string so axios uses relative paths; nginx proxies `/api/*` to `larchbound-api:8000` preserving the full path

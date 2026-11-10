@@ -14,6 +14,8 @@ interface Props {
   items: GearItem[] | undefined
   isLoading: boolean
   isError: boolean
+  /** How many loadouts each item is in. */
+  loadoutCounts: Map<string, number>
   onOpen: (item: GearItem) => void
   onAdd: () => void
 }
@@ -28,7 +30,7 @@ function EmptyCloset({ onAdd }: { onAdd: () => void }) {
   )
 }
 
-export function ClosetView({ items, isLoading, isError, onOpen, onAdd }: Props) {
+export function ClosetView({ items, isLoading, isError, loadoutCounts, onOpen, onAdd }: Props) {
   const [search, setSearch] = useState('')
   const [show, setShow] = useState<ShowFilter>('all')
   const [sort, setSort] = useState<SortOrder>('heaviest')
@@ -60,7 +62,7 @@ export function ClosetView({ items, isLoading, isError, onOpen, onAdd }: Props) 
         ? <p className="py-10 text-center text-body-sm text-text-mid">Nothing matches.</p>
         : (
           <div className="flex flex-wrap gap-4 items-start">
-            {groups.map((group) => <ClosetCategoryGroup key={group.category} group={group} onOpen={onOpen} />)}
+            {groups.map((group) => <ClosetCategoryGroup key={group.category} group={group} loadoutCounts={loadoutCounts} onOpen={onOpen} />)}
           </div>
         )}
     </div>

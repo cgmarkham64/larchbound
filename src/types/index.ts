@@ -126,7 +126,6 @@ export interface Trip {
   gpxTracks?: GpxTrackEntry[]
   waypoints?: Waypoint[]
   coverPhotoId?: string
-  loadoutId?: string
   status?: 'planning' | 'ready' | 'on-trail' | 'wrap-up' | 'complete'
   planStages?: Record<string, unknown>
   ownerSub?: string
