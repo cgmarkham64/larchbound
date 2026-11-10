@@ -22,6 +22,11 @@ export class HttpError extends Error {
 
 const DUPLICATE_KEY_CODE = 11000
 
+/** A write that collided with a unique index. */
+export function isDuplicateKeyError(err: unknown): boolean {
+  return err instanceof mongoose.mongo.MongoServerError && err.code === DUPLICATE_KEY_CODE
+}
+
 /**
  * The client's fault, not ours: a value Mongoose couldn't cast or validate
  * (bad id, date, missing required field) is a 400, a unique-index clash a 409.
@@ -33,9 +38,7 @@ export function clientErrorFor(err: unknown): HttpError | null {
   if (err instanceof mongoose.Error.ValidationError) {
     return new HttpError(400, `Invalid ${Object.keys(err.errors).join(', ')}`)
   }
-  if (err instanceof mongoose.mongo.MongoServerError && err.code === DUPLICATE_KEY_CODE) {
-    return new HttpError(409, 'Already exists')
-  }
+  if (isDuplicateKeyError(err)) return new HttpError(409, 'Already exists')
   return null
 }
 

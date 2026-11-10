@@ -42,12 +42,17 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   unitSystem:         'imperial',
 }
 
+export const USER_ROLES = ['user', 'admin'] as const
+
+export type UserRole = (typeof USER_ROLES)[number]
+
 interface IUserProfile {
   sub: string
   name: string
   email: string
   avatarUrl?: string
   preferences?: UserPreferences
+  role: UserRole
 }
 
 const UserProfileSchema = new Schema<IUserProfile>(
@@ -57,6 +62,8 @@ const UserProfileSchema = new Schema<IUserProfile>(
     email:    { type: String, required: true },
     avatarUrl: { type: String },
     preferences: { type: Schema.Types.Mixed, default: () => ({ ...DEFAULT_PREFERENCES }) },
+    // Set by hand in Atlas — nothing in the API grants it. Admins review gear catalog changes.
+    role: { type: String, enum: USER_ROLES, default: 'user' },
   },
   { timestamps: true }
 )
