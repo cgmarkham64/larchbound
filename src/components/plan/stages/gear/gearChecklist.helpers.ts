@@ -1,0 +1,50 @@
+import type { GroupItem, Pack } from '../../../../lib/planGear'
+import type { PlanData } from '../../types'
+import { isGearReviewNeeded } from '../weather/weatherStage.helpers'
+
+export const PACK_PICKED_ITEM = 'Pack picked for this trip'
+export const CANISTER_ITEM = 'Bear canister packed'
+export const CARRIERS_ITEM = 'Group gear has carriers'
+export const CONDITIONS_ITEM = 'Gear adjusted for conditions'
+
+const FOOD_STORAGE = 'food-storage'
+
+export interface GearChecklistInput {
+  pack: Pack | null | undefined
+  groupItems: GroupItem[]
+  bearCanNeed: NonNullable<PlanData['food']>['bearCanNeed']
+  departureRisk: NonNullable<PlanData['weather']>['departureRisk'] | undefined
+  gearAdjusted: boolean
+}
+
+export const canisterNeeded = (need: GearChecklistInput['bearCanNeed']) => need === 'required' || need === 'recommended'
+
+/** Food storage that's going: in the pack (not left home), or group gear someone carries. */
+export function packedFoodStorage(pack: Pack | null | undefined, groupItems: GroupItem[]) {
+  const mine = (pack?.items ?? []).filter((i) => i.category === FOOD_STORAGE && !i.leftHome)
+  const group = groupItems.filter((i) => i.category === FOOD_STORAGE && i.carriedBySub)
+  return [...mine, ...group]
+}
+
+/**
+ * A bear canister is hard-sided. Soft bags (an Ursack) don't count, but food
+ * storage with no sidedness recorded (homemade) gets the benefit of the doubt.
+ */
+export const hasCanister = (pack: Pack | null | undefined, groupItems: GroupItem[]) =>
+  packedFoodStorage(pack, groupItems).some((i) => i.sidedness !== 'soft')
+
+/**
+ * The Gear stage's checklist. Items appear only when they apply: the canister
+ * when Food says one's needed, carriers once there's group gear, conditions on
+ * a moderate- or high-risk departure.
+ */
+export function gearChecklistItems(input: GearChecklistInput): Array<{ text: string; done: boolean }> {
+  const { pack, groupItems, bearCanNeed, departureRisk, gearAdjusted } = input
+  const packed = (pack?.items ?? []).some((i) => !i.leftHome)
+  return [
+    { text: PACK_PICKED_ITEM, done: packed },
+    ...(canisterNeeded(bearCanNeed) ? [{ text: CANISTER_ITEM, done: hasCanister(pack, groupItems) }] : []),
+    ...(groupItems.length > 0 ? [{ text: CARRIERS_ITEM, done: groupItems.every((i) => i.carriedBySub) }] : []),
+    ...(isGearReviewNeeded(departureRisk) ? [{ text: CONDITIONS_ITEM, done: gearAdjusted }] : []),
+  ]
+}

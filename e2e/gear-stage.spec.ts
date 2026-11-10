@@ -1,6 +1,7 @@
 import { apiAs, expect, test } from './fixtures'
+import type { TestUser } from './fixtures'
 import { isoDateFromToday } from './dates'
-import { expectAutosaved, openStage, STAGE, WEATHER_NOTES_PLACEHOLDER } from './planWizard'
+import { openStage, STAGE } from './planWizard'
 import { seedTrip } from './trips'
 
 const PLANNING_TRIP = {
@@ -10,27 +11,59 @@ const PLANNING_TRIP = {
   endDate: isoDateFromToday(7),
   status: 'planning',
 }
-// Group gear saved through the API before the stage's UI exists.
-const SAVED_GEAR = {
-  groupItems: [{ id: 'stove-1', name: 'Shared stove', category: 'kitchen', weightGrams: 200, qty: 1, carriedBySub: null }],
+
+interface PackRow { name: string; addedForTrip: boolean; leftHome: boolean }
+
+/** A closet of three, and a default loadout holding two of them. */
+async function seedGear(user: TestUser) {
+  const api = await apiAs(user)
+  const add = async (name: string, category: string, weightGrams: number) =>
+    (await (await api.post('/api/gear-items', { data: { overrides: { name, category, weightGrams } } })).json())._id
+  const tarp = await add('Tarp', 'shelter', 500)
+  const quilt = await add('Quilt', 'sleep', 600)
+  await add('Bottle', 'water', 36)
+  const items = [{ gearItemId: tarp, use: 'carried' }, { gearItemId: quilt, use: 'carried' }]
+  expect((await api.post('/api/loadouts', { data: { name: 'Summer Sierra', items } })).ok()).toBe(true)
+  await api.dispose()
 }
 
-test('Gear shows a placeholder, stays out of progress, and keeps what was saved', async ({ loggedInPage: page, testUser }) => {
-  const { _id: tripId } = await seedTrip(testUser, PLANNING_TRIP)
-  const api = await apiAs(testUser)
-  expect((await api.put(`/api/trips/${tripId}`, { data: { planStages: { gear: SAVED_GEAR } } })).ok()).toBe(true)
+async function savedState(user: TestUser, tripId: string) {
+  const api = await apiAs(user)
+  const { gear } = await (await api.get(`/api/trips/${tripId}/gear`)).json()
+  const [loadout] = await (await api.get('/api/loadouts')).json()
+  await api.dispose()
+  const rows: PackRow[] = gear.items.map(({ name, addedForTrip, leftHome }: PackRow) => ({ name, addedForTrip, leftHome }))
+  return { rows, loadoutSize: loadout.items.length }
+}
 
-  await page.goto(`/plan?id=${tripId}`)
-  await expect(page.getByRole('button', { name: /Gear\s+coming soon/ })).toBeVisible()
+test('a new trip starts from the default loadout, and trip changes leave the loadout alone', async ({ loggedInPage: page, testUser }) => {
+  await seedGear(testUser)
+  const { _id: tripId } = await seedTrip(testUser, PLANNING_TRIP)
 
   await openStage(page, tripId, STAGE.gear.n, STAGE.gear.heading)
-  await expect(page.getByRole('heading', { name: 'Coming soon' })).toBeVisible()
-  await expect(page.getByText('Shared stove')).toBeHidden()
+  await expect(page.getByText('Started from Summer Sierra')).toBeVisible()
+  const pack = page.getByRole('region', { name: /My pack/ })
+  await expect(pack.getByText('Tarp', { exact: true })).toBeVisible()
+  await expect(pack.getByText('Quilt', { exact: true })).toBeVisible()
 
-  await openStage(page, tripId, STAGE.weather.n, STAGE.weather.heading)
-  await expectAutosaved(page, () => page.getByPlaceholder(WEATHER_NOTES_PLACEHOLDER).fill('Larches should be peak gold'))
+  await page.getByRole('button', { name: 'Remove Tarp' }).click()
+  await expect(pack.getByText('· Left home')).toBeVisible()
+  await page.getByRole('button', { name: '+ Add from closet' }).click()
+  const picker = page.getByRole('dialog', { name: 'Add to my pack' })
+  await picker.getByRole('button', { name: 'Add Bottle' }).click()
+  await picker.getByRole('button', { name: 'Close' }).click()
+  await expect(pack.getByText('· Added for this trip')).toBeVisible()
 
-  const saved = await (await api.get(`/api/trips/${tripId}`)).json()
-  expect(saved.planStages.gear).toEqual(SAVED_GEAR)
-  await api.dispose()
+  await expect.poll(() => savedState(testUser, tripId)).toEqual({
+    rows: [
+      { name: 'Tarp', addedForTrip: false, leftHome: true },
+      { name: 'Quilt', addedForTrip: false, leftHome: false },
+      { name: 'Bottle', addedForTrip: true, leftHome: false },
+    ],
+    loadoutSize: 2,
+  })
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Pack Tarp again' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Pack weight' })).toContainText('1 of 1')
 })

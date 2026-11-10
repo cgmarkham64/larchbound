@@ -88,3 +88,38 @@ test('an editor\'s Route edit and the owner\'s Weather edit, made at the same ti
   await openStage(editorPage, trip._id, STAGE.weather.n, STAGE.weather.heading)
   await expect(weatherNotes(editorPage)).toHaveValue(WEATHER_NOTE)
 })
+
+test('group gear added by the owner can be taken over by an editor, and both see who carries it', async ({ loggedInPage: page, testUser: owner, request, pageAs }) => {
+  const editor = await registerUser(request, 'Editing Hiker')
+  const trip = await seedTrip(owner, PLANNING_TRIP)
+  await inviteToTrip(owner, trip._id, editor, 'edit')
+  await acceptInviteTo(editor, trip._id)
+
+  await test.step('the owner adds bear spray to the group gear, carrying it themselves', async () => {
+    await openStage(page, trip._id, STAGE.gear.n, STAGE.gear.heading)
+    await page.getByRole('tab', { name: 'Party' }).click()
+    await page.getByRole('button', { name: '+ Something else' }).click()
+    const form = page.getByRole('form', { name: 'Add group gear' })
+    await form.getByLabel('Name').fill('Bear spray')
+    await form.getByLabel(/Weight/).fill('8')
+    await expectAutosaved(page, () => form.getByRole('button', { name: 'Add' }).click())
+    await expect(page.getByRole('radio', { name: 'You' })).toBeChecked()
+  })
+
+  const editorPage = await pageAs(editor)
+  await test.step('the editor takes it over', async () => {
+    await openStage(editorPage, trip._id, STAGE.gear.n, STAGE.gear.heading)
+    await editorPage.getByRole('tab', { name: 'Party' }).click()
+    const carriers = editorPage.getByRole('radiogroup', { name: 'Who carries Bear spray' })
+    await expect(carriers.getByRole('radio', { name: owner.user.name })).toBeChecked()
+    await expectAutosaved(editorPage, () => carriers.getByRole('radio', { name: 'You' }).click())
+  })
+
+  await test.step('the owner sees the editor carrying it', async () => {
+    await page.reload()
+    await page.getByRole('tab', { name: 'Party' }).click()
+    const carriers = page.getByRole('radiogroup', { name: 'Who carries Bear spray' })
+    await expect(carriers.getByRole('radio', { name: editor.user.name })).toBeChecked()
+    await expect(page.getByRole('img', { name: new RegExp(`^${editor.user.name}: 0\\.5 lb`) })).toBeVisible()
+  })
+})

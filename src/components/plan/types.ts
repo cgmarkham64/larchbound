@@ -1,3 +1,4 @@
+import type { GroupItem } from '../../lib/planGear'
 import type { Trip } from '../../types'
 import type { StoredFood } from '../../lib/planFood'
 
@@ -101,18 +102,6 @@ export interface ResupplyStop {
   status: 'unconfirmed' | 'shipped'
 }
 
-export interface PlanGearItemEntry {
-  name: string
-  weight: number
-  checked: boolean
-}
-
-export interface PlanGearCategoryEntry {
-  id: string
-  label: string
-  items: PlanGearItemEntry[]
-}
-
 // ─── Plan metadata — shown in StageRail / StageHeader ────────────────────────
 
 export interface PlanMeta {
@@ -193,11 +182,9 @@ export interface PlanData {
     /** Whether this trip needs a bear canister — the specific model is chosen in the Gear stage. */
     bearCanNeed?: 'required' | 'recommended' | 'not_needed'
   }
+  /** The party's group gear. Each person's own pack lives in their PlanGear (/api/trips/:id/gear). */
   gear?: {
-    categories: PlanGearCategoryEntry[]
-    unlockChecklist: { text: string; done: boolean }[]
-    selectedCanId?: string
-    customCanName?: string
+    groupItems: GroupItem[]
   }
   depart?: PlanDepartData
 }

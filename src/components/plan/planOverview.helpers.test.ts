@@ -27,10 +27,18 @@ describe('nextUpStage', () => {
     expect(nextUpStage(stages).id).toBe('depart')
   })
 
-  it('skips the coming-soon Gear stage', () => {
+  it('lands on Gear once the stages before it are done', () => {
     const stages = withProgress({
       route: { done: 7, total: 7 }, weather: { done: 3, total: 3 }, permits: { done: 3, total: 3 },
       food: { done: 4, total: 4 },
+    })
+    expect(nextUpStage(stages).id).toBe('gear')
+  })
+
+  it('skips a coming-soon stage', () => {
+    const stages = withProgress({
+      route: { done: 7, total: 7 }, weather: { done: 3, total: 3 }, permits: { done: 3, total: 3 },
+      food: { done: 4, total: 4 }, gear: { comingSoon: true, total: 0 },
     })
     expect(nextUpStage(stages).id).toBe('depart')
   })

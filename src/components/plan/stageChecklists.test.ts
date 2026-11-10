@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { allStageChecklists, stageChecklist, type ChecklistContext, type ChecklistEntry } from './stageChecklists'
 import type { PlanData, PlanRouteData, PlanWeatherData } from './types'
 import type { StoredFood } from '../../lib/planFood'
+import type { GroupItem, Pack, PackedItem } from '../../lib/planGear'
 
-// Gear, Depart and Journal are out of test scope until their stage gaps close (TODO.md → Wizard Stage Gaps).
+// Depart and Journal are out of test scope until their stage gaps close (TODO.md → Wizard Stage Gaps).
 
 const NO_CTX: ChecklistContext = { resupplyWaypointIds: [] }
 
@@ -96,7 +97,7 @@ describe('weather checklist', () => {
     expect(doneTexts(stageChecklist('weather', plan, NO_CTX))).toHaveLength(3)
   })
 
-  // The only control for this item lives in Gear, so while that's coming soon it could never be ticked.
+  // Gear owns that item: it's ticked where the gear is, and counts toward Gear.
   it.each(['low', 'moderate', 'high'] as const)('can be completed at %s risk, with no gear-adjustment item', (risk) => {
     const plan = weather({ historicalReviewed: true, forecastChecked: true, departureRisk: risk })
     const list = stageChecklist('weather', plan, NO_CTX)
@@ -106,10 +107,44 @@ describe('weather checklist', () => {
 })
 
 describe('gear checklist', () => {
-  it("doesn't count a checklist an older plan saved while the stage is coming soon", () => {
-    const plan: PlanData = { gear: { categories: [], unlockChecklist: [{ text: 'Shelter packed', done: true }] } }
-    expect(stageChecklist('gear', plan, NO_CTX)).toBeNull()
+  const packed = (overrides: Partial<PackedItem> = {}): PackedItem => ({
+    gearItemId: 'g1', name: 'Tarp', category: 'shelter', weightGrams: 400, qty: 1, use: 'carried',
+    addedForTrip: false, leftHome: false, ...overrides,
   })
+  const pack = (...items: PackedItem[]): Pack => ({ items })
+  const group = (overrides: Partial<GroupItem> = {}): GroupItem => ({
+    id: 'x', name: 'Stove', category: 'kitchen', weightGrams: 200, qty: 1, carriedBySub: 'a', ...overrides,
+  })
+  const gear = (plan: PlanData, myGear: Pack | null) => stageChecklist('gear', plan, { ...NO_CTX, myGear })
+
+  it('only asks for a pack when nothing else applies', () => {
+    expect(texts(gear({}, null))).toEqual(['Pack picked for this trip'])
+    expect(doneTexts(gear({}, pack(packed())))).toEqual(['Pack picked for this trip'])
+    expect(doneTexts(gear({}, pack(packed({ leftHome: true }))))).toEqual([])
+  })
+
+  it('asks for a canister when Food needs one, and counts one carried as group gear', () => {
+    const plan: PlanData = { food: { bearCanNeed: 'required' } }
+    expect(doneTexts(gear(plan, pack(packed())))).not.toContain('Bear canister packed')
+    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage', sidedness: 'hard' }))))).toContain('Bear canister packed')
+    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage', sidedness: 'soft' }))))).not.toContain('Bear canister packed')
+    const withGroupCan: PlanData = { ...plan, gear: { groupItems: [group({ category: 'food-storage' })] } }
+    expect(doneTexts(gear(withGroupCan, null))).toContain('Bear canister packed')
+    expect(texts(gear({ food: { bearCanNeed: 'not_needed' } }, null))).not.toContain('Bear canister packed')
+  })
+
+  it('asks for carriers once there is group gear', () => {
+    const plan = (carriedBySub: string | null): PlanData => ({ gear: { groupItems: [group(), group({ id: 'y', carriedBySub })] } })
+    expect(doneTexts(gear(plan(null), null))).not.toContain('Group gear has carriers')
+    expect(doneTexts(gear(plan('b'), null))).toContain('Group gear has carriers')
+  })
+
+  it('asks for a conditions check on a risky departure only', () => {
+    const risky = weather({ departureRisk: 'moderate', gearAdjusted: true })
+    expect(doneTexts(gear(risky, null))).toEqual(['Gear adjusted for conditions'])
+    expect(texts(gear(weather({ departureRisk: 'low' }), null))).not.toContain('Gear adjusted for conditions')
+  })
+
 })
 
 describe('permits checklist', () => {
