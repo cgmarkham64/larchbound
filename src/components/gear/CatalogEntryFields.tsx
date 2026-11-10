@@ -1,6 +1,6 @@
 import { useFormContext, useWatch } from 'react-hook-form'
 import { GEAR_CATEGORIES } from '../../types'
-import { GEAR_CATEGORY_LABELS, GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_LABEL_CLS } from './gear.constants'
+import { GEAR_CATEGORY_LABELS, GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_SELECT_CLS, GEAR_LABEL_CLS } from './gear.constants'
 import type { NewProductValues } from './gearForms.schema'
 import { SizeFields } from './SizeFields'
 
@@ -19,7 +19,7 @@ export function CatalogEntryFields() {
         </label>
         <label className={GEAR_LABEL_CLS}>
           Category
-          <select {...register('category')} className={GEAR_INPUT_CLS}>
+          <select {...register('category')} className={GEAR_SELECT_CLS}>
             {GEAR_CATEGORIES.map((c) => <option key={c} value={c}>{GEAR_CATEGORY_LABELS[c]}</option>)}
           </select>
         </label>
@@ -42,7 +42,7 @@ export function CatalogEntryFields() {
         {category === 'food-storage' && (
           <label className={GEAR_LABEL_CLS}>
             Type
-            <select {...register('sidedness')} className={GEAR_INPUT_CLS}>
+            <select {...register('sidedness')} className={GEAR_SELECT_CLS}>
               <option value="">Not sure</option>
               <option value="hard">Hard-sided (canister)</option>
               <option value="soft">Soft-sided (bear bag)</option>

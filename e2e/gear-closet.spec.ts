@@ -107,3 +107,30 @@ test('says an exact match is already in the catalog instead of offering to save 
   await expect(page.getByText("It's already in the catalog.")).toBeVisible()
   await expect(page.getByRole('button', { name: /Mine's different/ })).toBeHidden()
 })
+
+test('shows the closet as a table, sorts by column, and remembers the view', async ({ loggedInPage: page, testUser }) => {
+  const api = await apiAs(testUser)
+  for (const [name, weightGrams] of [['Aeros pillow', 60], ['NeoAir XLite', 370], ['Revelation 20', 640]] as const) {
+    expect((await api.post('/api/gear-items', { data: { overrides: { name, category: 'sleep', weightGrams } } })).ok()).toBe(true)
+  }
+  await api.dispose()
+
+  await page.goto('/gear')
+  await page.getByRole('button', { name: 'Table' }).click()
+  const names = page.getByRole('table').locator('tbody td:first-child')
+  await expect(names).toHaveText(['Revelation 20', 'NeoAir XLite', 'Aeros pillow'])
+  await expect(page.getByLabel('Sort')).toBeHidden()
+
+  await page.getByRole('button', { name: 'Name' }).click()
+  await expect(names).toHaveText(['Aeros pillow', 'NeoAir XLite', 'Revelation 20'])
+  await page.getByRole('button', { name: 'Name' }).click()
+  await expect(names).toHaveText(['Revelation 20', 'NeoAir XLite', 'Aeros pillow'])
+
+  await page.getByRole('button', { name: 'NeoAir XLite' }).click()
+  await expect(page.getByLabel(/Your weight/)).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.reload()
+  await expect(page.getByRole('table')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true')
+})

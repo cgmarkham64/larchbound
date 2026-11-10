@@ -28,6 +28,8 @@ An outdoor/hiking trip planning and logging app with a React frontend and Expres
   | `text-h1`      | 28px | Page titles |
   | `text-hero`    | 34px | Hero / brand text |
 
+  **Selects** get their dropdown arrow from a base rule in `src/index.css`; give every `<select>` `pr-8` (or `GEAR_SELECT_CLS` in gear forms) so its text clears the arrow.
+
   **Minimum readable size is `text-label` (11px).** Exception: SVG inline `fontSize` in chart/map marker elements may go smaller only when intentionally decorative (e.g. a step number in a tiny map pin).
   Icon sizes: prefer the exported constants `ICON_XS` (10) through `ICON_XL` (22) from `src/components/icons.tsx` over raw pixel values.
 - **One component per file** — each file exports one primary component. Extract sub-components, helpers, and types into their own files as soon as a file grows unwieldy (aim to keep files under ~400 lines). Co-locate tightly coupled helpers in a `componentName.helpers.ts` and types in `componentName.types.ts` alongside the component file.
@@ -113,8 +115,11 @@ src/
                   #     IconDownload, IconFile, IconCircle.
                   #   Waypoint/contextual (amber-colored): IconTent, IconMountain, IconWater, IconSun.
                   #   IconGearCategory({ category }) — one per gear category; a closet item's default art.
-    gear/         # The /gear page. ClosetView (sticky ClosetToolbar search/Show/Sort + CategoryChips; ClosetCategoryGroup boxes
-                  #     sized to their GearCards, flowing side by side and wrapping), closet.helpers.ts (filter/sort/group/totals),
+    gear/         # The /gear page. ClosetView (sticky ClosetToolbar search/Show/Sort + Cards|Table ViewToggle (remembered in localStorage
+                  #     via hooks/useStoredState) + CategoryChips; cards: ClosetCategoryGroup boxes sized to their fixed-height GearCards,
+                  #     flowing side by side and wrapping; table: ClosetTable — one table, a tbody per category, ClosetTableRow, SortableHeader
+                  #     (column headers sort, replacing the Sort dropdown), closetTable.helpers.ts), closet.helpers.ts (filter/sort/group/totals),
+                  #   gearStatus.ts (an item's flagged facts — the card's tag and the table's Status column),
                   #   AddGearDialog + useAddGear (search → pick | AI lookup | enter manually | homemade → save; look-alikes shown
                   #     by DuplicateBanner, then "Mine's different" saves anyway — an exact brand+name match can only be used;
                   #     a product added before a failed closet save is remembered, so the retry only saves the item), CatalogSearchStep, ExistingProductStep,

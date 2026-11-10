@@ -1,6 +1,6 @@
 import { useFormContext } from 'react-hook-form'
 import { GEAR_CATEGORIES } from '../../types'
-import { GEAR_CATEGORY_LABELS, GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_LABEL_CLS } from './gear.constants'
+import { GEAR_CATEGORY_LABELS, GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_SELECT_CLS, GEAR_LABEL_CLS } from './gear.constants'
 import type { HomemadeValues } from './gearForms.schema'
 
 // A homemade item's name and category — it has no catalog entry. Used inside a FormProvider.
@@ -15,7 +15,7 @@ export function HomemadeFields() {
       </label>
       <label className={GEAR_LABEL_CLS}>
         Category
-        <select {...register('category')} className={GEAR_INPUT_CLS}>
+        <select {...register('category')} className={GEAR_SELECT_CLS}>
           {GEAR_CATEGORIES.map((c) => <option key={c} value={c}>{GEAR_CATEGORY_LABELS[c]}</option>)}
         </select>
       </label>

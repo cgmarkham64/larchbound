@@ -33,7 +33,7 @@ export function LoadoutEntryRow({ line, onChangeQty, onUse, onRemove }: Props) {
         id={`use-${entry.gearItemId}`}
         value={entry.use}
         onChange={(e) => onUse(GEAR_USES.find((u) => u === e.target.value) ?? 'carried')}
-        className="min-h-8 px-2 rounded-sm border border-border bg-surface-2 text-text text-fine"
+        className="min-h-8 pl-2 pr-8 rounded-sm border border-border bg-surface-2 text-text text-fine"
       >
         {GEAR_USES.map((use) => <option key={use} value={use}>{GEAR_USE_LABELS[use]}</option>)}
       </select>

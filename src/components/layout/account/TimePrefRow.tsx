@@ -1,7 +1,7 @@
 import type { TimePreference } from '../../../types/auth'
 import { InfoTooltip } from './InfoTooltip'
 
-const selectCls = 'bg-surface-2 border border-border rounded-sm px-2 py-1.5 text-text font-mono text-fine outline-none focus:border-amber cursor-pointer shrink-0'
+const selectCls = 'bg-surface-2 border border-border rounded-sm pl-2 pr-8 py-1.5 text-text font-mono text-fine outline-none focus:border-amber cursor-pointer shrink-0'
 const inputCls  = 'bg-surface-2 border border-border rounded-sm px-2 py-1.5 text-text font-mono text-fine outline-none focus:border-amber text-center shrink-0'
 
 export function TimePrefRow({ label, pref, onChange }: {
@@ -15,7 +15,7 @@ export function TimePrefRow({ label, pref, onChange }: {
       <select
         value={pref.mode}
         onChange={e => onChange({ mode: e.target.value as TimePreference['mode'], staticTime: undefined, anchor: 'sunrise', offsetMinutes: 0 })}
-        className={selectCls + ' w-[100px]'}
+        className={selectCls + ' w-[124px]'}
       >
         <option value="relative">Relative</option>
         <option value="static">Fixed time</option>
@@ -25,7 +25,7 @@ export function TimePrefRow({ label, pref, onChange }: {
           <select
             value={pref.anchor ?? 'sunrise'}
             onChange={e => onChange({ anchor: e.target.value as 'sunrise' | 'sunset' })}
-            className={selectCls + ' w-[74px]'}
+            className={selectCls + ' w-[98px]'}
           >
             <option value="sunrise">Sunrise</option>
             <option value="sunset">Sunset</option>
