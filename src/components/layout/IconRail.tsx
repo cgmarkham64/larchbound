@@ -86,7 +86,7 @@ export function IconRail() {
           <circle cx="12" cy="13" r="4" />
         </NavLink>
 
-        <NavLink to="/gear" title="Gear">
+        <NavLink to="/gear" title="My Gear">
           <path d="M9 4a3 3 0 0 1 6 0" />
           <path d="M5 8a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8z" />
           <path d="M9 20v-5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v5" />

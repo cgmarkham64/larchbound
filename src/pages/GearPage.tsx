@@ -36,7 +36,7 @@ function ClosetStats({ items }: { items: GearItem[] }) {
 }
 
 export function GearPage() {
-  useDocumentTitle('Gear')
+  useDocumentTitle('My Gear')
   const [tab, setTab] = useState<Tab>('closet')
   const [adding, setAdding] = useState(false)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
@@ -52,7 +52,7 @@ export function GearPage() {
       <div className="max-w-290 mx-auto px-10 pt-8 pb-12 flex flex-col gap-5">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-heading text-h1 font-extrabold">Gear</h1>
+            <h1 className="font-heading text-h1 font-extrabold">My Gear</h1>
             <p className="text-body text-text-mid mt-1">Everything you own, and the loadouts you build from it.</p>
           </div>
           <div className="flex gap-2.5 flex-wrap">
