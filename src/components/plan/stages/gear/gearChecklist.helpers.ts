@@ -3,7 +3,7 @@ import type { PlanData } from '../../types'
 import { isGearReviewNeeded } from '../weather/weatherStage.helpers'
 
 export const PACK_REVIEWED_ITEM = 'Pack reviewed for this trip'
-export const CANISTER_ITEM = 'Bear canister packed'
+export const CANISTER_ITEM = 'Bear-resistant storage packed'
 export const CARRIERS_ITEM = 'Group gear has carriers'
 export const CONDITIONS_ITEM = 'Gear adjusted for conditions'
 
@@ -33,12 +33,14 @@ export function packedFoodStorage(pack: Pack | null | undefined, groupItems: Gro
 }
 
 /**
- * A bear canister is hard-sided, and only food storage marked hard-sided
- * counts — not a soft bag (an Ursack), and not storage with no sidedness
- * recorded (homemade canisters aren't something to encourage).
+ * Bear-resistant storage is a commercial container marked hard-sided (a
+ * canister) or soft-sided (an Ursack). Food storage with no sidedness recorded
+ * doesn't count: homemade containers aren't something to encourage.
  */
+export const isBearResistant = (item: { sidedness?: 'hard' | 'soft' }) => item.sidedness !== undefined
+
 export const hasCanister = (pack: Pack | null | undefined, groupItems: GroupItem[]) =>
-  packedFoodStorage(pack, groupItems).some((i) => i.sidedness === 'hard')
+  packedFoodStorage(pack, groupItems).some(isBearResistant)
 
 /**
  * The Gear stage's checklist. Items appear only when they apply: the canister

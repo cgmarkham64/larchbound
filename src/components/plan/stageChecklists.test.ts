@@ -129,13 +129,14 @@ describe('gear checklist', () => {
 
   it('asks for a canister when Food needs one, and counts one carried as group gear', () => {
     const plan: PlanData = { food: { bearCanNeed: 'required' } }
-    expect(doneTexts(gear(plan, pack(packed())))).not.toContain('Bear canister packed')
-    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage', sidedness: 'hard' }))))).toContain('Bear canister packed')
-    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage', sidedness: 'soft' }))))).not.toContain('Bear canister packed')
-    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage' }))))).not.toContain('Bear canister packed')
+    expect(doneTexts(gear(plan, pack(packed())))).not.toContain('Bear-resistant storage packed')
+    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage', sidedness: 'hard' }))))).toContain('Bear-resistant storage packed')
+    // A commercial soft bag (an Ursack) counts; storage with no sidedness recorded (homemade) doesn't.
+    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage', sidedness: 'soft' }))))).toContain('Bear-resistant storage packed')
+    expect(doneTexts(gear(plan, pack(packed({ category: 'food-storage' }))))).not.toContain('Bear-resistant storage packed')
     const withGroupCan: PlanData = { ...plan, gear: { groupItems: [group({ category: 'food-storage', sidedness: 'hard' })] } }
-    expect(doneTexts(gear(withGroupCan, null))).toContain('Bear canister packed')
-    expect(texts(gear({ food: { bearCanNeed: 'not_needed' } }, null))).not.toContain('Bear canister packed')
+    expect(doneTexts(gear(withGroupCan, null))).toContain('Bear-resistant storage packed')
+    expect(texts(gear({ food: { bearCanNeed: 'not_needed' } }, null))).not.toContain('Bear-resistant storage packed')
   })
 
   it('asks for carriers once there is group gear', () => {
