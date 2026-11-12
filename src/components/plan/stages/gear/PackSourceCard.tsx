@@ -7,7 +7,11 @@ import { LoadoutSelect } from './LoadoutSelect'
 
 const START_FAILED = "Couldn't start from that loadout. Try again."
 
-/** Before anything's packed: start the pack from a loadout. Once packed, the pack list's header says where it came from. */
+/**
+ * Shown while nothing's packed; once packed, the pack list's header says where it came from.
+ * Opening a trip copies in the default loadout, and anyone with a loadout has a default — so
+ * having loadouts but no pack only happens on a complete trip, which is never copied into.
+ */
 export function PackSourceCard({ tripId }: { tripId: string }) {
   const { data: loadouts = [] } = useLoadouts()
   const packLoadout = usePackLoadout(tripId)
@@ -18,13 +22,17 @@ export function PackSourceCard({ tripId }: { tripId: string }) {
       <span className="w-10 h-10 shrink-0 rounded-md bg-amber-dim border border-amber-border text-amber flex items-center justify-center"><IconPackage /></span>
       <div className="flex-[1_1_260px] min-w-0">
         {loadouts.length > 0
-          ? <div className="font-semibold text-body">Pick a loadout to start your pack</div>
+          ? (
+            <>
+              <div className="font-semibold text-body">Nothing packed for this trip</div>
+              <p className="text-body-sm text-text-mid">Start from a loadout to record what you carried.</p>
+            </>
+          )
           : (
             <div className="font-semibold text-body">
               No loadouts yet. <Link to="/gear" className="text-amber hover:text-amber-hover">Build one on the Gear page</Link>, or add from your closet below.
             </div>
           )}
-        <p className="text-body-sm text-text-mid">Changes here stay with this trip. Your saved loadouts don't change.</p>
       </div>
       {loadouts.length > 0 && (
         <div className="flex gap-2 items-center flex-wrap">
