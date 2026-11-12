@@ -33,22 +33,38 @@ export class ScanParseError extends Error {
   }
 }
 
+function assertImageFits(imageBase64: string) {
+  const estimatedBytes = Math.ceil(imageBase64.length * BASE64_TO_BYTES_RATIO)
+  if (estimatedBytes <= MAX_IMAGE_BYTES) return
+  const sizeMB = (estimatedBytes / KB_PER_MB / BYTES_PER_KB).toFixed(1)
+  throw new HttpError(
+    413,
+    `Image is too large (${sizeMB} MB). Please reduce it to under ${MAX_IMAGE_MB} MB before scanning — try lowering the resolution or compressing it first.`,
+  )
+}
+
+const isImageMediaType = (value: string | undefined): value is ImageMediaType =>
+  value !== undefined && (VALID_MEDIA_TYPES as readonly string[]).includes(value)
+
+function parseScanJson(raw: string): Record<string, unknown> {
+  // Strip markdown code fences if the model wraps the JSON
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim()
+  try {
+    return JSON.parse(cleaned)
+  } catch {
+    throw new ScanParseError(raw)
+  }
+}
+
 export async function scanJournalImage(
   imageBase64: string,
   mediaType?: string,
 ): Promise<Record<string, unknown>> {
-  const estimatedBytes = Math.ceil(imageBase64.length * BASE64_TO_BYTES_RATIO)
-  if (estimatedBytes > MAX_IMAGE_BYTES) {
-    const sizeMB = (estimatedBytes / KB_PER_MB / BYTES_PER_KB).toFixed(1)
-    throw new HttpError(
-      413,
-      `Image is too large (${sizeMB} MB). Please reduce it to under ${MAX_IMAGE_MB} MB before scanning — try lowering the resolution or compressing it first.`,
-    )
-  }
-
-  const resolvedMediaType: ImageMediaType = VALID_MEDIA_TYPES.includes(mediaType as ImageMediaType)
-    ? (mediaType as ImageMediaType)
-    : 'image/jpeg'
+  assertImageFits(imageBase64)
+  const resolvedMediaType: ImageMediaType = isImageMediaType(mediaType) ? mediaType : 'image/jpeg'
 
   const message = await client.messages.create({
     model: 'claude-opus-4-6',
@@ -68,17 +84,5 @@ export async function scanJournalImage(
     ],
   })
 
-  const raw = message.content[0].type === 'text' ? message.content[0].text : ''
-
-  // Strip markdown code fences if the model wraps the JSON
-  const cleaned = raw
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/, '')
-    .trim()
-
-  try {
-    return JSON.parse(cleaned)
-  } catch {
-    throw new ScanParseError(raw)
-  }
+  return parseScanJson(message.content[0].type === 'text' ? message.content[0].text : '')
 }
