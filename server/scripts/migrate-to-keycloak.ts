@@ -1,9 +1,10 @@
 /**
- * One-time migration: creates each MongoDB User in Keycloak, then rewrites every
+ * One-time migration: creates each UserProfile in Keycloak, then rewrites every
  * document that stores the old local UUID (sub) to use the Keycloak-issued UUID.
  *
- * Documents updated: User, Trip (ownerSub + sharedWith[]), Loadout, GearItem,
- * Notification (toSub + fromSub).
+ * Fields updated: every entry in SUB_FIELDS below, plus a trip's sharedWith[]
+ * (both the legacy string and the { sub, role } shape) and the carriers of its
+ * group gear. A model that stores a new sub field must be added there.
  *
  * Idempotent: if a user already exists in Keycloak (matched by email) the script
  * reuses their existing UUID instead of creating a duplicate.
@@ -26,11 +27,18 @@
 
 import 'dotenv/config'
 import mongoose from 'mongoose'
-import { User } from '../src/models/User'
+import type { Collection } from 'mongoose'
+import { UserProfile } from '../src/models/UserProfile'
+import { LocalUser } from '../src/models/LocalUser'
 import { Trip } from '../src/models/Trip'
 import { Loadout } from '../src/models/Loadout'
 import { GearItem } from '../src/models/GearItem'
+import { GearProduct } from '../src/models/GearProduct'
+import { GearSuggestion } from '../src/models/GearSuggestion'
 import { Notification } from '../src/models/Notification'
+import { PlanFood } from '../src/models/PlanFood'
+import { PlanGear } from '../src/models/PlanGear'
+import { AiUsage } from '../src/models/AiUsage'
 
 const MONGODB_URI = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/larchbound'
 const KEYCLOAK_URL = process.env.KEYCLOAK_URL ?? 'http://localhost:8080'
@@ -94,29 +102,52 @@ async function createKeycloakUser(token: string, email: string, name: string): P
 
 // ── MongoDB update helpers ───────────────────────────────────────────────────
 
-async function rewriteSub(oldSub: string, newSub: string) {
-  const [tripOwner, tripShared, loadout, gear, notifTo, notifFrom, user] = await Promise.all([
-    Trip.updateMany({ ownerSub: oldSub }, { $set: { ownerSub: newSub } }),
-    // sharedWith is a flat String array — use $set with arrayFilters
-    Trip.updateMany(
-      { sharedWith: oldSub },
-      { $set: { 'sharedWith.$[el]': newSub } },
-      { arrayFilters: [{ el: oldSub }] }
-    ),
-    Loadout.updateMany({ ownerSub: oldSub }, { $set: { ownerSub: newSub } }),
-    GearItem.updateMany({ ownerSub: oldSub }, { $set: { ownerSub: newSub } }),
-    Notification.updateMany({ toSub: oldSub }, { $set: { toSub: newSub } }),
-    Notification.updateMany({ fromSub: oldSub }, { $set: { fromSub: newSub } }),
-    User.updateOne({ sub: oldSub }, { $set: { sub: newSub } }),
-  ])
+// [report label, collection, field holding a sub]
+const SUB_FIELDS: Array<[string, Collection, string]> = [
+  ['profile',       UserProfile.collection,    'sub'],
+  ['localUser',     LocalUser.collection,      'sub'],
+  ['trips',         Trip.collection,           'ownerSub'],
+  ['loadouts',      Loadout.collection,        'ownerSub'],
+  ['gear',          GearItem.collection,       'ownerSub'],
+  ['notifications', Notification.collection,   'toSub'],
+  ['notifications', Notification.collection,   'fromSub'],
+  ['planFood',      PlanFood.collection,       'sub'],
+  ['planGear',      PlanGear.collection,       'sub'],
+  ['aiUsage',       AiUsage.collection,        'sub'],
+  ['catalog',       GearProduct.collection,    'createdBySub'],
+  ['suggestions',   GearSuggestion.collection, 'sub'],
+  ['suggestions',   GearSuggestion.collection, 'reviewedBySub'],
+]
 
-  return {
-    trips: tripOwner.modifiedCount + tripShared.modifiedCount,
-    loadouts: loadout.modifiedCount,
-    gear: gear.modifiedCount,
-    notifications: notifTo.modifiedCount + notifFrom.modifiedCount,
-    user: user.modifiedCount,
-  }
+// Through the driver: sharedWith is a mixed-shape array and planStages is Mixed,
+// so these array-filter updates are left to MongoDB rather than cast by Mongoose.
+function rewriteTripArrays(oldSub: string, newSub: string) {
+  const trips = Trip.collection
+  return Promise.all([
+    trips.updateMany({ sharedWith: oldSub }, { $set: { 'sharedWith.$[el]': newSub } }, { arrayFilters: [{ el: oldSub }] }),
+    trips.updateMany(
+      { 'sharedWith.sub': oldSub },
+      { $set: { 'sharedWith.$[el].sub': newSub } },
+      { arrayFilters: [{ 'el.sub': oldSub }] },
+    ),
+    trips.updateMany(
+      { 'planStages.gear.groupItems.carriedBySub': oldSub },
+      { $set: { 'planStages.gear.groupItems.$[item].carriedBySub': newSub } },
+      { arrayFilters: [{ 'item.carriedBySub': oldSub }] },
+    ),
+  ])
+}
+
+async function rewriteSub(oldSub: string, newSub: string): Promise<Record<string, number>> {
+  const [fieldResults, tripResults] = await Promise.all([
+    Promise.all(SUB_FIELDS.map(([, collection, field]) =>
+      collection.updateMany({ [field]: oldSub }, { $set: { [field]: newSub } }))),
+    rewriteTripArrays(oldSub, newSub),
+  ])
+  const counts: Record<string, number> = {}
+  SUB_FIELDS.forEach(([label], i) => { counts[label] = (counts[label] ?? 0) + fieldResults[i].modifiedCount })
+  counts.tripMembers = tripResults.reduce((sum, r) => sum + r.modifiedCount, 0)
+  return counts
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────
@@ -146,10 +177,7 @@ async function migrateUser(token: string, user: { email: string; name: string; s
   }
 
   const counts = await rewriteSub(user.sub, keycloakId)
-  console.log(
-    ` — updated: user=${counts.user} trips=${counts.trips} loadouts=${counts.loadouts}` +
-    ` gear=${counts.gear} notifications=${counts.notifications}`
-  )
+  console.log(` — updated: ${Object.entries(counts).map(([label, n]) => `${label}=${n}`).join(' ')}`)
   return { reused, skipped: false }
 }
 
@@ -157,7 +185,7 @@ async function main() {
   console.log('Connecting to MongoDB…')
   await mongoose.connect(MONGODB_URI)
 
-  const users = await User.find({}).lean()
+  const users = await UserProfile.find({}).lean()
   console.log(`Found ${users.length} user(s) to migrate.\n`)
 
   if (users.length === 0) {
