@@ -1,14 +1,12 @@
-import { INPUT_CLS, ozToDisplay, displayToOz } from './dayMealDialog.helpers'
-import type { WeightUnit } from './dayMealDialog.helpers'
+import { INPUT_CLS, MACRO_FIELDS, ozToGramsText, gramsTextToOz } from './dayMealDialog.helpers'
 import type { MealItem } from '../../types'
 
 type ItemMacroFieldsProps = {
   item: MealItem
-  weightUnit: WeightUnit
   onUpdate: (patch: Partial<MealItem>) => void
 }
 
-export function ItemMacroFields({ item, weightUnit, onUpdate }: ItemMacroFieldsProps) {
+export function ItemMacroFields({ item, onUpdate }: ItemMacroFieldsProps) {
   return (
     <div className="grid grid-cols-6 gap-1.5">
       <label className="block">
@@ -26,27 +24,21 @@ export function ItemMacroFields({ item, weightUnit, onUpdate }: ItemMacroFieldsP
         <span className="font-mono text-label text-text-dim block mb-0.5">kcal</span>
         <input type="number" min={0} className={INPUT_CLS} placeholder="0" value={item.kcal || ''} onChange={e => onUpdate({ kcal: Number(e.target.value) || 0 })} />
       </label>
+      {MACRO_FIELDS.map(f => (
+        <label key={f.key} className="block">
+          <span className="font-mono text-label text-text-dim block mb-0.5">{f.label} (g)</span>
+          <input type="number" min={0} className={INPUT_CLS} placeholder="0" value={item[f.key] || ''} onChange={e => onUpdate({ [f.key]: Number(e.target.value) || 0 })} />
+        </label>
+      ))}
       <label className="block">
-        <span className="font-mono text-label text-text-dim block mb-0.5">P (g)</span>
-        <input type="number" min={0} className={INPUT_CLS} placeholder="0" value={item.proteinG || ''} onChange={e => onUpdate({ proteinG: Number(e.target.value) || 0 })} />
-      </label>
-      <label className="block">
-        <span className="font-mono text-label text-text-dim block mb-0.5">F (g)</span>
-        <input type="number" min={0} className={INPUT_CLS} placeholder="0" value={item.fatG || ''} onChange={e => onUpdate({ fatG: Number(e.target.value) || 0 })} />
-      </label>
-      <label className="block">
-        <span className="font-mono text-label text-text-dim block mb-0.5">C (g)</span>
-        <input type="number" min={0} className={INPUT_CLS} placeholder="0" value={item.carbsG || ''} onChange={e => onUpdate({ carbsG: Number(e.target.value) || 0 })} />
-      </label>
-      <label className="block">
-        <span className="font-mono text-label text-text-dim block mb-0.5">weight ({weightUnit})</span>
+        <span className="font-mono text-label text-text-dim block mb-0.5">weight (g)</span>
         <input
           type="number"
           min={0}
           className={INPUT_CLS}
           placeholder="0"
-          value={ozToDisplay(item.weightOz, weightUnit)}
-          onChange={e => onUpdate({ weightOz: displayToOz(e.target.value, weightUnit) })}
+          value={ozToGramsText(item.weightOz)}
+          onChange={e => onUpdate({ weightOz: gramsTextToOz(e.target.value) })}
         />
       </label>
     </div>

@@ -1,18 +1,9 @@
 import { Router } from 'express'
-import { asyncRoute, HttpError } from '../utils/routeHelpers'
-import { lookupFoodMacros } from '../services/foodMacrosService'
-import { withAiQuota } from '../services/aiUsageService'
+import { asyncRoute } from '../utils/routeHelpers'
 import { listUpcomingTripTargets, resetTripTargets } from '../services/planFoodService'
 import { parseTripTargetsReset } from '../utils/tripTargetsInput'
 
 const router = Router()
-
-router.post('/macros', asyncRoute(async (req, res) => {
-  const { name } = req.body as { name?: string }
-  if (!name?.trim()) throw new HttpError(400, 'name is required')
-
-  res.json(await withAiQuota(req.user.sub, undefined, () => lookupFoodMacros(name.trim())))
-}))
 
 // The caller's upcoming trips with Food targets of their own, so changing an
 // account default can offer to update them.

@@ -248,7 +248,7 @@ server/
                   #   loadouts.ts (the caller's loadouts), gearItems.ts (closet), gearCatalog.ts (/api/gear — catalog search/add/AI lookup, suggestions, admin review),
                   #   journalDays.ts, journalScan.ts,
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
-                  #   food.ts (POST /macros — AI-assisted macro lookup), aiUsage.ts (GET / — per-user quota summary)
+                  #   food.ts (trip-targets — no AI: the meal dialog is manual entry only), aiUsage.ts (GET / — per-user quota summary)
     utils/        # logger.ts (pino — JSON in prod, pino-pretty in dev; toError), lifecycleLogging.ts (process + Mongo events),
                   #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*; clientErrorFor maps
                   #     Mongoose cast/validation errors → 400 and duplicate keys → 409, so bad input never logs as a 500), clientErrorReport.ts,
@@ -359,7 +359,6 @@ docker compose.yml  # Four services on larchbound-net:
 **Food (all require JWT)**
 | Method | Path               | Description                                                                                    |
 |--------|--------------------|--------------------------------------------------------------------------------------------------|
-| POST   | `/api/food/macros` | AI-assisted nutrition lookup by food name — returns candidate `MacroResult[]` (kcal, protein, fat, carbs, weight, note) from USDA FDC, with Claude normalizing the query first. |
 | GET    | `/api/food/trip-targets` | `{ trips: [{ tripId, title, startDate, targets }] }` — the caller's upcoming trips (not wrap-up/complete, not ended) whose own Food stage saved `targets`, soonest first. A trip's `targets` hold only what it set itself; anything missing or blank follows `preferences.macroTargets`. |
 | POST   | `/api/food/trip-targets/reset` | `{ tripIds, fields }` — clears those targets from the caller's own food on those trips (204), so they follow the account defaults again. Preferences offers it after a macro-default change. |
 

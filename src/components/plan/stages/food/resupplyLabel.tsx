@@ -1,5 +1,4 @@
 import { Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer'
-import { OZ_PER_LB } from './foodStage.helpers'
 import type { ResupplyLabelData } from './resupplyLabel.types'
 
 const AMBER = '#b8792f'
@@ -23,7 +22,6 @@ const styles = StyleSheet.create({
   },
   itemName: { flex: 1 },
   itemQty: { width: 40, textAlign: 'right', color: DIM },
-  itemWeight: { width: 60, textAlign: 'right', color: DIM },
   totalsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#1a1a1a' },
   totalsLabel: { fontSize: 10, fontWeight: 700 },
   totalsValue: { fontSize: 10, fontWeight: 700, color: AMBER },
@@ -48,7 +46,6 @@ function ContentsList({ items }: { items: ResupplyLabelData['items'] }) {
         <View key={i} style={styles.row}>
           <Text style={styles.itemName}>{item.name}</Text>
           <Text style={styles.itemQty}>×{item.qty}</Text>
-          <Text style={styles.itemWeight}>{item.weightOz.toFixed(1)} oz</Text>
         </View>
       ))}
     </View>
@@ -72,7 +69,7 @@ export function ResupplyLabelDocument({ data }: { data: ResupplyLabelData }) {
 
         <View style={styles.totalsRow}>
           <Text style={styles.totalsLabel}>Total</Text>
-          <Text style={styles.totalsValue}>{data.kcalTotal.toLocaleString()} kcal · {(data.weightOz / OZ_PER_LB).toFixed(1)} lb</Text>
+          <Text style={styles.totalsValue}>{data.kcalTotal.toLocaleString()} kcal</Text>
         </View>
       </Page>
     </Document>

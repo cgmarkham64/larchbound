@@ -1,6 +1,8 @@
 import { IconAlertTriangle } from '../../../icons'
 import { MEAL_SLOTS, warningTooltip, kcalCls, parseTarget, rowKcalAndOz, TARGET_THRESHOLD } from './foodStage.helpers'
 import { MealGridCell } from './MealGridCell'
+import { ozToG, toDisplayItemWeight } from '../../../../lib/units'
+import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import type { MealRow, RowTargets, RowWarning } from './foodStage.types'
 
 type MealGridRowProps = {
@@ -28,6 +30,7 @@ function buildTooltip(hasWarning: boolean, rowWarnings: RowWarning[], isTough: b
 }
 
 export function MealGridRow({ row, isLast, effectiveTargets, rowWarnings, isTough, isSuggestedKcal, onClick }: MealGridRowProps) {
+  const sys = useUnitSystem()
   const { kcal: rowKcal, oz: rowOz } = rowKcalAndOz(MEAL_SLOTS.flatMap(s => row.items[s]))
   const hasWarning = rowWarnings.length > 0
   const rowTargetKcal = parseTarget(effectiveTargets.calories)
@@ -49,7 +52,7 @@ export function MealGridRow({ row, isLast, effectiveTargets, rowWarnings, isToug
       </div>
       {MEAL_SLOTS.map(slot => <MealGridCell key={slot} items={row.items[slot]} />)}
       <span className={`font-mono text-fine text-right py-2.5 ${rowOz ? 'text-text-mid' : 'text-text-dim'}`}>
-        {rowOz ? rowOz.toFixed(1) : '—'}
+        {rowOz ? toDisplayItemWeight(ozToG(rowOz), sys) : '—'}
       </span>
       <span className={`font-mono text-fine text-right py-2.5 ${kcalColor}`}>
         {rowKcal ? rowKcal.toLocaleString() : '—'}

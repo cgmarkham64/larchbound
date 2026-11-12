@@ -1,4 +1,6 @@
-import { OZ_PER_LB, rowKcalAndOz, itemsInDayRange } from './foodStage.helpers'
+import { rowKcalAndOz, itemsInDayRange } from './foodStage.helpers'
+import { fmtTotalWeight, ozToG } from '../../../../lib/units'
+import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import type { MealRow } from './foodStage.types'
 
 type SegmentStripProps = {
@@ -9,6 +11,7 @@ type SegmentStripProps = {
 }
 
 export function SegmentStrip({ label, fromDay, toDay, meals }: SegmentStripProps) {
+  const sys = useUnitSystem()
   if (toDay < fromDay) return null
   const { kcal, oz } = rowKcalAndOz(itemsInDayRange(meals, fromDay, toDay))
   const days = toDay - fromDay + 1
@@ -19,7 +22,7 @@ export function SegmentStrip({ label, fromDay, toDay, meals }: SegmentStripProps
       <span className="font-mono text-label text-text-dim shrink-0">· {days} {days === 1 ? 'day' : 'days'}</span>
       <span className="flex-1" />
       {kcal > 0
-        ? <span className="font-mono text-label text-text-mid shrink-0">{kcal.toLocaleString()} kcal · {(oz / OZ_PER_LB).toFixed(1)} lb</span>
+        ? <span className="font-mono text-label text-text-mid shrink-0">{kcal.toLocaleString()} kcal · {fmtTotalWeight(ozToG(oz), sys)}</span>
         : <span className="font-mono text-label text-text-dim italic shrink-0">no meals planned</span>
       }
     </div>

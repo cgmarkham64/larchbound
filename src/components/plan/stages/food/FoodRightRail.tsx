@@ -7,10 +7,9 @@ type FoodRightRailProps = {
   checklist: FoodChecklist
   onToggleMealsLocked: () => void
   totals: { value: string; label: string }[]
-  headsUp: string | null
 }
 
-export function FoodRightRail({ checklist, onToggleMealsLocked, totals, headsUp }: FoodRightRailProps) {
+export function FoodRightRail({ checklist, onToggleMealsLocked, totals }: FoodRightRailProps) {
   return (
     <aside className="flex flex-col gap-3.5">
       <div className="bg-surface border border-border rounded-lg p-3.5">
@@ -37,13 +36,6 @@ export function FoodRightRail({ checklist, onToggleMealsLocked, totals, headsUp 
           ))}
         </div>
       </div>
-
-      {headsUp && (
-        <div className="px-3 py-3 bg-amber-dim border border-amber-border rounded-lg text-fine text-text-mid leading-relaxed">
-          <span className="font-semibold text-amber">Heads up.</span>{' '}
-          {headsUp}
-        </div>
-      )}
     </aside>
   )
 }

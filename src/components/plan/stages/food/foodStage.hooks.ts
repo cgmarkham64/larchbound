@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../../lib/api'
+import { fmtTotalWeight, ozToG } from '../../../../lib/units'
+import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import type { MacroTargets } from '../../../../types/auth'
 import type { StageBodyProps, ResupplyStop, MealItem, MyFoodData } from '../../types'
 import type { MealRow, BearCanNeed } from './foodStage.types'
 import {
-  MEAL_SLOTS, DEMO_MEALS, BASE_KCAL_PER_DAY, PERCENT_MULTIPLIER, OZ_PER_LB, KCAL_ROUNDING,
+  MEAL_SLOTS, DEMO_MEALS, BASE_KCAL_PER_DAY, PERCENT_MULTIPLIER, KCAL_ROUNDING,
   isLegacy, migrateMealEntry, blankMeals, estimateDayKcalTarget, parseTarget, rowKcalAndOz,
 } from './foodStage.helpers'
 import { foodChecklistItems, type FoodChecklistInput } from './foodChecklist.helpers'
@@ -101,8 +103,7 @@ export type FoodChecklist = ReturnType<typeof useFoodChecklist>
 
 export function useFoodSuggestions(plan: StageBodyProps['plan'], macroDefaults: MacroTargets | undefined) {
   const routeSegments = plan?.route?.segments ?? []
-  const toughDays = routeSegments.filter(s => s.hard).map(s => s.n)
-  const toughDayNumbers = new Set(toughDays)
+  const toughDayNumbers = new Set(routeSegments.filter(s => s.hard).map(s => s.n))
 
   const accountBaseKcal = parseTarget(macroDefaults?.calories ?? '')
   const baseKcalPerDay = accountBaseKcal > 0 ? accountBaseKcal : BASE_KCAL_PER_DAY
@@ -117,7 +118,7 @@ export function useFoodSuggestions(plan: StageBodyProps['plan'], macroDefaults: 
       ) * KCAL_ROUNDING
     : undefined
 
-  return { toughDays, toughDayNumbers, suggestedKcalByDay, suggestedAvgKcal }
+  return { toughDayNumbers, suggestedKcalByDay, suggestedAvgKcal }
 }
 
 function itemsBySlot(meals: MealRow[]): MealItem[] {
@@ -125,19 +126,12 @@ function itemsBySlot(meals: MealRow[]): MealItem[] {
 }
 
 export function useFoodTotals(meals: MealRow[]) {
+  const sys = useUnitSystem()
   const { kcal: kcalTotal, oz: totalWeightOz } = rowKcalAndOz(itemsBySlot(meals))
-  const foodWeightStr = totalWeightOz > 0 ? `${(totalWeightOz / OZ_PER_LB).toFixed(1)} lb` : '—'
+  const foodWeightStr = totalWeightOz > 0 ? fmtTotalWeight(ozToG(totalWeightOz), sys) : '—'
   const totals = [
     { value: kcalTotal > 0 ? kcalTotal.toLocaleString() : '—', label: 'kcal total' },
     { value: foodWeightStr, label: 'food weight' },
   ]
   return { kcalTotal, totalWeightOz, foodWeightStr, totals }
-}
-
-export function computeHeadsUp(plan: StageBodyProps['plan'], toughDays: number[]): string | null {
-  if (plan === undefined) {
-    return 'Big-day calories (D4, D8) should clear 4,200. D8 is light because you exit to Whitney Portal — burger after.'
-  }
-  if (toughDays.length === 0) return null
-  return `D${toughDays.join(', D')} ${toughDays.length === 1 ? 'is' : 'are'} flagged as tough — plan for 4,000+ kcal ${toughDays.length === 1 ? 'that day' : 'those days'}.`
 }

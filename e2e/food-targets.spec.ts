@@ -31,7 +31,6 @@ test('a trip follows the account calorie default until it sets its own, and can 
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(calories).toHaveValue('')
     await expect(calories).toHaveAttribute('placeholder', '3000')
-    await expect(page.getByText('Your default')).toBeVisible()
   })
 
   await test.step('the trip sets its own', async () => {

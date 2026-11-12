@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { DayMealDialog } from './DayMealDialog'
-import { deepCopyItems } from './foodStage.helpers'
+import { deepCopyItems, plannedDayIndices } from './foodStage.helpers'
 import type { MealRow } from './foodStage.types'
 
 type FoodDayDialogProps = {
@@ -18,6 +18,7 @@ export function FoodDayDialog({ meals, setMeals, activeDayIdx, setActiveDayIdx }
       day={meals[activeDayIdx]}
       dayIndex={activeDayIdx}
       totalDays={meals.length}
+      plannedDays={plannedDayIndices(meals)}
       onSave={updated => setMeals(prev => prev.map((m, i) => i === activeDayIdx ? updated : m))}
       onCopyTo={indices => {
         const source = meals[activeDayIdx]

@@ -1,30 +1,23 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { blankItem, displayToOz, ozToDisplay, sumDayField } from './dayMealDialog.helpers'
+import { blankItem, gramsTextToOz, ozToGramsText, sumDayField } from './dayMealDialog.helpers'
 
-describe('weight units', () => {
+describe('gram weights', () => {
   it('shows an unset weight as blank', () => {
-    expect(ozToDisplay(0, 'oz')).toBe('')
-    expect(ozToDisplay(0, 'g')).toBe('')
+    expect(ozToGramsText(0)).toBe('')
   })
 
-  it('shows ounces as entered and grams rounded', () => {
-    expect(ozToDisplay(3.5, 'oz')).toBe('3.5')
-    expect(ozToDisplay(3.5, 'g')).toBe('99')
-  })
-
-  it('stores grams as ounces to two decimals', () => {
-    expect(displayToOz('100', 'g')).toBe(3.53)
-    expect(displayToOz('3.5', 'oz')).toBe(3.5)
+  it('shows stored ounces as whole grams', () => {
+    expect(ozToGramsText(3.5)).toBe('99')
   })
 
   it('treats unparseable input as zero', () => {
-    expect(displayToOz('', 'oz')).toBe(0)
-    expect(displayToOz('abc', 'g')).toBe(0)
+    expect(gramsTextToOz('')).toBe(0)
+    expect(gramsTextToOz('abc')).toBe(0)
   })
 
   it('round-trips a gram entry back to the same whole gram', () => {
-    expect(ozToDisplay(displayToOz('250', 'g'), 'g')).toBe('250')
+    expect(ozToGramsText(gramsTextToOz('250'))).toBe('250')
   })
 })
 

@@ -6,10 +6,19 @@ import type { MacroTargets } from '../types/auth'
 
 export type MacroKey = keyof MacroTargets
 
-export const MACRO_KEYS: readonly MacroKey[] = ['calories', 'protein', 'fat', 'carbs']
+/** Calories, then the macros in nutrition-label order. Every macro list in the app follows this. */
+export const MACRO_KEYS: readonly MacroKey[] = ['calories', 'fat', 'carbs', 'protein']
+
+export type GramMacroKey = Exclude<MacroKey, 'calories'>
+
+export const GRAM_MACRO_KEYS: readonly GramMacroKey[] = MACRO_KEYS.filter((key): key is GramMacroKey => key !== 'calories')
 
 export const MACRO_LABELS: Record<MacroKey, string> = {
   calories: 'Calories', protein: 'Protein', fat: 'Fat', carbs: 'Carbs',
+}
+
+export const MACRO_PLACEHOLDERS: Record<MacroKey, string> = {
+  calories: 'e.g. 3,800', protein: 'Optional', fat: 'Optional', carbs: 'Optional',
 }
 
 const clean = (value: string | undefined) => (value ?? '').trim()

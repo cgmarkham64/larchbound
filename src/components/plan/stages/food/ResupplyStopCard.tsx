@@ -127,7 +127,7 @@ function StopActions({ item, boxLabel, boxFromDay, boxToDay, meals, tripTitle, o
 
   async function handleGenerateLabel() {
     const rawItems = buildLabelItems(meals, boxFromDay, boxToDay)
-    const { kcal, oz } = rowKcalAndOz(rawItems)
+    const { kcal } = rowKcalAndOz(rawItems)
     setIsGenerating(true)
     try {
       await downloadResupplyLabel({
@@ -140,7 +140,6 @@ function StopActions({ item, boxLabel, boxFromDay, boxToDay, meals, tripTitle, o
         holdAddress: item.stop.holdAddress,
         items: aggregateItemsByName(rawItems),
         kcalTotal: kcal,
-        weightOz: oz,
       })
     } finally {
       setIsGenerating(false)

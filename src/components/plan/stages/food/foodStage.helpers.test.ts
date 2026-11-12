@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  blankMeals, computeRowWarnings, daysOnTarget, deepCopyItems, estimateDayKcalTarget, isLegacy,
+  blankMeals, computeRowWarnings, deepCopyItems, estimateDayKcalTarget, isLegacy, plannedDayIndices,
   itemsInDayRange, migrateMealEntry, parseTarget, rowKcalAndOz, slotPreview, warningTooltip,
 } from './foodStage.helpers'
 import type { MealItem } from '../../types'
@@ -175,18 +175,8 @@ describe('itemsInDayRange', () => {
   })
 })
 
-describe('daysOnTarget', () => {
-  const targets: RowTargets = { ...NO_TARGETS, calories: '3,000', protein: '100' }
-  const bar = (kcal: number, proteinG: number) => ({ breakfast: [item('Bar', { kcal, proteinG })] })
-
-  it('counts days within 10% of each target that is set, skipping unset ones', () => {
-    expect(daysOnTarget([row(1, bar(3000, 95)), row(2, bar(2500, 120))], targets)).toEqual({
-      calories: { met: 1, total: 2 },
-      protein:  { met: 1, total: 2 },
-    })
-  })
-
-  it('does not count a day with no food as met', () => {
-    expect(daysOnTarget([row(1)], targets).calories).toEqual({ met: 0, total: 1 })
+describe('plannedDayIndices', () => {
+  it('lists the days with any food, in any slot', () => {
+    expect(plannedDayIndices([row(1), row(2, { snacks: [item('Bar')] }), row(3, { dinner: [item('Chili')] })])).toEqual([1, 2])
   })
 })

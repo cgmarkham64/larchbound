@@ -1,6 +1,7 @@
 type CopyToDaysPickerProps = {
   totalDays: number
   dayIndex: number
+  plannedDays: number[]
   copyTargets: Set<number>
   setCopyTargets: (targets: Set<number>) => void
   onToggleTarget: (i: number) => void
@@ -8,7 +9,16 @@ type CopyToDaysPickerProps = {
   onCancel: () => void
 }
 
-function DayChips({ otherDays, copyTargets, onToggleTarget }: { otherDays: number[]; copyTargets: Set<number>; onToggleTarget: (i: number) => void }) {
+type DayChipsProps = {
+  otherDays: number[]
+  planned: Set<number>
+  copyTargets: Set<number>
+  onToggleTarget: (i: number) => void
+}
+
+const dayList = (indices: number[]) => indices.map(i => `D${i + 1}`).join(', ')
+
+function DayChips({ otherDays, planned, copyTargets, onToggleTarget }: DayChipsProps) {
   return (
     <div className="flex flex-wrap gap-1.5 mb-3">
       {otherDays.map(i => (
@@ -16,16 +26,29 @@ function DayChips({ otherDays, copyTargets, onToggleTarget }: { otherDays: numbe
           key={i}
           type="button"
           onClick={() => onToggleTarget(i)}
+          title={planned.has(i) ? 'Already has meals' : undefined}
+          aria-label={planned.has(i) ? `D${i + 1}, already has meals` : `D${i + 1}`}
+          aria-pressed={copyTargets.has(i)}
           className={`font-mono text-label px-2 py-0.5 rounded border transition-colors cursor-pointer ${
             copyTargets.has(i)
               ? 'border-pine-border bg-pine-dim text-pine'
               : 'border-border text-text-dim hover:border-border-mid hover:text-text-mid'
           }`}
         >
-          D{i + 1}
+          D{i + 1}{planned.has(i) && <span aria-hidden="true" className="text-amber"> •</span>}
         </button>
       ))}
     </div>
+  )
+}
+
+/** Copying replaces a day's meals, so name the planned days that would be lost. */
+function ReplaceWarning({ replaced }: { replaced: number[] }) {
+  if (replaced.length === 0) return null
+  return (
+    <p className="font-mono text-label text-amber mb-3">
+      {dayList(replaced)} {replaced.length === 1 ? 'already has' : 'already have'} meals — copying replaces them.
+    </p>
   )
 }
 
@@ -51,8 +74,10 @@ function PickerActions({ copyTargets, onApply, onCancel }: { copyTargets: Set<nu
   )
 }
 
-export function CopyToDaysPicker({ totalDays, dayIndex, copyTargets, setCopyTargets, onToggleTarget, onApply, onCancel }: CopyToDaysPickerProps) {
+export function CopyToDaysPicker({ totalDays, dayIndex, plannedDays, copyTargets, setCopyTargets, onToggleTarget, onApply, onCancel }: CopyToDaysPickerProps) {
   const otherDays = Array.from({ length: totalDays }, (_, i) => i).filter(i => i !== dayIndex)
+  const planned = new Set(plannedDays)
+  const replaced = otherDays.filter(i => planned.has(i) && copyTargets.has(i))
 
   return (
     <div className="border-t border-border px-5 py-3 bg-surface-2 shrink-0">
@@ -68,7 +93,8 @@ export function CopyToDaysPicker({ totalDays, dayIndex, copyTargets, setCopyTarg
           </button>
         </div>
       </div>
-      <DayChips otherDays={otherDays} copyTargets={copyTargets} onToggleTarget={onToggleTarget} />
+      <DayChips otherDays={otherDays} planned={planned} copyTargets={copyTargets} onToggleTarget={onToggleTarget} />
+      <ReplaceWarning replaced={replaced} />
       <PickerActions copyTargets={copyTargets} onApply={onApply} onCancel={onCancel} />
     </div>
   )

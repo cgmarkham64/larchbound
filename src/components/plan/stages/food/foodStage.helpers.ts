@@ -1,5 +1,6 @@
 import type { MealItem, MealSlot } from '../../types'
 import type { MealRow, LegacyMealEntry, RowTargets, RowWarning, TargetField } from './foodStage.types'
+import { MACRO_KEYS, MACRO_LABELS, MACRO_PLACEHOLDERS } from '../../../../lib/macroTargets'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -17,17 +18,13 @@ export const MS_PER_DAY                = 86_400_000
 export const HIGH_KCAL_THRESHOLD       = 3800
 export const MODERATE_KCAL_THRESHOLD   = 3000
 export const PERCENT_MULTIPLIER        = 100
-export const OZ_PER_LB                 = 16
 export const COORD_DECIMAL_PLACES      = 4
 export const TARGET_THRESHOLD          = 0.10
 export const MAX_VISIBLE_SLOT_ITEMS    = 3
 
-export const TARGET_FIELDS: Array<{ key: TargetField; label: string; placeholder: string }> = [
-  { key: 'calories', label: 'Calories / day', placeholder: 'e.g. 3,800' },
-  { key: 'protein',  label: 'Protein / day',  placeholder: 'Optional' },
-  { key: 'fat',      label: 'Fat / day',      placeholder: 'Optional' },
-  { key: 'carbs',    label: 'Carbs / day',    placeholder: 'Optional' },
-]
+export const TARGET_FIELDS: Array<{ key: TargetField; label: string; placeholder: string }> = MACRO_KEYS.map(key => ({
+  key, label: `${MACRO_LABELS[key]} / day`, placeholder: MACRO_PLACEHOLDERS[key],
+}))
 
 export const STOP_TEXT_FIELDS: Array<{
   key: 'shipBy' | 'daysInBox'; label: string; placeholder: string
@@ -143,27 +140,9 @@ function sumField(items: MealItem[], field: 'kcal' | 'proteinG' | 'fatG' | 'carb
   return items.reduce((sum, i) => sum + i[field] * (i.qty ?? 1), 0)
 }
 
-const TARGET_ITEM_FIELD: Record<TargetField, 'kcal' | 'proteinG' | 'fatG' | 'carbsG'> = {
-  calories: 'kcal', protein: 'proteinG', fat: 'fatG', carbs: 'carbsG',
-}
-
-export interface TargetProgress { met: number; total: number }
-
-/**
- * For each target that's set, how many days land within TARGET_THRESHOLD of it
- * (the same band the off-target warnings use). A day with no food isn't met.
- */
-export function daysOnTarget(meals: MealRow[], targets: RowTargets): Partial<Record<TargetField, TargetProgress>> {
-  const dayItems = meals.map(m => MEAL_SLOTS.flatMap(s => m.items[s]))
-  const entries = TARGET_FIELDS.flatMap(({ key }) => {
-    const target = parseTarget(targets[key])
-    if (!target) return []
-    const met = dayItems.filter(items =>
-      items.length > 0 && Math.abs(sumField(items, TARGET_ITEM_FIELD[key]) - target) / target <= TARGET_THRESHOLD
-    ).length
-    return [[key, { met, total: meals.length }] as const]
-  })
-  return Object.fromEntries(entries)
+/** Indices of the days that already have any food planned. */
+export function plannedDayIndices(meals: MealRow[]): number[] {
+  return meals.flatMap((m, i) => MEAL_SLOTS.some(s => m.items[s].length > 0) ? [i] : [])
 }
 
 export function computeRowWarnings(row: MealRow, targets: RowTargets): RowWarning[] {
