@@ -49,7 +49,7 @@ describe('ConfirmDialog', () => {
 
   it('can’t be closed from the backdrop while pending', async () => {
     const { onClose } = renderDialog(true)
-    await userEvent.click(screen.getByRole('heading').closest('.fixed')!)
+    await userEvent.click(screen.getByRole('dialog').parentElement!)
     expect(onClose).not.toHaveBeenCalled()
   })
 

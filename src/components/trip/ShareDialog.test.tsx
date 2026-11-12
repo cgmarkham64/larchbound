@@ -1,26 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { AxiosError, AxiosHeaders } from 'axios'
 import { renderWithProviders } from '../../test/renderWithProviders'
-import { makeTrip } from '../../test/factories'
+import { makeHttpError, makeTrip } from '../../test/factories'
 import * as usersApi from '../../lib/users'
 import * as tripsApi from '../../lib/trips'
 import type { Trip } from '../../types'
 import { ShareDialog } from './ShareDialog'
+import { SEARCH_DEBOUNCE_MS } from './useUserSearch'
 
 vi.mock('../../lib/users')
 vi.mock('../../lib/trips')
 
 const EDDIE = { sub: 'editor-sub', name: 'Eddie Editor' }
 const VERA = { sub: 'viewer-sub', name: 'Vera Viewer' }
-
-function apiError(status: number, error: string) {
-  const config = { headers: new AxiosHeaders() }
-  return new AxiosError(error, undefined, config, undefined, {
-    status, statusText: '', headers: {}, config, data: { error },
-  })
-}
 
 function renderDialog(trip: Trip = makeTrip()) {
   const onClose = vi.fn()
@@ -134,14 +127,20 @@ describe('ShareDialog invites', () => {
   })
 
   it('does not search on a single character', async () => {
-    renderDialog()
-    await search('E')
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    expect(usersApi.searchUsers).not.toHaveBeenCalled()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      renderDialog()
+      await search('E')
+      // Well past the debounce, so a search that was merely late would still be seen.
+      await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS * 10))
+      expect(usersApi.searchUsers).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows the server’s reason when an invite fails, and lists nobody new', async () => {
-    vi.mocked(usersApi.shareTrip).mockRejectedValue(apiError(409, 'Already shared'))
+    vi.mocked(usersApi.shareTrip).mockRejectedValue(makeHttpError(409, { error: 'Already shared' }))
     renderDialog()
     await search('Ed')
     await userEvent.click(await screen.findByRole('button', { name: /Eddie Editor/ }))
