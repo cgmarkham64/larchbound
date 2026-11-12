@@ -194,30 +194,30 @@ function elevGainFt(tripElevFt: number | null, forecastElevFt: number | null): n
 function tempFactor(d: ForecastDay, tripElevFt: number | null, forecastElevFt: number | null, tolerances: WeatherTolerances): DepartureRiskFactor | null {
   const adjustedLowF = d.lowF - (elevGainFt(tripElevFt, forecastElevFt) / LAPSE_RATE_ELEVATION_UNIT_FT) * LAPSE_RATE_F_PER_1000FT
   if (tolerances.tempDelayF !== null && adjustedLowF <= tolerances.tempDelayF) {
-    return { date: d.date, severity: 'high', label: `Freezing temps (forecast ${Math.round(d.lowF)}°F → ${Math.round(adjustedLowF)}°F at your elevation)` }
+    return { date: d.date, severity: 'high', kind: 'cold', label: `Freezing temps (forecast ${Math.round(d.lowF)}°F → ${Math.round(adjustedLowF)}°F at your elevation)` }
   }
   if (tolerances.tempCautionF !== null && adjustedLowF <= tolerances.tempCautionF) {
-    return { date: d.date, severity: 'moderate', label: `Cold temps (forecast ${Math.round(d.lowF)}°F → ${Math.round(adjustedLowF)}°F at your elevation)` }
+    return { date: d.date, severity: 'moderate', kind: 'cold', label: `Cold temps (forecast ${Math.round(d.lowF)}°F → ${Math.round(adjustedLowF)}°F at your elevation)` }
   }
   return null
 }
 
 function precipFactor(d: ForecastDay, tolerances: WeatherTolerances): DepartureRiskFactor | null {
   if (tolerances.precipDelayPct !== null && d.precipPct >= tolerances.precipDelayPct) {
-    return { date: d.date, severity: 'high', label: `Very high precip chance (${d.precipPct}%)` }
+    return { date: d.date, severity: 'high', kind: 'precip', label: `Very high precip chance (${d.precipPct}%)` }
   }
   if (tolerances.precipCautionPct !== null && d.precipPct >= tolerances.precipCautionPct) {
-    return { date: d.date, severity: 'moderate', label: `High precip chance (${d.precipPct}%)` }
+    return { date: d.date, severity: 'moderate', kind: 'precip', label: `High precip chance (${d.precipPct}%)` }
   }
   return null
 }
 
 function windFactor(d: ForecastDay, tolerances: WeatherTolerances): DepartureRiskFactor | null {
   if (tolerances.windDelayMph !== null && d.windMph >= tolerances.windDelayMph) {
-    return { date: d.date, severity: 'high', label: `Dangerous winds (${d.windMph} mph)` }
+    return { date: d.date, severity: 'high', kind: 'wind', label: `Dangerous winds (${d.windMph} mph)` }
   }
   if (tolerances.windCautionMph !== null && d.windMph >= tolerances.windCautionMph) {
-    return { date: d.date, severity: 'moderate', label: `High winds (${d.windMph} mph)` }
+    return { date: d.date, severity: 'moderate', kind: 'wind', label: `High winds (${d.windMph} mph)` }
   }
   return null
 }
@@ -388,6 +388,6 @@ export const RISK_STYLE: Record<RiskLevel, RiskStyle> = {
 }
 
 // A "Go" window has no flagged conditions, so there's nothing for gear to be adjusted against.
-export function isGearReviewNeeded(risk: RiskLevel | null | undefined): boolean {
+export function isGearReviewNeeded(risk: RiskLevel | null | undefined): risk is 'moderate' | 'high' {
   return risk === 'moderate' || risk === 'high'
 }

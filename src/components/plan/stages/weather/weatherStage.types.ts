@@ -7,10 +7,14 @@ export interface ClimateNormals {
   snowLikely: boolean
 }
 
+export type DepartureRiskKind = 'cold' | 'precip' | 'wind'
+
 export interface DepartureRiskFactor {
   date: string        // YYYY-MM-DD
   label: string
   severity: 'moderate' | 'high'
+  /** Missing on factors saved before it was recorded. */
+  kind?: DepartureRiskKind
 }
 
 export type CardTint = { bg: string; border: string }
