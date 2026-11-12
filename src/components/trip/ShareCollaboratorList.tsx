@@ -54,7 +54,7 @@ export function ShareCollaboratorList({ tripId, collaborators, onRemove, onResto
                 <span className="font-mono text-label tracking-[0.12em] text-amber">PENDING</span>
               )}
               <span className="font-mono text-label text-text-dim mr-1">
-                {roleLabel(c.role)}
+                {roleLabel(c.role, c.pending)}
               </span>
               <button
                 onClick={() => handleRemove(c, index)}

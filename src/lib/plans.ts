@@ -2,11 +2,6 @@ import { api } from './api'
 import type { Trip } from '../types'
 import { localIsoDate } from './dates'
 
-export async function fetchPlans(): Promise<Trip[]> {
-  const { data } = await api.get<Trip[]>('/api/trips')
-  return data.filter((t) => t.status === 'planning' || t.status === 'ready')
-}
-
 export async function fetchPlan(id: string): Promise<Trip> {
   const { data } = await api.get<Trip>(`/api/trips/${id}`)
   return data

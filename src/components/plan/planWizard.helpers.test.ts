@@ -1,19 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { AxiosError, AxiosHeaders } from 'axios'
-import { buildMeta, computeStages, planFrom, planLoadFailure } from './planWizard.helpers'
+import { buildMeta, computeStages, planLoadFailure } from './planWizard.helpers'
 import { createStages } from './constants'
-
-function httpError(status: number) {
-  const config = { headers: new AxiosHeaders() }
-  return new AxiosError('Request failed', 'ERR_BAD_REQUEST', config, null, { status, statusText: '', headers: {}, config, data: {} })
-}
+import { makeHttpError } from '../../test/factories'
 
 describe('planLoadFailure', () => {
   it('tells a removed collaborator, a missing trip and anything else apart', () => {
-    expect(planLoadFailure(httpError(403))).toBe('forbidden')
-    expect(planLoadFailure(httpError(404))).toBe('not-found')
-    expect(planLoadFailure(httpError(500))).toBe('error')
+    expect(planLoadFailure(makeHttpError(403))).toBe('forbidden')
+    expect(planLoadFailure(makeHttpError(404))).toBe('not-found')
+    expect(planLoadFailure(makeHttpError(500))).toBe('error')
     expect(planLoadFailure(new Error('network down'))).toBe('error')
   })
 })
@@ -37,14 +32,6 @@ describe('buildMeta', () => {
 
   it('needs both dates for a range', () => {
     expect(buildMeta({ startDate: '2026-08-10' })).toMatchObject({ dateRange: '—', days: 0 })
-  })
-})
-
-describe('planFrom', () => {
-  it('reads saved stages, or starts empty', () => {
-    expect(planFrom({ planStages: { food: { bearCanNeed: 'required' } } })).toEqual({ food: { bearCanNeed: 'required' } })
-    expect(planFrom({ planStages: undefined })).toEqual({})
-    expect(planFrom(undefined)).toEqual({})
   })
 })
 

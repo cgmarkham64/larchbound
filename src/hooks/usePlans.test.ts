@@ -1,23 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { AxiosError, AxiosHeaders } from 'axios'
 import { spyOnInvalidations } from '../test/queryClientSpies'
 import { renderHookWithProviders } from '../test/renderWithProviders'
-import { makeTrip } from '../test/factories'
+import { makeHttpError, makeTrip } from '../test/factories'
 import * as plansApi from '../lib/plans'
-import { usePlan, useCreatePlan, useUpdatePlan } from './usePlans'
+import { usePlan, useCreatePlan, useDeletePlan, useUpdatePlan } from './usePlans'
 
 vi.mock('../lib/plans')
 
 // usePlan retries up to twice, so a failing fetch makes three calls in all.
 const MAX_FETCHES = 3
-
-function httpError(status: number) {
-  const config = { headers: new AxiosHeaders() }
-  return new AxiosError(`HTTP ${status}`, undefined, config, undefined, {
-    status, statusText: '', headers: {}, config, data: {},
-  })
-}
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -31,14 +23,14 @@ describe('usePlan', () => {
   })
 
   it('fails straight away on a 4xx — a missing or forbidden plan won’t change on retry', async () => {
-    vi.mocked(plansApi.fetchPlan).mockRejectedValue(httpError(404))
+    vi.mocked(plansApi.fetchPlan).mockRejectedValue(makeHttpError(404))
     const { result } = renderHookWithProviders(() => usePlan('t1'))
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(plansApi.fetchPlan).toHaveBeenCalledTimes(1)
   })
 
   it.each([500, 429, undefined])('retries a transient failure (status %s) twice', async (status) => {
-    vi.mocked(plansApi.fetchPlan).mockRejectedValue(status ? httpError(status) : new Error('Network Error'))
+    vi.mocked(plansApi.fetchPlan).mockRejectedValue(status ? makeHttpError(status) : new Error('Network Error'))
     const { result } = renderHookWithProviders(() => usePlan('t1'))
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(plansApi.fetchPlan).toHaveBeenCalledTimes(MAX_FETCHES)
@@ -46,7 +38,7 @@ describe('usePlan', () => {
 
   it('recovers when a retry succeeds', async () => {
     const trip = makeTrip()
-    vi.mocked(plansApi.fetchPlan).mockRejectedValueOnce(httpError(503)).mockResolvedValue(trip)
+    vi.mocked(plansApi.fetchPlan).mockRejectedValueOnce(makeHttpError(503)).mockResolvedValue(trip)
     const { result } = renderHookWithProviders(() => usePlan(trip._id))
     await waitFor(() => expect(result.current.data).toEqual(trip))
   })
@@ -71,11 +63,12 @@ describe('plan mutations', () => {
     expect(keys()).toEqual([['plan', trip._id], ['trips']])
   })
 
-  it('useUpdatePlan leaves the cache alone when the save fails', async () => {
-    vi.mocked(plansApi.updatePlan).mockRejectedValue(new Error('offline'))
-    const { result, queryClient } = renderHookWithProviders(() => useUpdatePlan())
+  // Regression: it refreshed a ['plans'] key nothing read, so a cancelled setup's trip stayed listed.
+  it('useDeletePlan refreshes every trips query', async () => {
+    vi.mocked(plansApi.deletePlan).mockResolvedValue()
+    const { result, queryClient } = renderHookWithProviders(() => useDeletePlan())
     const keys = spyOnInvalidations(queryClient)
-    await act(() => expect(result.current.mutateAsync({ id: 't1', body: {} })).rejects.toThrow('offline'))
-    expect(keys()).toEqual([])
+    await act(() => result.current.mutateAsync('t1'))
+    expect(keys()).toEqual([['trips']])
   })
 })

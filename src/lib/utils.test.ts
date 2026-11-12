@@ -63,9 +63,14 @@ describe('isSafeExternalUrl', () => {
 })
 
 describe('roleLabel', () => {
-  it('labels read as Viewer and edit or a missing role as Editor', () => {
+  it('labels read as Viewer and edit as Editor', () => {
     expect(roleLabel('read')).toBe('Viewer')
-    expect(roleLabel('edit')).toBe('Editor')
-    expect(roleLabel(undefined)).toBe('Editor')
+    expect(roleLabel('edit', true)).toBe('Editor')
+  })
+
+  // Matches the server: a role-less member can't write, but a role-less invite is accepted as edit.
+  it('reads a missing role as Viewer for a member and Editor for a pending invite', () => {
+    expect(roleLabel(undefined)).toBe('Viewer')
+    expect(roleLabel(undefined, true)).toBe('Editor')
   })
 })

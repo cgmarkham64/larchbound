@@ -24,12 +24,15 @@ describe('combinePartners', () => {
     expect(combinePartners(confirmedPartners(trip), pendingPartners(trip))).toEqual([
       { sub: 'owner', name: 'Olive', role: 'owner', pending: false },
       { sub: 'ann', name: 'Ann', role: 'edit', pending: false },
-      { sub: 'cal', name: 'Cal', role: 'edit', pending: false },
+      { sub: 'cal', name: 'Cal', role: 'read', pending: false },
       { sub: 'ben', name: 'Ben', role: 'read', pending: true },
     ])
   })
 
-  it('treats a collaborator with no role as an editor (legacy entries)', () => {
-    expect(confirmedPartners(trip).find((p) => p.sub === 'cal')?.role).toBe('edit')
+  // The server only lets an explicit edit role write, so a role-less member is read-only;
+  // a role-less invite is accepted as edit.
+  it('reads a missing role as viewer for a member and editor for a pending invite', () => {
+    expect(confirmedPartners(trip).find((p) => p.sub === 'cal')?.role).toBe('read')
+    expect(pendingPartners(makeTrip({ pendingInvites: [{ sub: 'ben', name: 'Ben' }] }))[0].role).toBe('edit')
   })
 })

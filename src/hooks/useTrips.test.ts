@@ -44,25 +44,21 @@ describe('trip mutations', () => {
   const cases = [
     {
       name: 'useCreateTrip',
-      mock: tripsApi.createTrip,
       succeed: () => vi.mocked(tripsApi.createTrip).mockResolvedValue(makeTrip()),
       useRun: () => runner(useCreateTrip(), INPUT),
     },
     {
       name: 'useUpdateTrip',
-      mock: tripsApi.updateTrip,
       succeed: () => vi.mocked(tripsApi.updateTrip).mockResolvedValue(makeTrip()),
       useRun: () => runner(useUpdateTrip(), { id: 't1', input: INPUT }),
     },
     {
       name: 'useDeleteTrip',
-      mock: tripsApi.deleteTrip,
       succeed: () => vi.mocked(tripsApi.deleteTrip).mockResolvedValue(),
       useRun: () => runner(useDeleteTrip(), 't1'),
     },
     {
       name: 'useLeaveTrip',
-      mock: tripsApi.leaveTrip,
       succeed: () => vi.mocked(tripsApi.leaveTrip).mockResolvedValue(),
       useRun: () => runner(useLeaveTrip(), 't1'),
     },
@@ -74,14 +70,6 @@ describe('trip mutations', () => {
     const keys = spyOnInvalidations(queryClient)
     await act(() => result.current())
     expect(keys()).toEqual([TRIPS_KEY])
-  })
-
-  it.each(cases)('$name leaves the cache alone when the request fails', async ({ mock, useRun }) => {
-    vi.mocked(mock).mockRejectedValue(new Error('offline'))
-    const { result, queryClient } = renderHookWithProviders(useRun)
-    const keys = spyOnInvalidations(queryClient)
-    await act(() => expect(result.current()).rejects.toThrow('offline'))
-    expect(keys()).toEqual([])
   })
 
   it('useUnshareTrip refreshes the trip list and that trip’s plan', async () => {

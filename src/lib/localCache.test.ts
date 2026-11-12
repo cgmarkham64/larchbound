@@ -14,10 +14,6 @@ afterEach(() => {
 })
 
 describe('localCache', () => {
-  it('converts days to milliseconds', () => {
-    expect(daysToMs(2)).toBe(172_800_000)
-  })
-
   it('reads back what it wrote within the TTL', () => {
     writeCachedTTL('k', { name: 'Colchuck' })
     vi.advanceTimersByTime(TTL)

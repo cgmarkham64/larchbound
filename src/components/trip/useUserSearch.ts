@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useDebounce } from '../../hooks/useDebounce'
 import { searchUsers, type UserSearchResult } from '../../lib/users'
 
-const SEARCH_DEBOUNCE_MS = 300
+export const SEARCH_DEBOUNCE_MS = 300
 const MIN_QUERY_LENGTH = 2
 
 export function useUserSearch(query: string) {

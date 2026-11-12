@@ -1,21 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { AxiosError, AxiosHeaders } from 'axios'
 import { renderWithProviders } from '../../test/renderWithProviders'
-import { makeTrip } from '../../test/factories'
+import { makeHttpError, makeTrip } from '../../test/factories'
 import * as tripsApi from '../../lib/trips'
 import { DeleteConfirm } from './DeleteConfirm'
 import { LeaveConfirm } from './LeaveConfirm'
 
 vi.mock('../../lib/trips')
-
-function apiError(status: number, error: string) {
-  const config = { headers: new AxiosHeaders() }
-  return new AxiosError(error, undefined, config, undefined, {
-    status, statusText: '', headers: {}, config, data: { error },
-  })
-}
 
 // DeleteConfirm and LeaveConfirm differ only in their request, labels and callback.
 const cases = [
@@ -49,7 +41,7 @@ describe.each(cases)('$name', ({ mock, confirmLabel, fallback, render }) => {
   })
 
   it('stays open with the server’s reason when the request fails', async () => {
-    vi.mocked(mock).mockRejectedValue(apiError(403, 'Forbidden'))
+    vi.mocked(mock).mockRejectedValue(makeHttpError(403, { error: 'Forbidden' }))
     const onDone = vi.fn()
     renderWithProviders(render(onDone))
     await userEvent.click(screen.getByRole('button', { name: confirmLabel }))
