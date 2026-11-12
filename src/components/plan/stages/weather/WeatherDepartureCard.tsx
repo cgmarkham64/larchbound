@@ -40,14 +40,29 @@ function FactorsList({ factors, elevFt }: { factors: DepartureRiskFactor[]; elev
   )
 }
 
+function GearReviewPrompt({ riskStyle, onJump }: { riskStyle: RiskStyle; onJump?: (stage: string) => void }) {
+  return (
+    <div className={`border-t px-[18px] py-3.5 flex flex-col items-center gap-2.5 ${riskStyle.border}`}>
+      <p className="text-fine text-text-mid text-center">Check your pack is ready for these conditions.</p>
+      {onJump && (
+        <button type="button" onClick={() => onJump('gear')}
+          className={`px-3 py-1.5 font-mono text-label rounded border cursor-pointer transition-colors ${riskStyle.border} ${riskStyle.text} bg-transparent hover:opacity-80`}>
+          Review gear →
+        </button>
+      )}
+    </div>
+  )
+}
+
 type WeatherDepartureCardProps = {
   risk: RiskLevel | null
   riskStyle: RiskStyle | null
   factors: DepartureRiskFactor[] | undefined
   elevFt: number | null
+  onJump?: (stage: string) => void
 }
 
-export function WeatherDepartureCard({ risk, riskStyle, factors, elevFt }: WeatherDepartureCardProps) {
+export function WeatherDepartureCard({ risk, riskStyle, factors, elevFt, onJump }: WeatherDepartureCardProps) {
   if (!risk || !riskStyle || !factors) return null
 
   return (
@@ -56,6 +71,7 @@ export function WeatherDepartureCard({ risk, riskStyle, factors, elevFt }: Weath
       <div className="px-[18px] py-3.5">
         <FactorsList factors={factors} elevFt={elevFt} />
       </div>
+      {risk !== 'low' && <GearReviewPrompt riskStyle={riskStyle} onJump={onJump} />}
     </div>
   )
 }

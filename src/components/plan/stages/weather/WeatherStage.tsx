@@ -57,14 +57,14 @@ export function WeatherStage({ plan, onChange, onProgress, trip, canEdit = true,
             days={days} hasForecast={hasForecast} endDate={endDate} sys={sys}
           />
 
-          <WeatherDepartureCard risk={risk} riskStyle={riskStyle} factors={computedRisk?.factors} elevFt={elevFt} />
+          <WeatherDepartureCard risk={risk} riskStyle={riskStyle} factors={computedRisk?.factors} elevFt={elevFt} onJump={onJump} />
 
           <WeatherNotesCard notes={wd.notes} canEdit={canEdit} onChange={notes => setWd(prev => ({ ...prev, notes }))} />
         </div>
 
         <WeatherRightRail
           checklist={checklist} inWindow={inWindow} startDate={startDate}
-          forecastChecked={wd.forecastChecked} risk={risk} riskStyle={riskStyle} onJump={onJump}
+          forecastChecked={wd.forecastChecked}
         />
       </div>
     </div>
