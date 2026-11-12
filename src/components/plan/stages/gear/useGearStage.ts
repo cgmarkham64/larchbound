@@ -32,11 +32,12 @@ export function useGearStage(tripId: string, { trip, plan, onChange, onProgress 
 
   const bearCanNeed = plan?.food?.bearCanNeed
   const departureRisk = plan?.weather?.departureRisk
+  const departureFactors = plan?.weather?.departureFactors
   const checklist = gearChecklistItems({ pack: pack.data, groupItems, bearCanNeed, departureRisk, gearAdjusted })
   useReportProgress(checklist.filter((c) => c.done).length, checklist.length, onProgress)
   const dryStretchMi = useLongestDryStretch(trip)
 
-  return { pack, groupItems, setGroupItems, gearAdjusted, toggleGearAdjusted, bearCanNeed, departureRisk, checklist, dryStretchMi }
+  return { pack, groupItems, setGroupItems, gearAdjusted, toggleGearAdjusted, bearCanNeed, departureRisk, departureFactors, checklist, dryStretchMi }
 }
 
 export type GearStageState = ReturnType<typeof useGearStage>

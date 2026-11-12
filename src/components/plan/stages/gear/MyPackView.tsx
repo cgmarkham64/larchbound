@@ -34,8 +34,8 @@ export function MyPackView({ tripId, state, canEdit, onJump, shared }: Props) {
         <CanisterBanner need={state.bearCanNeed} pack={pack} groupItems={state.groupItems} onJump={onJump} />
         <ConditionsBanner
           risk={state.departureRisk}
+          factors={state.departureFactors}
           gearAdjusted={state.gearAdjusted}
-          onToggle={toggleConditions}
           onJump={onJump}
         />
         <PackList tripId={tripId} pack={pack} groupGearIds={new Set(state.groupItems.flatMap((i) => (i.gearItemId ? [i.gearItemId] : [])))} onShare={share} />
