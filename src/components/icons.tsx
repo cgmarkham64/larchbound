@@ -244,6 +244,15 @@ export function IconTrash({ size = 13 }: { size?: number }) {
   )
 }
 
+/** Five-point star — outlined, or `filled` for the one that's chosen. */
+export function IconStar({ size = 13, filled = false }: { size?: number; filled?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="12 2.5 14.9 8.6 21.5 9.4 16.6 13.9 17.9 20.5 12 17.2 6.1 20.5 7.4 13.9 2.5 9.4 9.1 8.6" />
+    </svg>
+  )
+}
+
 /** Two people — sharing something with the trip's party. */
 export function IconGroup({ size = 13 }: { size?: number }) {
   return (
