@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { StageBodyProps, PlanWeatherData } from '../../types'
+import type { StageBodyProps, PlanWeatherData, WeatherForecastDay } from '../../types'
 import { nominatimGeocode } from '../../../../lib/geocode'
 import { tripSunRows } from '../../../../lib/sun'
 import type { WeatherTolerances } from '../../../../types/auth'
@@ -13,8 +13,6 @@ import { weatherChecklistItems } from './weatherChecklist.helpers'
 import { useReportProgress } from '../../useReportProgress'
 
 const ISO_DATE_PREFIX_LEN = 10
-const DAYS_PER_PAGE = 7
-
 export const INITIAL_WEATHER: PlanWeatherData = {
   historicalReviewed: false,
   forecastChecked: false,
@@ -213,32 +211,22 @@ export function useWeatherDerived(
     return map
   }, [coordsLat, coordsLng, wd.cachedForecast])
 
-  const tripWeekPage = useMemo(() => {
-    if (!wd.cachedForecast || !startDate) return 0
-    const idx = wd.cachedForecast.days.findIndex(d => d.date >= startDate)
-    return idx >= 0 ? Math.floor(idx / DAYS_PER_PAGE) : 0
-  }, [wd.cachedForecast, startDate])
-
-  return { elevFt, computedRisk, forecastSunMap, tripWeekPage }
+  return { elevFt, computedRisk, forecastSunMap }
 }
 
-export function useForecastPaging(
-  forecast: PlanWeatherData['cachedForecast'], weekPage: number | null, tripWeekPage: number,
-  forecastSunMap: Map<string, SunTimes>,
+const NO_DAYS: WeatherForecastDay[] = []
+
+/** The forecast's days, and the sun times for the trip's first forecast day (today, once the trip is under way). */
+export function useForecastDays(
+  forecast: PlanWeatherData['cachedForecast'], startDate: string, forecastSunMap: Map<string, SunTimes>,
 ) {
   return useMemo(() => {
-    const currentPage = weekPage ?? tripWeekPage
-    const totalPages  = forecast ? Math.ceil(forecast.days.length / DAYS_PER_PAGE) : 0
-    const pagedays    = forecast ? forecast.days.slice(currentPage * DAYS_PER_PAGE, (currentPage + 1) * DAYS_PER_PAGE) : []
-    const midDay      = pagedays[Math.floor(pagedays.length / 2)]
+    const days = forecast?.days ?? NO_DAYS
+    const sunDay = days.find(d => d.date >= startDate) ?? days[0]
     return {
-      currentPage,
-      totalPages,
-      pagedays,
-      midDaySun: midDay ? forecastSunMap.get(midDay.date) : undefined,
-      hasForecast: !!forecast && forecast.days.length > 0,
+      days,
+      tripStartSun: sunDay ? forecastSunMap.get(sunDay.date) : undefined,
+      hasForecast: days.length > 0,
     }
-  }, [forecast, weekPage, tripWeekPage, forecastSunMap])
+  }, [forecast, startDate, forecastSunMap])
 }
-
-export { DAYS_PER_PAGE }

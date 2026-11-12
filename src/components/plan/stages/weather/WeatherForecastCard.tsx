@@ -17,13 +17,10 @@ type WeatherForecastCardProps = {
   startDate: string
   forecastLoading: boolean
   forecastError: boolean
-  pagedays: ForecastDay[]
+  days: ForecastDay[]
   hasForecast: boolean
   endDate: string
   sys: UnitSystem
-  currentPage: number
-  totalPages: number
-  onPageChange: (page: number) => void
 }
 
 function ForecastHeader({ canEdit, inWindow, checked, onToggle }: { canEdit: boolean; inWindow: boolean; checked: boolean; onToggle: () => void }) {
@@ -42,15 +39,15 @@ function ForecastHeader({ canEdit, inWindow, checked, onToggle }: { canEdit: boo
 
 export function WeatherForecastCard({
   inWindow, canEdit, forecastChecked, onToggleChecked, midDaySun, timeZone, startDate,
-  forecastLoading, forecastError, pagedays, hasForecast, endDate, sys, currentPage, totalPages, onPageChange,
+  forecastLoading, forecastError, days, hasForecast, endDate, sys,
 }: WeatherForecastCardProps) {
   return (
     <div className="bg-surface border border-border rounded-lg overflow-hidden">
       <ForecastHeader canEdit={canEdit} inWindow={inWindow} checked={forecastChecked} onToggle={onToggleChecked} />
       <WeatherForecastWindowBody
         inWindow={inWindow} midDaySun={midDaySun} timeZone={timeZone} startDate={startDate} endDate={endDate}
-        forecastLoading={forecastLoading} forecastError={forecastError} hasForecast={hasForecast} pagedays={pagedays}
-        sys={sys} currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange}
+        forecastLoading={forecastLoading} forecastError={forecastError} hasForecast={hasForecast} days={days}
+        sys={sys}
       />
     </div>
   )

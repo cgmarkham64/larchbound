@@ -1,6 +1,6 @@
 import { WmoConditionIcon } from './WmoConditionIcon'
 import { cardTint } from './weatherStage.helpers'
-import { fmtTemp, fmtWind } from '../../../../lib/units'
+import { fmtDegrees, fmtWind } from '../../../../lib/units'
 import type { UnitSystem } from '../../../../lib/units'
 import type { PlanWeatherData } from '../../types'
 
@@ -21,7 +21,8 @@ export function WeatherForecastDayCard({ day, inTrip, sys }: { day: ForecastDay;
 
   return (
     <div
-      className="relative rounded-lg overflow-hidden flex flex-col gap-2 p-2.5"
+      data-date={day.date}
+      className="relative w-26 shrink-0 snap-start rounded-lg overflow-hidden flex flex-col gap-2 p-2.5"
       style={{
         background: bg,
         border: `1px solid ${inTrip ? IN_TRIP_BORDER : border}`,
@@ -42,9 +43,10 @@ export function WeatherForecastDayCard({ day, inTrip, sys }: { day: ForecastDay;
         </div>
       </div>
 
-      <div className="relative z-10 flex-1 flex items-center gap-1.5">
-        <span className="font-heading text-body-lg font-extrabold text-text leading-none">{fmtTemp(day.highF, sys)}</span>
-        <span className="font-mono text-caption text-text-dim leading-none">{fmtTemp(day.lowF, sys)}</span>
+      {/* Wraps rather than clips if a narrow card can't fit both. */}
+      <div className="relative z-10 flex-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className="font-heading text-body-lg font-extrabold text-text leading-none">{fmtDegrees(day.highF, sys)}</span>
+        <span className="font-mono text-caption text-text-dim leading-none">{fmtDegrees(day.lowF, sys)}</span>
       </div>
 
       <div className="relative z-10 space-y-0.5">

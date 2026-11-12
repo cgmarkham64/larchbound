@@ -1,11 +1,10 @@
-import { useState } from 'react'
 import type { StageBodyProps } from '../../types'
 import { useAuthStore } from '../../../../store/auth'
 import { DEFAULT_WEATHER_TOLERANCES } from '../../../../types/auth'
 import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import { timeZoneAt } from '../../../../lib/sun'
 import { inForecastWindow, RISK_STYLE } from './weatherStage.helpers'
-import { useWeatherTripDates, useWeatherFetching, useWeatherChecklist, useWeatherDerived, useForecastPaging, useToggleWeatherField } from './weatherStage.hooks'
+import { useWeatherTripDates, useWeatherFetching, useWeatherChecklist, useWeatherDerived, useForecastDays, useToggleWeatherField } from './weatherStage.hooks'
 import { WeatherMissingDatesGate } from './WeatherMissingDatesGate'
 import { WeatherLocationBanner } from './WeatherLocationBanner'
 import { WeatherHistoricalCard } from './WeatherHistoricalCard'
@@ -24,12 +23,11 @@ export function WeatherStage({ plan, onChange, onProgress, trip, canEdit = true,
   const { wd, setWd, geoError, climateError, forecastError, coordsLat, coordsLng, geoLoading, climateLoading, forecastLoading } =
     useWeatherFetching(plan, trip, onChange, dates, tolerances)
   const checklist = useWeatherChecklist(wd, onProgress)
-  const { elevFt, computedRisk, forecastSunMap, tripWeekPage } = useWeatherDerived(wd, trip, dates, tolerances, coordsLat, coordsLng)
+  const { elevFt, computedRisk, forecastSunMap } = useWeatherDerived(wd, trip, dates, tolerances, coordsLat, coordsLng)
   const timeZone = coordsLat != null && coordsLng != null ? timeZoneAt(coordsLat, coordsLng) : undefined
 
-  const [weekPage, setWeekPage] = useState<number | null>(null)
   const toggle = useToggleWeatherField(canEdit, setWd)
-  const { currentPage, totalPages, pagedays, midDaySun, hasForecast } = useForecastPaging(wd.cachedForecast, weekPage, tripWeekPage, forecastSunMap)
+  const { days, tripStartSun, hasForecast } = useForecastDays(wd.cachedForecast, startDate, forecastSunMap)
 
   if (!hasDates) return <WeatherMissingDatesGate onEditTrip={onEditTrip} />
 
@@ -54,10 +52,9 @@ export function WeatherStage({ plan, onChange, onProgress, trip, canEdit = true,
 
           <WeatherForecastCard
             inWindow={inWindow} canEdit={canEdit} forecastChecked={wd.forecastChecked}
-            onToggleChecked={() => toggle('forecastChecked')} midDaySun={midDaySun} timeZone={timeZone}
+            onToggleChecked={() => toggle('forecastChecked')} midDaySun={tripStartSun} timeZone={timeZone}
             startDate={startDate} forecastLoading={forecastLoading} forecastError={forecastError}
-            pagedays={pagedays} hasForecast={hasForecast} endDate={endDate}
-            sys={sys} currentPage={currentPage} totalPages={totalPages} onPageChange={setWeekPage}
+            days={days} hasForecast={hasForecast} endDate={endDate} sys={sys}
           />
 
           <WeatherDepartureCard risk={risk} riskStyle={riskStyle} factors={computedRisk?.factors} elevFt={elevFt} />
