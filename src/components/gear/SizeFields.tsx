@@ -21,15 +21,21 @@ export function SizeFields() {
           <span className="font-mono">{unit}</span>
         </label>
       ) : fields.map((field, i) => (
-        <div key={field.id} className="flex items-center gap-2">
-          <input {...register(`sizes.${i}.label`)} aria-label={`Size ${i + 1} name`} placeholder="Size" className={GEAR_INPUT_CLS} />
-          <input {...register(`sizes.${i}.weight`)} aria-label={`Size ${i + 1} weight`} inputMode="decimal" placeholder="Weight" className={`${GEAR_INPUT_CLS} font-mono`} />
-          <span className="font-mono text-text-mid">{unit}</span>
-          <button type="button" aria-label={`Remove size ${i + 1}`} onClick={() => remove(i)} className="btn-icon-action del"><IconX size={ICON_SM} /></button>
+        <div key={field.id} className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <input {...register(`sizes.${i}.label`)} aria-label={`Size ${i + 1} name`} placeholder="Size" className={GEAR_INPUT_CLS} />
+            <input {...register(`sizes.${i}.weight`)} aria-label={`Size ${i + 1} weight`} inputMode="decimal" placeholder="Weight" className={`${GEAR_INPUT_CLS} font-mono`} />
+            <span className="font-mono text-text-mid">{unit}</span>
+            <button type="button" aria-label={`Remove size ${i + 1}`} onClick={() => remove(i)} className="btn-icon-action del"><IconX size={ICON_SM} /></button>
+          </div>
+          {errors.sizes?.[i]?.label && <span role="alert" className={GEAR_ERROR_CLS}>{errors.sizes[i].label.message}</span>}
+          {errors.sizes?.[i]?.weight && <span role="alert" className={GEAR_ERROR_CLS}>{errors.sizes[i].weight.message}</span>}
         </div>
       ))}
-      {errors.sizes && <span role="alert" className={GEAR_ERROR_CLS}>{errors.sizes.message ?? errors.sizes.root?.message ?? 'Check the sizes'}</span>}
-      {(errors.catalogWeight ?? errors.volumeL) && <span role="alert" className={GEAR_ERROR_CLS}>Weights and volume must be numbers</span>}
+      {(errors.sizes?.message ?? errors.sizes?.root?.message) && (
+        <span role="alert" className={GEAR_ERROR_CLS}>{errors.sizes.message ?? errors.sizes.root?.message}</span>
+      )}
+      {errors.catalogWeight && <span role="alert" className={GEAR_ERROR_CLS}>{errors.catalogWeight.message}</span>}
       <button type="button" onClick={() => append({ label: '', weight: '' })} className="btn-text text-amber hover:text-amber-hover self-start">
         + {fields.length === 0 ? 'It comes in sizes' : 'Add a size'}
       </button>

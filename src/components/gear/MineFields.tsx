@@ -36,6 +36,11 @@ export function MineFields({ sizes, catalogWeightGrams }: Props) {
         <label className={GEAR_LABEL_CLS}>
           Color
           <input {...register('color')} className={GEAR_INPUT_CLS} />
+          {errors.color && <span role="alert" className={GEAR_ERROR_CLS}>{errors.color.message}</span>}
+        </label>
+        <label className={GEAR_LABEL_CLS}>
+          Purchased
+          <input type="date" {...register('purchaseDate')} className={GEAR_INPUT_CLS} />
         </label>
       </div>
 
@@ -66,16 +71,10 @@ export function MineFields({ sizes, catalogWeightGrams }: Props) {
         </div>
       </fieldset>
 
-      <div className="grid grid-cols-2 gap-3">
-        <label className={GEAR_LABEL_CLS}>
-          Purchased
-          <input type="date" {...register('purchaseDate')} className={GEAR_INPUT_CLS} />
-        </label>
-      </div>
-
       <label className={GEAR_LABEL_CLS}>
         Notes
         <textarea {...register('notes')} rows={2} placeholder="Anything worth remembering" className={`${GEAR_INPUT_CLS} resize-y`} />
+        {errors.notes && <span role="alert" className={GEAR_ERROR_CLS}>{errors.notes.message}</span>}
       </label>
     </div>
   )

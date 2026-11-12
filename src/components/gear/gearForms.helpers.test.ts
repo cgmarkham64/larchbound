@@ -43,6 +43,14 @@ describe('gear form values', () => {
     expect(newProductSchema.safeParse({ ...base, sizes, variant: 'L/XL' }).success).toBe(true)
     expect(newProductSchema.safeParse({ ...base, sizes: [...sizes, { label: 'l/xl', weight: '' }], variant: 'S/M' }).success).toBe(false)
   })
+
+  it('rejects text over the server limits, saying how long it is', () => {
+    const base = { ...prefillToValues({ brand: 'Osprey', name: 'Exos 58', category: 'pack' }, '', 'metric') }
+    const result = newProductSchema.safeParse({ ...base, link: `https://osprey.com/${'a'.repeat(500)}` })
+    expect(result.error?.issues).toEqual([expect.objectContaining({ path: ['link'], message: 'Too long — 500 characters at most (this is 519)' })])
+    expect(newProductSchema.safeParse({ ...base, notes: 'x'.repeat(2001) }).success).toBe(false)
+    expect(newProductSchema.safeParse({ ...base, volumeL: '151' }).success).toBe(false)
+  })
 })
 
 describe('editing an owned item', () => {

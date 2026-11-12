@@ -12,6 +12,7 @@ import { GEAR_CATEGORY_LABELS } from './gear.constants'
 import { editedOverrides, homemadeToInput, itemToMineValues, mineToInput } from './gearForms.helpers'
 import { homemadeSchema, type HomemadeValues } from './gearForms.schema'
 import { useGearItemActions } from './useGearItemActions'
+import { SaveErrorAlert } from './SaveErrorAlert'
 
 function CatalogWeight({ item }: { item: GearItem }) {
   const sys = useUnitSystem()
@@ -50,7 +51,7 @@ export function GearItemDialog({ item, loadoutCount, onClose }: { item: GearItem
 
   return (
     <>
-      <Modal label={item.resolved.name} onClose={onClose} backdropClassName="p-6 bg-(--color-scrim)" panelClassName="bg-surface border border-border-mid rounded-xl w-full max-w-150 shadow-2xl flex flex-col max-h-[90vh]">
+      <Modal label={item.resolved.name} onClose={onClose} backdropClassName="p-6 bg-(--color-scrim)" panelClassName="bg-surface border border-border-mid rounded-xl w-full max-w-150 shadow-2xl flex flex-col max-h-full">
         <div className="flex items-start gap-3 px-5.5 py-4 border-b border-border">
           <span className="text-amber mt-1"><IconGearCategory category={item.resolved.category} size={ICON_LG} /></span>
           <div className="flex-1 min-w-0">
@@ -66,7 +67,7 @@ export function GearItemDialog({ item, loadoutCount, onClose }: { item: GearItem
         <FormProvider {...methods}>
           <form onSubmit={methods.handleSubmit((values) => submit(values))} className="flex flex-col flex-1 min-h-0">
             <div className="overflow-y-auto px-5.5 py-5 flex flex-col gap-4">
-              {error && <p role="alert" className="text-body-sm text-red">{error}</p>}
+              <SaveErrorAlert error={error} />
               {homemade && <HomemadeFields />}
               <MineFields sizes={sizes} catalogWeightGrams={item.resolved.catalogWeightGrams} />
             </div>

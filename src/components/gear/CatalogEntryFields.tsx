@@ -37,6 +37,7 @@ export function CatalogEntryFields() {
           <label className={GEAR_LABEL_CLS}>
             {category === 'water' ? 'Holds (L)' : 'Volume (L)'}
             <input {...register('volumeL')} inputMode="decimal" className={`${GEAR_INPUT_CLS} font-mono`} />
+            {errors.volumeL && <span role="alert" className={GEAR_ERROR_CLS}>{errors.volumeL.message}</span>}
           </label>
         )}
         {category === 'food-storage' && (
