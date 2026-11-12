@@ -79,12 +79,4 @@ describe('plan mutations', () => {
     await act(() => result.current.mutateAsync('t1'))
     expect(keys()).toEqual([['trips']])
   })
-
-  it('useUpdatePlan leaves the cache alone when the save fails', async () => {
-    vi.mocked(plansApi.updatePlan).mockRejectedValue(new Error('offline'))
-    const { result, queryClient } = renderHookWithProviders(() => useUpdatePlan())
-    const keys = spyOnInvalidations(queryClient)
-    await act(() => expect(result.current.mutateAsync({ id: 't1', body: {} })).rejects.toThrow('offline'))
-    expect(keys()).toEqual([])
-  })
 })

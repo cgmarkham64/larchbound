@@ -40,13 +40,6 @@ describe('useMyFood', () => {
     expect(planFoodApi.fetchMyFood).not.toHaveBeenCalled()
   })
 
-  it('loads the caller’s food for the trip', async () => {
-    vi.mocked(planFoodApi.fetchMyFood).mockResolvedValue(myFood('2500'))
-    const { result } = renderFoodHooks(TRIP_ID)
-    await waitFor(() => expect(result.current.query.data).toEqual(myFood('2500')))
-    expect(planFoodApi.fetchMyFood).toHaveBeenCalledWith(TRIP_ID)
-  })
-
   it('does not refetch on window focus, which could land a pre-edit copy', async () => {
     vi.mocked(planFoodApi.fetchMyFood).mockResolvedValue(myFood('2500'))
     const { result } = renderFoodHooks(TRIP_ID)

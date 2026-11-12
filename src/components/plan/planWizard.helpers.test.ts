@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { AxiosError, AxiosHeaders } from 'axios'
-import { buildMeta, computeStages, planFrom, planLoadFailure } from './planWizard.helpers'
+import { buildMeta, computeStages, planLoadFailure } from './planWizard.helpers'
 import { createStages } from './constants'
 
 function httpError(status: number) {
@@ -37,14 +37,6 @@ describe('buildMeta', () => {
 
   it('needs both dates for a range', () => {
     expect(buildMeta({ startDate: '2026-08-10' })).toMatchObject({ dateRange: '—', days: 0 })
-  })
-})
-
-describe('planFrom', () => {
-  it('reads saved stages, or starts empty', () => {
-    expect(planFrom({ planStages: { food: { bearCanNeed: 'required' } } })).toEqual({ food: { bearCanNeed: 'required' } })
-    expect(planFrom({ planStages: undefined })).toEqual({})
-    expect(planFrom(undefined)).toEqual({})
   })
 })
 

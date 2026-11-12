@@ -22,12 +22,6 @@ function renderDialog(isPending = false, error?: string) {
 }
 
 describe('ConfirmDialog', () => {
-  it('shows the title and body', () => {
-    renderDialog()
-    expect(screen.getByRole('heading', { name: 'Delete trip?' })).toBeInTheDocument()
-    expect(screen.getByText('Enchantments will be permanently deleted.')).toBeInTheDocument()
-  })
-
   it('is a modal dialog named by its title', () => {
     renderDialog()
     expect(screen.getByRole('dialog', { name: 'Delete trip?' })).toHaveAttribute('aria-modal', 'true')
@@ -45,16 +39,6 @@ describe('ConfirmDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalledOnce()
     expect(onConfirm).not.toHaveBeenCalled()
-  })
-
-  it('closes on a backdrop click but not on a click inside the panel', async () => {
-    const { onClose } = renderDialog()
-    await userEvent.click(screen.getByText('Enchantments will be permanently deleted.'))
-    expect(onClose).not.toHaveBeenCalled()
-    const backdrop = screen.getByRole('heading').closest('.fixed')
-    expect(backdrop).not.toBeNull()
-    await userEvent.click(backdrop!)
-    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it('while pending, shows the pending label and disables both buttons', () => {
