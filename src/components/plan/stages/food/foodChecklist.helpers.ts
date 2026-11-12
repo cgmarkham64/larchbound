@@ -4,7 +4,7 @@ import type { ResupplyStop } from '../../types'
 export const MEALS_LOCKED_ITEM = 'Trail meals locked'
 
 export interface FoodChecklistInput {
-  targets: { calories?: string; protein?: string } | undefined
+  targets: { calories?: string } | undefined
   /** Waypoint ids of the trip's resupply stops. */
   resupplyWaypointIds: string[]
   resupplyStops: Pick<ResupplyStop, 'id' | 'status'>[]
@@ -27,7 +27,6 @@ export function foodChecklistItems(input: FoodChecklistInput): ChecklistEntry[] 
   const hasResupply = input.resupplyWaypointIds.length > 0
   return [
     { text: 'Daily calories set', done: isSet(input.targets?.calories) },
-    { text: 'Protein target',     done: isSet(input.targets?.protein) },
     ...(hasResupply ? [{ text: 'Resupply confirmed', done: allStopsShipped(input) }] : []),
     { text: 'Bear-can need set',  done: isSet(input.bearCanNeed) },
     { text: MEALS_LOCKED_ITEM,    done: input.mealsLocked },

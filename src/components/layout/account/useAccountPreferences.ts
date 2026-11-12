@@ -5,6 +5,7 @@ import type { TimePreference, UserPreferences, WeatherTolerances, MacroTargets }
 import { DEFAULT_USER_PREFERENCES } from '../../../types/auth'
 import type { UnitSystem } from '../../../lib/units'
 import { apiError } from './accountDialog.helpers'
+import { useTripTargetsUpdate } from './useTripTargetsUpdate'
 
 const PREFS_SAVED_MESSAGE_TIMEOUT_MS = 2500
 
@@ -23,10 +24,13 @@ interface SaveDeps {
   setPrefsSaving: (v: boolean) => void
   setPrefsError: (v: string | null) => void
   setPrefsSaved: (v: boolean) => void
+  /** Called with the macro defaults before and after a successful save. */
+  onMacroTargetsSaved: (before: MacroTargets | undefined, after: MacroTargets | undefined) => unknown
+  savedMacroTargets: MacroTargets | undefined
 }
 
 async function submitPreferences(deps: SaveDeps) {
-  const { prefs, updateUser, setPrefsSaving, setPrefsError, setPrefsSaved } = deps
+  const { prefs, updateUser, setPrefsSaving, setPrefsError, setPrefsSaved, onMacroTargetsSaved, savedMacroTargets } = deps
   setPrefsSaving(true)
   setPrefsError(null)
   try {
@@ -34,6 +38,7 @@ async function submitPreferences(deps: SaveDeps) {
     updateUser({ preferences: updated.preferences })
     setPrefsSaved(true)
     setTimeout(() => setPrefsSaved(false), PREFS_SAVED_MESSAGE_TIMEOUT_MS)
+    onMacroTargetsSaved(savedMacroTargets, updated.preferences?.macroTargets)
   } catch (err: unknown) {
     setPrefsError(apiError(err, 'Save failed. Please try again.'))
   } finally {
@@ -47,6 +52,7 @@ export function useAccountPreferences() {
   const [prefsSaving, setPrefsSaving] = useState(false)
   const [prefsError, setPrefsError] = useState<string | null>(null)
   const [prefsSaved, setPrefsSaved] = useState(false)
+  const tripTargets = useTripTargetsUpdate()
 
   function patch(updater: (prev: UserPreferences) => UserPreferences) {
     setPrefs(updater)
@@ -67,8 +73,9 @@ export function useAccountPreferences() {
   }
 
   return {
-    prefs, prefsSaving, prefsError, prefsSaved,
+    prefs, prefsSaving, prefsError, prefsSaved, tripTargets,
     setUnitSystem, patchTimePref, patchWeatherTolerance, patchMacroTarget,
-    handleSavePreferences: () => void submitPreferences({ prefs, updateUser, setPrefsSaving, setPrefsError, setPrefsSaved }),
+    handleSavePreferences: () => void submitPreferences({ prefs, updateUser, setPrefsSaving, setPrefsError, setPrefsSaved,
+      savedMacroTargets: user?.preferences?.macroTargets, onMacroTargetsSaved: tripTargets.check }),
   }
 }

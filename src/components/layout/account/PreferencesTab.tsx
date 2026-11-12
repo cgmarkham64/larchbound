@@ -4,12 +4,15 @@ import { InfoTooltip } from './InfoTooltip'
 import { TimePrefRow } from './TimePrefRow'
 import { WeatherToleranceGrid } from './WeatherToleranceGrid'
 import { MacroTargetsGrid } from './MacroTargetsGrid'
+import { TripTargetsPrompt } from './TripTargetsPrompt'
+import type { TripTargetsUpdate } from './useTripTargetsUpdate'
 
 interface PreferencesTabProps {
   prefs: UserPreferences
   prefsSaving: boolean
   prefsError: string | null
   prefsSaved: boolean
+  tripTargets: TripTargetsUpdate
   onUnitSystemChange: (sys: UnitSystem) => void
   onTimePrefChange: (key: 'wakeTime' | 'onTrailTime' | 'campByTime', patch: Partial<TimePreference>) => void
   onWeatherToleranceChange: (patch: Partial<WeatherTolerances>) => void
@@ -19,7 +22,7 @@ interface PreferencesTabProps {
 
 export function PreferencesTab(props: PreferencesTabProps) {
   const {
-    prefs, prefsSaving, prefsError, prefsSaved,
+    prefs, prefsSaving, prefsError, prefsSaved, tripTargets,
     onUnitSystemChange, onTimePrefChange, onWeatherToleranceChange, onMacroTargetChange, onSave,
   } = props
 
@@ -72,6 +75,7 @@ export function PreferencesTab(props: PreferencesTabProps) {
       >
         {prefsSaving ? 'Saving…' : prefsSaved ? 'Saved' : 'Save preferences'}
       </button>
+      <TripTargetsPrompt update={tripTargets} />
     </>
   )
 }

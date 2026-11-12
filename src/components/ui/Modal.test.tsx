@@ -4,6 +4,28 @@ import userEvent from '@testing-library/user-event'
 import { Modal } from './Modal'
 
 describe('Modal', () => {
+  const backdropOf = () => screen.getByRole('dialog').parentElement!
+
+  it('closes on a click on the backdrop, but not on one inside the dialog', async () => {
+    const onClose = vi.fn()
+    render(<Modal label="Account" panelClassName="" onClose={onClose}><input aria-label="Calories" /></Modal>)
+    await userEvent.click(screen.getByLabelText('Calories'))
+    expect(onClose).not.toHaveBeenCalled()
+    await userEvent.click(backdropOf())
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays open when a drag starts inside the dialog and is released over the backdrop', async () => {
+    const onClose = vi.fn()
+    render(<Modal label="Account" panelClassName="" onClose={onClose}><input aria-label="Calories" /></Modal>)
+    await userEvent.pointer([
+      { keys: '[MouseLeft>]', target: screen.getByLabelText('Calories') },
+      { pointerName: 'mouse', target: backdropOf() },
+      { keys: '[/MouseLeft]', target: backdropOf() },
+    ])
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('closes on Escape', async () => {
     const onClose = vi.fn()
     render(<Modal label="Add gear" panelClassName="" onClose={onClose}><p>Body</p></Modal>)

@@ -1,4 +1,4 @@
-import type { ReactNode, MouseEvent } from 'react'
+import { useRef, type ReactNode, type MouseEvent } from 'react'
 import { useEscapeToClose } from './useEscapeToClose'
 
 interface Props {
@@ -24,17 +24,25 @@ export function Modal({
 }: Props) {
   // Escape does what clicking the backdrop does, so a dialog that can't close yet ignores both.
   useEscapeToClose(onClose)
+  // A press inside the dialog released over the backdrop (e.g. drag-selecting
+  // text in an input) still fires `click` on the backdrop, so only a press
+  // that started on the backdrop itself closes the dialog.
+  const pressedBackdrop = useRef(false)
+  const onBackdrop = (e: MouseEvent) => e.target === e.currentTarget
   return (
     <div
       className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center ${backdropClassName}`}
-      onClick={onClose}
+      onMouseDown={e => { pressedBackdrop.current = onBackdrop(e) }}
+      onClick={e => {
+        if (pressedBackdrop.current && onBackdrop(e)) onClose?.()
+        pressedBackdrop.current = false
+      }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={label}
         className={panelClassName}
-        onClick={(e: MouseEvent) => e.stopPropagation()}
       >
         {children}
       </div>

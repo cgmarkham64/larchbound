@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../../lib/api'
-import { useAuthStore } from '../../../../store/auth'
 import type { MacroTargets } from '../../../../types/auth'
 import type { StageBodyProps, ResupplyStop, MealItem, MyFoodData } from '../../types'
-import type { MealRow, TargetField, BearCanNeed } from './foodStage.types'
+import type { MealRow, BearCanNeed } from './foodStage.types'
 import {
   MEAL_SLOTS, DEMO_MEALS, BASE_KCAL_PER_DAY, PERCENT_MULTIPLIER, OZ_PER_LB, KCAL_ROUNDING,
   isLegacy, migrateMealEntry, blankMeals, estimateDayKcalTarget, parseTarget, rowKcalAndOz,
 } from './foodStage.helpers'
 import { foodChecklistItems, type FoodChecklistInput } from './foodChecklist.helpers'
 import { useReportProgress } from '../../useReportProgress'
+import { useTripTargets } from './useTripTargets'
 
 type MyFood = StageBodyProps['myFood']
 
@@ -35,33 +35,18 @@ function initialMeals(myFood: MyFood, plan: StageBodyProps['plan'], trip: StageB
   return DEMO_MEALS
 }
 
-function fillTargets(source: Partial<Record<TargetField, string>> | undefined): Record<TargetField, string> {
-  return {
-    calories: source?.calories ?? '',
-    protein:  source?.protein  ?? '',
-    fat:      source?.fat      ?? '',
-    carbs:    source?.carbs    ?? '',
-  }
-}
-
-function initialTargets(myFood: MyFood, macroDefaults: MacroTargets | undefined): Record<TargetField, string> {
-  return fillTargets(myFood?.targets ?? macroDefaults)
-}
-
 export function useFoodState(myFood: MyFood, plan: StageBodyProps['plan'], trip: StageBodyProps['trip']) {
-  const macroDefaults = useAuthStore(s => s.user?.preferences?.macroTargets)
-
   const [meals, setMeals] = useState<MealRow[]>(() => initialMeals(myFood, plan, trip))
   const [mealsLocked, setMealsLocked] = useState(() => myFood?.mealsLocked ?? false)
   const [resupplyStops, setResupplyStops] = useState<ResupplyStop[]>(() => myFood?.resupplyStops ?? migrateLegacyStops(myFood))
   const [bearCanNeed, setBearCanNeed] = useState<BearCanNeed>(() => plan?.food?.bearCanNeed ?? '')
-  const [targets, setTargets] = useState<Record<TargetField, string>>(() => initialTargets(myFood, macroDefaults))
+  const tripTargets = useTripTargets(myFood?.targets)
   const [activeDayIdx, setActiveDayIdx] = useState<number | null>(null)
 
   return {
-    macroDefaults,
+    ...tripTargets,
     meals, setMeals, mealsLocked, setMealsLocked, resupplyStops, setResupplyStops,
-    bearCanNeed, setBearCanNeed, targets, setTargets, activeDayIdx, setActiveDayIdx,
+    bearCanNeed, setBearCanNeed, activeDayIdx, setActiveDayIdx,
   }
 }
 

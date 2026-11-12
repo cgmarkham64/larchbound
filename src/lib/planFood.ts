@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { api } from './api'
 import type { MyFoodData } from '../components/plan/types'
+import type { MacroKey } from './macroTargets'
 
 // The server stores each person's food as an opaque blob, possibly in an older
 // shape (meals as plain strings, a single resupply address). The schema is
@@ -10,6 +11,7 @@ import type { MyFoodData } from '../components/plan/types'
 const num = z.number().catch(0)
 const str = z.string().catch('')
 const optionalNum = z.number().optional().catch(undefined)
+const optionalStr = z.string().optional().catch(undefined)
 const resupplyStatus = z.enum(['unconfirmed', 'shipped'])
 
 /**
@@ -34,7 +36,7 @@ const mealItemSchema = z.object({
   id: z.string().catch(() => crypto.randomUUID()),
   name: str, kcal: num, proteinG: num, fatG: num, carbsG: num, weightOz: num,
   qty: optionalNum,
-  lookupNote: z.string().optional().catch(undefined),
+  lookupNote: optionalStr,
 })
 const slotItems = z.array(mealItemSchema).catch([])
 
@@ -56,6 +58,8 @@ const resupplyStopSchema = z.object({
   status: resupplyStatus.catch('unconfirmed'),
 })
 
+const macroTargetsSchema = z.object({ calories: optionalStr, protein: optionalStr, fat: optionalStr, carbs: optionalStr })
+
 export const storedFoodSchema = z.object({
   meals: z.preprocess(
     (v) => (Array.isArray(v) ? v.map(withDayNumber) : v),
@@ -63,7 +67,7 @@ export const storedFoodSchema = z.object({
   ).optional().catch(undefined),
   mealsLocked: z.boolean().optional().catch(undefined),
   resupplyStops: lenientArray(resupplyStopSchema).optional().catch(undefined),
-  targets: z.object({ calories: str, protein: str, fat: str, carbs: str }).optional().catch(undefined),
+  targets: macroTargetsSchema.optional().catch(undefined),
   // Single-stop resupply, from before multi-stop.
   resupplyFields: z.record(z.string(), z.string()).optional().catch(undefined),
   resupplyStatus: resupplyStatus.optional().catch(undefined),
@@ -81,4 +85,23 @@ export async function fetchMyFood(tripId: string): Promise<StoredFood | null> {
 
 export async function saveMyFood(tripId: string, food: MyFoodData): Promise<void> {
   await api.put(`/api/trips/${tripId}/food`, { food })
+}
+
+const tripTargetsSchema = z.object({
+  tripId: z.string(),
+  title: z.string(),
+  targets: macroTargetsSchema.catch({}),
+})
+
+/** An upcoming trip whose Food stage has targets of its own. */
+export type TripTargets = z.infer<typeof tripTargetsSchema>
+
+export async function fetchTripTargets(): Promise<TripTargets[]> {
+  const { data } = await api.get<unknown>('/api/food/trip-targets')
+  return z.object({ trips: z.array(tripTargetsSchema) }).parse(data).trips
+}
+
+/** Clears those targets on those trips, so they follow the account defaults again. */
+export async function resetTripTargets(tripIds: string[], fields: MacroKey[]): Promise<void> {
+  await api.post('/api/food/trip-targets/reset', { tripIds, fields })
 }

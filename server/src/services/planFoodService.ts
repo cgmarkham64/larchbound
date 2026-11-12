@@ -4,6 +4,7 @@ import { PlanFood } from '../models/PlanFood'
 import { runOnce } from './migrationService'
 import { HttpError } from '../utils/routeHelpers'
 import { isPlainObject } from '../utils/isPlainObject'
+import type { TripTargetsReset } from '../utils/tripTargetsInput'
 
 // Fields of the old trip-level `planStages.food` slice that belong to one
 // person. Anything else in that slice (e.g. bearCanNeed) stays shared.
@@ -114,4 +115,55 @@ export async function deleteTripFood(tripId: string): Promise<void> {
 
 export async function deleteMemberFood(tripId: string, sub: string): Promise<void> {
   await PlanFood.deleteOne({ tripId, sub })
+}
+
+// ─── Trip targets vs. account defaults ────────────────────────────────────────
+
+const FINISHED_STATUSES = ['wrap-up', 'complete']
+// Trip dates are stored as UTC midnight; a day's slack keeps a trip ending
+// today counted as upcoming in every time zone.
+const UPCOMING_GRACE_MS = 86_400_000 // one day
+
+export interface TripTargets {
+  tripId: string
+  title: string
+  startDate: Date
+  targets: FoodRecord
+}
+
+async function savedTargetsByTrip(sub: string): Promise<Map<string, FoodRecord>> {
+  const rows = await PlanFood.find({ sub, 'data.targets': { $type: 'object' } }).select('tripId data.targets').lean()
+  return new Map(rows.flatMap((row) => {
+    const targets: unknown = isPlainObject(row.data) ? row.data.targets : undefined
+    return isPlainObject(targets) ? [[String(row.tripId), targets] as const] : []
+  }))
+}
+
+/**
+ * The caller's upcoming trips whose Food stage saved targets of its own, soonest
+ * first — the ones a change to their account defaults wouldn't reach.
+ */
+export async function listUpcomingTripTargets(sub: string, now = new Date()): Promise<TripTargets[]> {
+  const targetsByTrip = await savedTargetsByTrip(sub)
+  if (targetsByTrip.size === 0) return []
+  const trips = await Trip.find({
+    _id: { $in: [...targetsByTrip.keys()] },
+    $or: [{ ownerSub: sub }, { 'sharedWith.sub': sub }, { sharedWith: sub }],
+    status: { $nin: FINISHED_STATUSES },
+    endDate: { $gte: new Date(now.getTime() - UPCOMING_GRACE_MS) },
+  }).select('title startDate').sort({ startDate: 1 }).lean()
+  return trips.map((trip) => ({
+    tripId: String(trip._id),
+    title: trip.title,
+    startDate: trip.startDate,
+    targets: targetsByTrip.get(String(trip._id)) ?? {},
+  }))
+}
+
+/** Clears the caller's own targets on those trips, so they follow the account defaults again. */
+export async function resetTripTargets(sub: string, { tripIds, fields }: TripTargetsReset): Promise<void> {
+  await PlanFood.updateMany(
+    { sub, tripId: { $in: tripIds } },
+    { $unset: Object.fromEntries(fields.map((field) => [`data.targets.${field}`, ''])) },
+  )
 }

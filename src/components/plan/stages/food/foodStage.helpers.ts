@@ -24,9 +24,9 @@ export const MAX_VISIBLE_SLOT_ITEMS    = 3
 
 export const TARGET_FIELDS: Array<{ key: TargetField; label: string; placeholder: string }> = [
   { key: 'calories', label: 'Calories / day', placeholder: 'e.g. 3,800' },
-  { key: 'protein',  label: 'Protein / day',  placeholder: 'e.g. 120 g'  },
-  { key: 'fat',      label: 'Fat / day',      placeholder: 'e.g. 80 g'   },
-  { key: 'carbs',    label: 'Carbs / day',    placeholder: 'e.g. 400 g'  },
+  { key: 'protein',  label: 'Protein / day',  placeholder: 'Optional' },
+  { key: 'fat',      label: 'Fat / day',      placeholder: 'Optional' },
+  { key: 'carbs',    label: 'Carbs / day',    placeholder: 'Optional' },
 ]
 
 export const STOP_TEXT_FIELDS: Array<{
@@ -141,6 +141,29 @@ export function parseTarget(str: string): number {
 
 function sumField(items: MealItem[], field: 'kcal' | 'proteinG' | 'fatG' | 'carbsG' | 'weightOz'): number {
   return items.reduce((sum, i) => sum + i[field] * (i.qty ?? 1), 0)
+}
+
+const TARGET_ITEM_FIELD: Record<TargetField, 'kcal' | 'proteinG' | 'fatG' | 'carbsG'> = {
+  calories: 'kcal', protein: 'proteinG', fat: 'fatG', carbs: 'carbsG',
+}
+
+export interface TargetProgress { met: number; total: number }
+
+/**
+ * For each target that's set, how many days land within TARGET_THRESHOLD of it
+ * (the same band the off-target warnings use). A day with no food isn't met.
+ */
+export function daysOnTarget(meals: MealRow[], targets: RowTargets): Partial<Record<TargetField, TargetProgress>> {
+  const dayItems = meals.map(m => MEAL_SLOTS.flatMap(s => m.items[s]))
+  const entries = TARGET_FIELDS.flatMap(({ key }) => {
+    const target = parseTarget(targets[key])
+    if (!target) return []
+    const met = dayItems.filter(items =>
+      items.length > 0 && Math.abs(sumField(items, TARGET_ITEM_FIELD[key]) - target) / target <= TARGET_THRESHOLD
+    ).length
+    return [[key, { met, total: meals.length }] as const]
+  })
+  return Object.fromEntries(entries)
 }
 
 export function computeRowWarnings(row: MealRow, targets: RowTargets): RowWarning[] {

@@ -9,11 +9,12 @@ import {
   useFoodState, useFoodPersist, useRemoveResupplyWaypoint, useFoodChecklist,
   useFoodSuggestions, useFoodTotals, computeHeadsUp,
 } from './foodStage.hooks'
+import { daysOnTarget } from './foodStage.helpers'
 
 export function FoodStageContent({ plan, onChange, onProgress, trip, onJump, canEdit = true, myFood, onMyFoodChange }: StageBodyProps) {
   const s = useFoodState(myFood, plan, trip)
   useFoodPersist(onChange, onMyFoodChange, {
-    meals: s.meals, mealsLocked: s.mealsLocked, resupplyStops: s.resupplyStops, targets: s.targets,
+    meals: s.meals, mealsLocked: s.mealsLocked, resupplyStops: s.resupplyStops, targets: s.toSave,
   }, s.bearCanNeed)
   const handleRemoveWaypoint = useRemoveResupplyWaypoint(trip)
 
@@ -34,9 +35,11 @@ export function FoodStageContent({ plan, onChange, onProgress, trip, onJump, can
             <p className="text-fine text-text-dim">Your food only — each person on this trip plans their own.</p>
           )}
           <TargetsCard
-            targets={s.targets}
+            typed={s.typed}
+            defaults={s.macroDefaults}
+            progress={daysOnTarget(s.meals, s.targets)}
             suggestedAvgKcal={suggestedAvgKcal}
-            onTargetChange={(field, value) => s.setTargets(prev => ({ ...prev, [field]: value }))}
+            onTargetChange={s.setTarget}
           />
           <MealGrid
             meals={s.meals}
