@@ -1,7 +1,6 @@
 import { WeatherForecastSunTimes } from './WeatherForecastSunTimes'
 import { WeatherForecastNotInWindow } from './WeatherForecastNotInWindow'
-import { WeatherForecastPagination } from './WeatherForecastPagination'
-import { WeatherForecastDaysGrid } from './WeatherForecastDaysGrid'
+import { WeatherForecastStrip } from './WeatherForecastStrip'
 import type { UnitSystem } from '../../../../lib/units'
 import type { PlanWeatherData } from '../../types'
 import type { SunTimes } from './weatherStage.types'
@@ -17,16 +16,13 @@ type WeatherForecastWindowBodyProps = {
   forecastLoading: boolean
   forecastError: boolean
   hasForecast: boolean
-  pagedays: ForecastDay[]
+  days: ForecastDay[]
   sys: UnitSystem
-  currentPage: number
-  totalPages: number
-  onPageChange: (page: number) => void
 }
 
 export function WeatherForecastWindowBody({
   inWindow, midDaySun, timeZone, startDate, endDate, forecastLoading, forecastError, hasForecast,
-  pagedays, sys, currentPage, totalPages, onPageChange,
+  days, sys,
 }: WeatherForecastWindowBodyProps) {
   if (!inWindow) return <WeatherForecastNotInWindow startDate={startDate} />
 
@@ -35,12 +31,7 @@ export function WeatherForecastWindowBody({
       {midDaySun && timeZone && <WeatherForecastSunTimes sun={midDaySun} timeZone={timeZone} />}
       {forecastLoading && <div className="font-mono text-fine text-text-dim py-6 text-center">Loading forecast…</div>}
       {forecastError   && <div className="font-mono text-fine text-red py-6 text-center">Failed to load forecast.</div>}
-      {hasForecast && (
-        <>
-          <WeatherForecastPagination pagedays={pagedays} currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange} />
-          <WeatherForecastDaysGrid pagedays={pagedays} startDate={startDate} endDate={endDate} sys={sys} />
-        </>
-      )}
+      {hasForecast && <WeatherForecastStrip days={days} startDate={startDate} endDate={endDate} sys={sys} />}
     </>
   )
 }

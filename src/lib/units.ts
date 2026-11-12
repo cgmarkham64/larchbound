@@ -29,6 +29,11 @@ export function fmtTemp(f: number, sys: UnitSystem): string {
   return sys === 'metric' ? `${Math.round(fToC(f))}°C` : `${Math.round(f)}°F`
 }
 
+/** `fmtTemp` without the C/F, for tight spots where the unit is already clear. */
+export function fmtDegrees(f: number, sys: UnitSystem): string {
+  return `${Math.round(sys === 'metric' ? fToC(f) : f)}°`
+}
+
 export function fmtDist(miles: number | null | undefined, sys: UnitSystem, decimals = 1): string {
   if (miles == null) return '—'
   return sys === 'metric'

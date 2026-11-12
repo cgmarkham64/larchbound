@@ -159,7 +159,7 @@ src/
                   #   types.ts (PlanMeta, PlanData + per-stage slices, StageBodyProps with plan/onChange),
                   #   constants.ts (STAGES metadata, createStages(), stageState()),
                   #   stages/ RouteStage.tsx ✅, WeatherStage.tsx ✅ (+ WmoConditionIcon.tsx; geocoding, climate normals,
-                  #             10-day forecast, departure risk, 3-item checklist in weatherChecklist.helpers.ts — shared with stageChecklists),
+                  #             14-day forecast in one scrolling row (WeatherForecastStrip — opens on the trip's first day; an end card when the trip outlasts it), departure risk, 3-item checklist in weatherChecklist.helpers.ts — shared with stageChecklists),
                   #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearStage.tsx ✅ (My pack tab — PackSourceCard (no pack yet; once packed, PackSourceLine in the list header + SwitchLoadoutDialog), Canister/ConditionsBanner, PackList +
                   #             ClosetPickerDialog, PackRail (WaterRow — max water carried, vs the packed water containers' `volumeL`, plus the
                   #             route's longest stretch without water via useLongestDryStretch / waterCarry.helpers.ts); Party tab on shared trips — PartyWeights bars, ImbalanceNote, GroupGearList
@@ -189,6 +189,7 @@ src/
   hooks/          # useTrips.ts (+ useUnshareTrip, useLeaveTrip), useJournalDays.ts,
                   #   useNotifications.ts (useNotifications polls 30s, useAcceptInvite, useDeclineInvite, useMarkAllRead, useDismissNotification),
                   #   useDebounce.ts (generic debounce hook used in search inputs),
+                  #   useScrollEdges.ts (whether a horizontal scroller has more on either side — the forecast row's arrows),
                   #   useDocumentTitle.ts (tab title, most specific first: "Enchantments · Plan · LarchBound"; call in every page),
                   #   usePlans.ts (usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips and refresh the [trips] queries),
                   #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage),
