@@ -6,6 +6,7 @@ import { groupItemsFrom, type Pack } from '../../lib/planGear'
 import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/routeStage.helpers'
 import { foodChecklistItems } from './stages/food/foodChecklist.helpers'
 import { gearAdjustedFrom, gearChecklistItems } from './stages/gear/gearChecklist.helpers'
+import { weatherChecklistItems } from './stages/weather/weatherChecklist.helpers'
 
 // Derives each stage's checklist from saved plan data, mirroring what the stage
 // itself shows, so the overview and stage rail stay accurate for stages the
@@ -36,15 +37,6 @@ function routeChecklist(plan: PlanData): ChecklistEntry[] {
   const segs = plan.route?.segments ?? []
   const exposureWaterDone = segs.length > 0 && segs.every(seg => !!seg.exposure && !!seg.water)
   return rows.map(c => ({ text: c.text, done: c.text === EXPOSURE_WATER_ITEM ? exposureWaterDone : c.done }))
-}
-
-function weatherChecklist(plan: PlanData): ChecklistEntry[] {
-  const w = plan.weather
-  return [
-    { text: 'Historical climate reviewed', done: w?.historicalReviewed ?? false },
-    { text: 'Forecast checked',            done: w?.forecastChecked ?? false },
-    { text: 'Departure window assessed',   done: (w?.departureRisk ?? null) !== null },
-  ]
 }
 
 function permitsChecklist(plan: PlanData): ChecklistEntry[] {
@@ -90,7 +82,7 @@ function gearChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] 
 export function stageChecklist(id: StageId, plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] | null {
   switch (id) {
     case 'route':   return routeChecklist(plan)
-    case 'weather': return weatherChecklist(plan)
+    case 'weather': return weatherChecklistItems(plan.weather)
     case 'permits': return permitsChecklist(plan)
     case 'food':    return foodChecklist(plan, ctx)
     case 'gear':    return gearChecklist(plan, ctx)

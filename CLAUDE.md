@@ -159,7 +159,7 @@ src/
                   #   types.ts (PlanMeta, PlanData + per-stage slices, StageBodyProps with plan/onChange),
                   #   constants.ts (STAGES metadata, createStages(), stageState()),
                   #   stages/ RouteStage.tsx ✅, WeatherStage.tsx ✅ (+ WmoConditionIcon.tsx; geocoding, climate normals,
-                  #             10-day forecast, departure risk, 4-item checklist),
+                  #             10-day forecast, departure risk, 3-item checklist in weatherChecklist.helpers.ts — shared with stageChecklists),
                   #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearStage.tsx ✅ (My pack tab — PackSourceCard, Canister/ConditionsBanner, PackList +
                   #             ClosetPickerDialog, PackRail; Party tab on shared trips — PartyWeights bars, ImbalanceNote, GroupGearList
                   #             with a carrier per item + AddGroupItemForm; a pack row's group button moves it into group gear ("In group gear",
