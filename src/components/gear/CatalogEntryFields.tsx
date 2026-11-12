@@ -33,9 +33,9 @@ export function CatalogEntryFields() {
       <SizeFields />
 
       <div className="grid grid-cols-2 gap-3">
-        {(category === 'pack' || category === 'food-storage') && (
+        {(category === 'pack' || category === 'food-storage' || category === 'water') && (
           <label className={GEAR_LABEL_CLS}>
-            Volume (L)
+            {category === 'water' ? 'Holds (L)' : 'Volume (L)'}
             <input {...register('volumeL')} inputMode="decimal" className={`${GEAR_INPUT_CLS} font-mono`} />
           </label>
         )}

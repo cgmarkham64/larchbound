@@ -426,7 +426,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string> 
 
 const WATER_TYPES = new Set(['lots-of-water', 'some-water', 'no-water'])
 
-function buildWaterEntries(
+export function buildWaterEntries(
   detectedWater: DetectedWaterSource[],
   waypoints: Waypoint[] | undefined,
   routeCoords: [number, number, number][] | undefined,

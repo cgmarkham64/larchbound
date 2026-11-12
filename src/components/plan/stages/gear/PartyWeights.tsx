@@ -12,6 +12,7 @@ const SEGMENTS = [
   { key: 'groupGrams', label: 'Group gear', cls: 'bg-sky' },
   { key: 'foodGrams', label: 'Food', cls: 'bg-pine' },
   { key: 'consumableGrams', label: 'Consumables', cls: 'bg-text-dim' },
+  { key: 'waterGrams', label: 'Water', cls: 'bg-sky/50' },
 ] as const
 
 function MemberBar({ member, maxGrams }: { member: MemberTotals; maxGrams: number }) {

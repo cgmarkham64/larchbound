@@ -22,7 +22,7 @@ function closetItem(id: string, name: string, overrides: Partial<GearItem> = {},
 }
 
 function member(sub: string, baseGrams: number, overrides: Partial<MemberTotals> = {}): MemberTotals {
-  return { sub, name: sub, role: 'edit', hasPack: true, baseGrams, wornGrams: 0, consumableGrams: 0, groupGrams: 0, foodGrams: 0, ...overrides }
+  return { sub, name: sub, role: 'edit', hasPack: true, baseGrams, wornGrams: 0, consumableGrams: 0, groupGrams: 0, foodGrams: 0, waterGrams: 0, ...overrides }
 }
 
 describe('packTotals', () => {
@@ -54,6 +54,7 @@ describe('packImbalance', () => {
     const imbalance = packImbalance([member('a', 5000, { foodGrams: 2000 }), member('b', 4000), member('c', 6000)])
     expect(imbalance).toMatchObject({ heavier: { sub: 'a' }, lighter: { sub: 'b' }, diffGrams: 3000 })
     expect(carriedGrams(member('w', 1000, { wornGrams: 900 }))).toBe(1000)
+    expect(carriedGrams(member('d', 1000, { waterGrams: 2500 }))).toBe(3500)
   })
 
   it('stays quiet under the threshold, or when fewer than two people have packed', () => {

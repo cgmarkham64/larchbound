@@ -111,7 +111,7 @@ describe('gear checklist', () => {
     gearItemId: 'g1', name: 'Tarp', category: 'shelter', weightGrams: 400, qty: 1, use: 'carried',
     addedForTrip: false, leftHome: false, ...overrides,
   })
-  const pack = (...items: PackedItem[]): Pack => ({ items, reviewed: true })
+  const pack = (...items: PackedItem[]): Pack => ({ items, waterLiters: 0, reviewed: true })
   const group = (overrides: Partial<GroupItem> = {}): GroupItem => ({
     id: 'x', name: 'Stove', category: 'kitchen', weightGrams: 200, qty: 1, carriedBySub: 'a', ...overrides,
   })
@@ -124,7 +124,7 @@ describe('gear checklist', () => {
   })
 
   it("doesn't count a pack copied in automatically until its owner has looked at it", () => {
-    expect(doneTexts(gear({}, { items: [packed()], reviewed: false }))).toEqual([])
+    expect(doneTexts(gear({}, { items: [packed()], waterLiters: 0, reviewed: false }))).toEqual([])
   })
 
   it('asks for a canister when Food needs one, and counts one carried as group gear', () => {

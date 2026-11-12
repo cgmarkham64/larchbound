@@ -1,5 +1,5 @@
 import type { Pack } from '../../../../lib/planGear'
-import { useGearParty } from '../../../../hooks/useMyGear'
+import { useGearParty, useSaveWater } from '../../../../hooks/useMyGear'
 import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import { fmtTotalWeight } from '../../../../lib/units'
 import { useAuthStore } from '../../../../store/auth'
@@ -8,6 +8,8 @@ import { Ring } from '../../Ring'
 import { CONDITIONS_ITEM } from './gearChecklist.helpers'
 import { carriedGrams, groupGramsFor, packTotals } from './gearStage.helpers'
 import type { GearStageState } from './useGearStage'
+import { WaterRow } from './WaterRow'
+import { waterCapacityLiters, waterGrams } from './waterCarry.helpers'
 
 const RING_SIZE = 44
 
@@ -37,18 +39,23 @@ export function PackRail({ tripId, pack, state, shared, onToggleConditions }: Pr
   const totals = packTotals(pack?.items ?? [])
   const groupGrams = groupGramsFor(state.groupItems, me)
   const foodGrams = members?.find((m) => m.sub === me)?.foodGrams ?? 0
+  const liters = pack?.waterLiters ?? 0
+  const saveWater = useSaveWater(tripId)
   const done = state.checklist.filter((c) => c.done).length
 
   return (
     <aside aria-label="Pack weight" className="flex flex-col gap-3.5">
       <section className="bg-surface border border-border rounded-lg p-[18px] flex flex-col gap-3">
         <h2 className="font-mono text-label font-medium tracking-[0.14em] uppercase text-text-mid">On your back</h2>
-        <div className="font-mono text-hero text-amber leading-tight">{fmtTotalWeight(carriedGrams({ ...totals, groupGrams, foodGrams }), sys)}</div>
+        <div className="font-mono text-hero text-amber leading-tight">{fmtTotalWeight(carriedGrams({ ...totals, groupGrams, foodGrams, waterGrams: waterGrams(liters) }), sys)}</div>
         <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2 text-body-sm">
           <WeightRow label="Base" grams={totals.baseGrams} />
           {shared && <WeightRow label="Group gear" grams={groupGrams} />}
           <WeightRow label="Food (whole trip)" grams={foodGrams} />
           <WeightRow label="Consumables" grams={totals.consumableGrams} />
+          {pack && (
+            <WaterRow liters={liters} capacityLiters={waterCapacityLiters(pack.items)} dryStretchMi={state.dryStretchMi} onChange={saveWater} />
+          )}
           <WeightRow label="Worn (not carried)" grams={totals.wornGrams} dim />
         </dl>
       </section>

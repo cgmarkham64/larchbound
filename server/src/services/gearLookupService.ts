@@ -30,7 +30,7 @@ Respond with ONLY a JSON object, no prose:
   "link": "the manufacturer's product page URL",
   "weightGrams": number — only when the product comes in one size,
   "variants": [{ "label": "size name, e.g. \\"Medium\\"", "weightGrams": number }] — one per size, [] if one size,
-  "volumeL": number — packs and food storage only,
+  "volumeL": number — packs and food storage only, or how much a water bottle/bladder holds,
   "sidedness": "hard" | "soft" — food storage only (canisters are hard, bear bags soft),
   "confidence": "high" | "medium" | "low"
 }
