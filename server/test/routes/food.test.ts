@@ -109,3 +109,45 @@ describe('migrateAllLegacyFood', () => {
     expect(await PlanFood.countDocuments()).toBe(0)
   })
 })
+
+describe('trip targets vs. account defaults', () => {
+  const upcoming = { startDate: '2099-07-01', endDate: '2099-07-04', status: 'planning' }
+  const targets = { calories: '4200', protein: '150' }
+  const saveTargets = (id: string, t: Record<string, string>) =>
+    as.owner.put(`/api/trips/${id}/food`).send({ food: { meals: [], targets: t } })
+  const tripTargets = async () => (await as.owner.get('/api/food/trip-targets')).body.trips
+
+  let upcomingId: string
+  beforeEach(async () => {
+    upcomingId = await seedSharedTrip({ ...upcoming, title: 'Wonderland' })
+  })
+
+  it('lists only upcoming trips where the caller saved targets', async () => {
+    const pastId = await seedSharedTrip({ title: 'Past', status: 'planning' }) // tripBody's dates are behind us
+    const doneId = await seedSharedTrip({ ...upcoming, title: 'Done', status: 'complete' })
+    await Promise.all([upcomingId, pastId, doneId].map((id) => saveTargets(id, targets)))
+    await seedSharedTrip({ ...upcoming, title: 'No food' })
+
+    expect(await tripTargets()).toEqual([
+      { tripId: upcomingId, title: 'Wonderland', startDate: '2099-07-01T00:00:00.000Z', targets },
+    ])
+    expect((await as.editor.get('/api/food/trip-targets')).body.trips).toEqual([])
+  })
+
+  it('resets only the named targets, and only for the caller', async () => {
+    await saveTargets(upcomingId, targets)
+    await as.editor.put(`/api/trips/${upcomingId}/food`).send({ food: { targets } })
+
+    const res = await as.owner.post('/api/food/trip-targets/reset').send({ tripIds: [upcomingId], fields: ['calories'] })
+    expect(res.status).toBe(204)
+    expect((await as.owner.get(`/api/trips/${upcomingId}/food`)).body.food).toEqual({ meals: [], targets: { protein: '150' } })
+    expect((await as.editor.get(`/api/trips/${upcomingId}/food`)).body.food).toEqual({ targets })
+  })
+
+  it('400s a bad reset body', async () => {
+    const reset = (body: object) => as.owner.post('/api/food/trip-targets/reset').send(body)
+    expect((await reset({ tripIds: [], fields: ['calories'] })).status).toBe(400)
+    expect((await reset({ tripIds: ['nope'], fields: ['calories'] })).status).toBe(400)
+    expect((await reset({ tripIds: [upcomingId], fields: ['sodium'] })).status).toBe(400)
+  })
+})

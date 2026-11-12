@@ -36,7 +36,7 @@ export function AccountDialog({ onClose }: Props) {
       <div className="sticky top-0 bg-surface z-1 border-b border-border">
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
           <span className="font-heading text-sm font-extrabold text-text">Account</span>
-          <button onClick={onClose} className="w-7 h-7 rounded-sm flex items-center justify-center bg-surface-2 border border-border cursor-pointer text-text-dim">
+          <button onClick={onClose} aria-label="Close" className="w-7 h-7 rounded-sm flex items-center justify-center bg-surface-2 border border-border cursor-pointer text-text-dim">
             <IconX size={14} />
           </button>
         </div>
@@ -63,6 +63,7 @@ export function AccountDialog({ onClose }: Props) {
             prefsSaving={preferences.prefsSaving}
             prefsError={preferences.prefsError}
             prefsSaved={preferences.prefsSaved}
+            tripTargets={preferences.tripTargets}
             onUnitSystemChange={preferences.setUnitSystem}
             onTimePrefChange={preferences.patchTimePref}
             onWeatherToleranceChange={preferences.patchWeatherTolerance}

@@ -1,6 +1,7 @@
 import type { GroupItem } from '../../lib/planGear'
 import type { Trip } from '../../types'
 import type { StoredFood } from '../../lib/planFood'
+import type { MacroTargets } from '../../types/auth'
 
 export type StageId = 'route' | 'weather' | 'permits' | 'food' | 'gear' | 'depart' | 'journal'
 
@@ -198,7 +199,8 @@ export interface MyFoodData {
   meals: PlanMealEntry[]
   mealsLocked: boolean
   resupplyStops: ResupplyStop[]
-  targets: { calories: string; protein: string; fat: string; carbs: string }
+  /** Only the targets set for this trip — the rest follow the account defaults (src/lib/macroTargets.ts). */
+  targets: MacroTargets
 }
 
 // ─── StageBodyProps ───────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { UserProfile, DEFAULT_PREFERENCES } from '../models/UserProfile'
+import { UserProfile, DEFAULT_PREFERENCES, MACRO_KEYS } from '../models/UserProfile'
 import type { UserPreferences } from '../models/UserProfile'
 import { asyncRoute, HttpError, formatUserResponse } from '../utils/routeHelpers'
 
@@ -81,7 +81,7 @@ function validatePreferences(prefs: unknown): asserts prefs is UserPreferences {
       throw new HttpError(400, 'macroTargets: must be an object')
     }
     const mt = p.macroTargets as Record<string, unknown>
-    const macroKeys = new Set(['calories', 'protein', 'fat', 'carbs'])
+    const macroKeys: ReadonlySet<string> = new Set(MACRO_KEYS)
     for (const k of Object.keys(mt)) {
       if (!macroKeys.has(k)) throw new HttpError(400, `macroTargets: unknown key '${k}'`)
       if (mt[k] !== undefined && typeof mt[k] !== 'string') throw new HttpError(400, `macroTargets.${k}: must be a string`)

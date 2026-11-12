@@ -1,6 +1,7 @@
 import type { MacroTargets } from '../../types/auth'
 import type { PlanData, StageId } from './types'
 import type { StoredFood } from '../../lib/planFood'
+import { effectiveTargets } from '../../lib/macroTargets'
 import { groupItemsFrom, type Pack } from '../../lib/planGear'
 import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/routeStage.helpers'
 import { foodChecklistItems } from './stages/food/foodChecklist.helpers'
@@ -18,7 +19,7 @@ export interface ChecklistEntry {
 export interface ChecklistContext {
   /** Waypoint ids of the trip's resupply stops (from `trip.waypoints`). */
   resupplyWaypointIds: string[]
-  /** Account-level macro defaults, used by Food until the plan saves its own targets. */
+  /** Account-level macro defaults — Food follows each one the trip hasn't set itself. */
   macroDefaults?: MacroTargets
   /** The signed-in person's own food — Food progress is per person. */
   myFood?: StoredFood | null
@@ -64,7 +65,7 @@ function permitsChecklist(plan: PlanData): ChecklistEntry[] {
 function foodChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] {
   const f = ctx.myFood
   return foodChecklistItems({
-    targets: f?.targets ?? ctx.macroDefaults,
+    targets: effectiveTargets(f?.targets, ctx.macroDefaults),
     resupplyWaypointIds: ctx.resupplyWaypointIds,
     resupplyStops: f?.resupplyStops ?? [],
     bearCanNeed: plan.food?.bearCanNeed,

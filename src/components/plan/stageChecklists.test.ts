@@ -190,20 +190,20 @@ describe('food checklist', () => {
   const food = (myFood: StoredFood | null, ctx: Partial<ChecklistContext> = {}, plan: PlanData = {}) =>
     doneTexts(stageChecklist('food', plan, { ...NO_CTX, ...ctx, myFood }))
 
-  it('has four items, none done, on a trip without resupply stops', () => {
+  it('has three items, none done, on a trip without resupply stops', () => {
     const list = stageChecklist('food', {}, NO_CTX)
-    expect(texts(list)).toEqual(['Daily calories set', 'Protein target', 'Bear-can need set', 'Trail meals locked'])
+    expect(texts(list)).toEqual(['Daily calories set', 'Bear-can need set', 'Trail meals locked'])
     expect(doneTexts(list)).toEqual([])
   })
 
   it('uses account macro defaults until the plan saves its own targets', () => {
     expect(food(null, { macroDefaults: { calories: '3000', protein: '120' } }))
-      .toEqual(['Daily calories set', 'Protein target'])
+      .toEqual(['Daily calories set'])
   })
 
-  it("prefers the plan's saved targets over account defaults, even when blank", () => {
+  it('follows account defaults for any target the trip saved blank', () => {
     expect(food({ targets: targets('') }, { macroDefaults: { calories: '3000', protein: '120' } }))
-      .toEqual([])
+      .toEqual(['Daily calories set'])
   })
 
   it('does not count whitespace-only targets as set', () => {
@@ -215,7 +215,7 @@ describe('food checklist', () => {
 
     it('adds a resupply item, before bear-can, once the route has a stop', () => {
       expect(texts(stageChecklist('food', {}, { ...NO_CTX, ...ctx }))).toEqual([
-        'Daily calories set', 'Protein target', 'Resupply confirmed', 'Bear-can need set', 'Trail meals locked',
+        'Daily calories set', 'Resupply confirmed', 'Bear-can need set', 'Trail meals locked',
       ])
     })
 

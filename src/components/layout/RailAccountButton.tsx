@@ -6,6 +6,7 @@ export function RailAccountButton({ user, onClick }: { user: User; onClick: () =
     <div className="rail-tip-wrap shrink-0">
       <button
         onClick={onClick}
+        aria-label="Account"
         className="w-9 h-9 rounded-full overflow-hidden border-[1.5px] border-border-mid hover:border-amber cursor-pointer bg-surface-3 flex items-center justify-center p-0 shrink-0 transition-[border-color] duration-150"
       >
         {user.avatarUrl ? (

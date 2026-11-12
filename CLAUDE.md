@@ -86,7 +86,9 @@ src/
                   #   users.ts (searchUsers by name/email, shareTrip),
                   #   notifications.ts (fetchNotifications, acceptInvite, declineInvite, markAllRead, dismissNotification),
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
-                  #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema),
+                  #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema;
+                  #     fetchTripTargets / resetTripTargets for the Preferences "update upcoming trips" offer),
+                  #   macroTargets.ts (a trip stores only the macro targets it set; the rest follow the account defaults — effectiveTargets, tripOverrides),
                   #   planGear.ts (the caller's own pack via /api/trips/:id/gear — Pack/PackedItem, packLoadout, fetchGearParty;
                   #     GroupItem + groupItemsFrom, a lenient read of planStages.gear),
                   #   gear.ts (Zod-parsed GearProduct / GearItem; catalog search, AI lookup, create — a 409 returns its duplicates; closet CRUD),
@@ -358,6 +360,8 @@ docker compose.yml  # Four services on larchbound-net:
 | Method | Path               | Description                                                                                    |
 |--------|--------------------|--------------------------------------------------------------------------------------------------|
 | POST   | `/api/food/macros` | AI-assisted nutrition lookup by food name — returns candidate `MacroResult[]` (kcal, protein, fat, carbs, weight, note) from USDA FDC, with Claude normalizing the query first. |
+| GET    | `/api/food/trip-targets` | `{ trips: [{ tripId, title, startDate, targets }] }` — the caller's upcoming trips (not wrap-up/complete, not ended) whose own Food stage saved `targets`, soonest first. A trip's `targets` hold only what it set itself; anything missing or blank follows `preferences.macroTargets`. |
+| POST   | `/api/food/trip-targets/reset` | `{ tripIds, fields }` — clears those targets from the caller's own food on those trips (204), so they follow the account defaults again. Preferences offers it after a macro-default change. |
 
 **AI usage (all require JWT)**
 | Method | Path            | Description                                                                                      |

@@ -18,12 +18,11 @@ export interface WeatherTolerances {
   windDelayMph: number | null
 }
 
-export interface MacroTargets {
-  calories?: string
-  protein?: string
-  fat?: string
-  carbs?: string
-}
+export const MACRO_KEYS = ['calories', 'protein', 'fat', 'carbs'] as const
+
+export type MacroKey = (typeof MACRO_KEYS)[number]
+
+export type MacroTargets = Partial<Record<MacroKey, string>>
 
 export interface UserPreferences {
   wakeTime: TimePreference
