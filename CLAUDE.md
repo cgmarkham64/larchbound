@@ -161,7 +161,7 @@ src/
                   #   stages/ RouteStage.tsx ✅, WeatherStage.tsx ✅ (+ WmoConditionIcon.tsx; geocoding, climate normals,
                   #             14-day forecast in one scrolling row (WeatherForecastStrip — opens on the trip's first day; an end card when the trip outlasts it), departure risk, 3-item checklist in weatherChecklist.helpers.ts — shared with stageChecklists),
                   #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearStage.tsx ✅ (My pack tab — PackSourceCard (no pack yet; once packed, PackSourceLine in the list header + SwitchLoadoutDialog), Canister/ConditionsBanner, PackList +
-                  #             ClosetPickerDialog, PackRail (WaterRow — max water carried, vs the packed water containers' `volumeL`, plus the
+                  #             ClosetPickerDialog, PackRail (GearChecklistPanel "This stage" on top, as on the Party tab's rail; WaterRow — max water carried, vs the packed water containers' `volumeL`, plus the
                   #             route's longest stretch without water via useLongestDryStretch / waterCarry.helpers.ts); Party tab on shared trips — PartyWeights bars, ImbalanceNote, GroupGearList
                   #             with a carrier per item + AddGroupItemForm; a pack row's group button moves it into group gear ("In group gear",
                   #             no Undo until it's removed there); usePackEdits saves at once, group gear rides the plan autosave;
