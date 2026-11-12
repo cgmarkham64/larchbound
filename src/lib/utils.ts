@@ -65,7 +65,16 @@ export function isSafeExternalUrl(url: string): boolean {
   }
 }
 
-/** Display label for a collaborator's share role; a missing role means edit (legacy entries). */
-export function roleLabel(role: 'read' | 'edit' | undefined): string {
-  return role === 'read' ? 'Viewer' : 'Editor'
+/**
+ * A collaborator's effective share role. A missing role means edit on a pending
+ * invite (the server accepts it as edit) but read on a member, since the server
+ * sends legacy bare-sub members as edit already and only lets an explicit edit write.
+ */
+export function collaboratorRole(role: 'read' | 'edit' | undefined, pending = false): 'read' | 'edit' {
+  return role ?? (pending ? 'edit' : 'read')
+}
+
+/** Display label for a collaborator's share role. */
+export function roleLabel(role: 'read' | 'edit' | undefined, pending = false): string {
+  return collaboratorRole(role, pending) === 'edit' ? 'Editor' : 'Viewer'
 }
