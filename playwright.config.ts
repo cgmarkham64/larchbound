@@ -21,7 +21,6 @@ const API_ENV = {
   KEYCLOAK_ISSUER: '',
   ORIGIN_VERIFY_SECRET: '',
   ANTHROPIC_API_KEY: '',
-  USDA_FDC_API_KEY: '',
   LOG_LEVEL: 'warn',
 }
 

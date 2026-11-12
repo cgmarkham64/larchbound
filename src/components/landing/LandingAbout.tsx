@@ -8,13 +8,13 @@ export function LandingAbout() {
     <>
       <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-24 grid gap-6 md:grid-cols-2">
         <InfoCard eyebrow="Where AI shows up" eyebrowClass="text-sky" title="A helpful start, never the final word">
-          Four features use Claude, by Anthropic: the permit scan, permit lookup, food nutrition lookup and journal
+          Four features use Claude, by Anthropic: the permit scan, permit lookup, gear catalog lookup and journal
           page scan. AI only runs when you press the button, and each person gets {AI_REQUESTS_PER_MONTH} AI requests
           a month during the beta. Permit info is a starting point, so always confirm with the land agency.
         </InfoCard>
         <InfoCard eyebrow="Your data" eyebrowClass="text-pine" title="Your trips stay yours">
           Trips are private until you share them with someone. When you use an AI feature, only what that request
-          needs (a route area, a food name, a journal photo) is sent. Your data will never be sold.
+          needs (a route area, a piece of gear, a journal photo) is sent. Your data will never be sold.
         </InfoCard>
       </section>
 

@@ -182,7 +182,6 @@ Production config lives in **AWS SSM Parameter Store** (us-east-1) under `/larch
 | `ORIGIN_VERIFY_SECRET` | SecureString | Self-generated; must match the CloudFront origin custom header |
 | `AI_FEATURES_ENABLED` | String | — (kill switch: `true` / `false`) |
 | `ANTHROPIC_API_KEY` | SecureString | Anthropic Console → `larchbound-prod` workspace → API Keys |
-| `USDA_FDC_API_KEY` | SecureString | api.data.gov/signup |
 | `MAX_BETA_USERS` | String | — (beta signup cap, e.g. `20`) |
 | `BETA_CAP_EXEMPT_EMAILS` | String | — (comma-separated emails that don't count toward the cap) |
 
@@ -220,8 +219,7 @@ aws ssm get-parameter --name /larchbound/prod/<PARAM_NAME> --region us-east-1 \
 
 ### Per-secret notes
 
-- **`ANTHROPIC_API_KEY`**: Create the new key in the same `larchbound-prod` workspace so the workspace spend limit still applies. Name it with a date, e.g. `larchbound-prod-lightsail-<YYYY-MM>`. The old and new keys overlap, so rotation causes no downtime. Disable the old key before deleting it. Test with one food macro lookup (cheapest AI call).
-- **`USDA_FDC_API_KEY`**: Request a new key at api.data.gov/signup (it arrives by email). The old key can't be revoked from a dashboard, so simply stop using it.
+- **`ANTHROPIC_API_KEY`**: Create the new key in the same `larchbound-prod` workspace so the workspace spend limit still applies. Name it with a date, e.g. `larchbound-prod-lightsail-<YYYY-MM>`. The old and new keys overlap, so rotation causes no downtime. Disable the old key before deleting it. Test with one gear catalog AI lookup.
 - **`JWT_SECRET`**: Generate with `openssl rand -base64 48`. **Rotating this logs every user out:** all existing tokens become invalid immediately, because there's no dual-key verification. Do it off-hours, or right away if it leaked.
 - **`MONGODB_URI`**: In Atlas, edit the app's database user → *Edit Password* → autogenerate. Update the password inside the full URI (`mongodb+srv://<db-user>:<new-password>@<cluster-host>/<db-name>?...`), then follow the general procedure. The old password stops working the moment Atlas saves the change, so do steps 2–3 right after.
 - **`ORIGIN_VERIFY_SECRET`**: Generate with `openssl rand -hex 32`. The middleware accepts only one value, so expect a short window of 403s. Update SSM first, then edit the header in CloudFront → distribution → Origins → API origin → *Add custom header* `X-Origin-Verify`. Wait for the distribution to finish deploying, then immediately reload the box.

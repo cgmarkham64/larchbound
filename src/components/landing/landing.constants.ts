@@ -40,7 +40,7 @@ export const FEATURES: Feature[] = [
     title: "Know what's on your back",
     body: "Build a food plan with real nutrition numbers and a gear loadout with real weights, so you're not guessing at the trailhead.",
     bullets: [
-      'Look up calories and macros for any food from USDA data',
+      "Plan each day's meals against your calorie and macro targets",
       'Keep a gear closet and save loadouts for different trip types',
       'See food and pack weight before you load the car',
     ],
