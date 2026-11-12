@@ -1,30 +1,28 @@
 import { useId } from 'react'
-import { IconCheck, ICON_SM } from '../../../icons'
 import { isOverridden } from '../../../../lib/macroTargets'
 import type { MacroTargets } from '../../../../types/auth'
-import { TARGET_FIELDS, type TargetProgress } from './foodStage.helpers'
+import { TARGET_FIELDS } from './foodStage.helpers'
 import type { TargetField } from './foodStage.types'
 
 type TargetsCardProps = {
   /** What's typed for this trip — an empty box follows the default. */
   typed: MacroTargets
   defaults: MacroTargets | undefined
-  progress: Partial<Record<TargetField, TargetProgress>>
   suggestedAvgKcal?: number
   onTargetChange: (field: TargetField, value: string) => void
 }
 
 const HINT_CLS = 'font-mono text-label mt-1 text-left'
 
-function TargetSource({ field, typed, defaults, onReset }: {
+// Following the default needs no hint — it shows as the placeholder.
+function UseDefault({ field, typed, defaults, onReset }: {
   field: TargetField
   typed: MacroTargets
   defaults: MacroTargets | undefined
   onReset: () => void
 }) {
   const defaultValue = defaults?.[field]?.trim()
-  if (!defaultValue) return null
-  if (!isOverridden(field, typed, defaults)) return <div className={`${HINT_CLS} text-text-dim`}>Your default</div>
+  if (!defaultValue || !isOverridden(field, typed, defaults)) return null
   return (
     <button type="button" onClick={onReset} className={`${HINT_CLS} block text-amber hover:underline cursor-pointer`}>
       Use default ({defaultValue})
@@ -32,18 +30,7 @@ function TargetSource({ field, typed, defaults, onReset }: {
   )
 }
 
-function TargetMet({ progress }: { progress: TargetProgress | undefined }) {
-  if (!progress || progress.total === 0) return null
-  const allMet = progress.met === progress.total
-  return (
-    <div className={`${HINT_CLS} flex items-center gap-1 ${allMet ? 'text-pine' : 'text-text-dim'}`}>
-      {allMet && <IconCheck size={ICON_SM} />}
-      {allMet ? 'Met every day' : `Met ${progress.met} of ${progress.total} days`}
-    </div>
-  )
-}
-
-export function TargetsCard({ typed, defaults, progress, suggestedAvgKcal, onTargetChange }: TargetsCardProps) {
+export function TargetsCard({ typed, defaults, suggestedAvgKcal, onTargetChange }: TargetsCardProps) {
   const uid = useId()
   const caloriesBlank = !(typed.calories?.trim() || defaults?.calories?.trim())
   const showSuggestion = suggestedAvgKcal !== undefined && caloriesBlank
@@ -67,8 +54,7 @@ export function TargetsCard({ typed, defaults, progress, suggestedAvgKcal, onTar
               value={typed[f.key] ?? ''}
               onChange={e => onTargetChange(f.key, e.target.value)}
             />
-            <TargetSource field={f.key} typed={typed} defaults={defaults} onReset={() => onTargetChange(f.key, '')} />
-            <TargetMet progress={progress[f.key]} />
+            <UseDefault field={f.key} typed={typed} defaults={defaults} onReset={() => onTargetChange(f.key, '')} />
             {f.key === 'calories' && showSuggestion && (
               <button
                 type="button"

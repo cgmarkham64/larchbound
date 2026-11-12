@@ -13,11 +13,10 @@ describe('MealGridCell', () => {
     expect(screen.getByText('—')).toBeInTheDocument()
   })
 
-  it('lists each item and the meal kcal, counting qty', () => {
-    render(<MealGridCell items={[item('Oatmeal', { kcal: 400 }), item('Coffee', { kcal: 10, qty: 2 })]} />)
+  it('lists each item', () => {
+    render(<MealGridCell items={[item('Oatmeal', { kcal: 400 }), item('Coffee', { kcal: 10 })]} />)
     expect(screen.getByText('Oatmeal')).toBeInTheDocument()
     expect(screen.getByText('Coffee')).toBeInTheDocument()
-    expect(screen.getByText('420 kcal')).toBeInTheDocument()
   })
 
   it('keeps qty apart from the name so truncation never hides it', () => {
@@ -30,10 +29,5 @@ describe('MealGridCell', () => {
     render(<MealGridCell items={['A', 'B', 'C', 'D', 'E'].map(n => item(n))} />)
     expect(screen.queryByText('D')).not.toBeInTheDocument()
     expect(screen.getByText('+2 more')).toBeInTheDocument()
-  })
-
-  it('leaves out the kcal line when the meal has none', () => {
-    render(<MealGridCell items={[item('Water')]} />)
-    expect(screen.queryByText(/kcal/)).not.toBeInTheDocument()
   })
 })

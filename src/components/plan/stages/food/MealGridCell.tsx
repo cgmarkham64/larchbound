@@ -1,4 +1,4 @@
-import { rowKcalAndOz, slotPreview } from './foodStage.helpers'
+import { slotPreview } from './foodStage.helpers'
 import type { MealItem } from '../../types'
 
 export function MealGridCell({ items }: { items: MealItem[] }) {
@@ -7,7 +7,6 @@ export function MealGridCell({ items }: { items: MealItem[] }) {
   }
 
   const { lines, overflow } = slotPreview(items)
-  const { kcal } = rowKcalAndOz(items)
 
   return (
     <div className="min-w-0 py-2.5 flex flex-col gap-0.5">
@@ -19,9 +18,6 @@ export function MealGridCell({ items }: { items: MealItem[] }) {
       ))}
       {overflow > 0 && (
         <span className="font-mono text-label text-text-dim">+{overflow} more</span>
-      )}
-      {kcal > 0 && (
-        <span className="font-mono text-label text-text-dim mt-0.5">{kcal.toLocaleString()} kcal</span>
       )}
     </div>
   )
