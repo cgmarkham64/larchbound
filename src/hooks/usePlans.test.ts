@@ -5,7 +5,7 @@ import { spyOnInvalidations } from '../test/queryClientSpies'
 import { renderHookWithProviders } from '../test/renderWithProviders'
 import { makeTrip } from '../test/factories'
 import * as plansApi from '../lib/plans'
-import { usePlan, useCreatePlan, useUpdatePlan } from './usePlans'
+import { usePlan, useCreatePlan, useDeletePlan, useUpdatePlan } from './usePlans'
 
 vi.mock('../lib/plans')
 
@@ -69,6 +69,15 @@ describe('plan mutations', () => {
     await act(() => result.current.mutateAsync({ id: trip._id, body: { title: 'Renamed' } }))
     expect(plansApi.updatePlan).toHaveBeenCalledWith(trip._id, { title: 'Renamed' })
     expect(keys()).toEqual([['plan', trip._id], ['trips']])
+  })
+
+  // Regression: it refreshed a ['plans'] key nothing read, so a cancelled setup's trip stayed listed.
+  it('useDeletePlan refreshes every trips query', async () => {
+    vi.mocked(plansApi.deletePlan).mockResolvedValue()
+    const { result, queryClient } = renderHookWithProviders(() => useDeletePlan())
+    const keys = spyOnInvalidations(queryClient)
+    await act(() => result.current.mutateAsync('t1'))
+    expect(keys()).toEqual([['trips']])
   })
 
   it('useUpdatePlan leaves the cache alone when the save fails', async () => {

@@ -189,7 +189,7 @@ src/
                   #   useNotifications.ts (useNotifications polls 30s, useAcceptInvite, useDeclineInvite, useMarkAllRead, useDismissNotification),
                   #   useDebounce.ts (generic debounce hook used in search inputs),
                   #   useDocumentTitle.ts (tab title, most specific first: "Enchantments · Plan · LarchBound"; call in every page),
-                  #   usePlans.ts (usePlans, usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips),
+                  #   usePlans.ts (usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips and refresh the [trips] queries),
                   #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage),
                   #   useMyGear.ts (useMyGear — loaded by PlanWizard, so the first plan open copies in the default loadout; useSavePack
                   #     writes the cache first, saves run one at a time, reload after a failure; usePackLoadout; useGearParty),
