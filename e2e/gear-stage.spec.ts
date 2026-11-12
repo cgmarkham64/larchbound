@@ -66,6 +66,14 @@ test('a new trip starts from the default loadout, and trip changes leave the loa
   await page.reload()
   await expect(page.getByRole('button', { name: 'Pack Tarp again' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Pack weight' })).toContainText('1 of 1')
+
+  await page.getByRole('button', { name: 'Switch loadout' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Switch loadout' })
+  await dialog.getByLabel('Start from a loadout').selectOption({ label: 'Summer Sierra ★' })
+  await dialog.getByRole('button', { name: 'Replace my pack' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(pack.getByText('Bottle', { exact: true })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Remove Tarp' })).toBeVisible()
 })
 
 test('the water someone carries counts toward what’s on their back', async ({ loggedInPage: page, testUser }) => {

@@ -160,7 +160,7 @@ src/
                   #   constants.ts (STAGES metadata, createStages(), stageState()),
                   #   stages/ RouteStage.tsx ✅, WeatherStage.tsx ✅ (+ WmoConditionIcon.tsx; geocoding, climate normals,
                   #             10-day forecast, departure risk, 3-item checklist in weatherChecklist.helpers.ts — shared with stageChecklists),
-                  #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearStage.tsx ✅ (My pack tab — PackSourceCard, Canister/ConditionsBanner, PackList +
+                  #           PermitsStage.tsx ✅, FoodStage.tsx ✅, GearStage.tsx ✅ (My pack tab — PackSourceCard (no pack yet; once packed, PackSourceLine in the list header + SwitchLoadoutDialog), Canister/ConditionsBanner, PackList +
                   #             ClosetPickerDialog, PackRail (WaterRow — max water carried, vs the packed water containers' `volumeL`, plus the
                   #             route's longest stretch without water via useLongestDryStretch / waterCarry.helpers.ts); Party tab on shared trips — PartyWeights bars, ImbalanceNote, GroupGearList
                   #             with a carrier per item + AddGroupItemForm; a pack row's group button moves it into group gear ("In group gear",

@@ -30,7 +30,7 @@ export function MyPackView({ tripId, state, canEdit, onJump, shared }: Props) {
     <div className="grid gap-7 grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex flex-col gap-4 min-w-0">
         {shared && <p className="text-fine text-text-dim">Your pack only. Partners see its weight, not what's in it.</p>}
-        <PackSourceCard tripId={tripId} pack={pack} />
+        {!pack && <PackSourceCard tripId={tripId} />}
         <CanisterBanner need={state.bearCanNeed} pack={pack} groupItems={state.groupItems} onJump={onJump} />
         <ConditionsBanner
           risk={state.departureRisk}
