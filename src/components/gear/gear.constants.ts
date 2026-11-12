@@ -69,6 +69,13 @@ export const GEAR_LABEL_CLS = 'flex flex-col gap-1 text-body-sm text-text-mid'
 
 // Mirror the server's limits in server/src/utils/gearConstants.ts.
 export const MAX_LOADOUT_QTY = 99
+/** Mirrors server gearConstants.ts: the most water carried at once, set in WATER_STEP_LITERS steps. */
+export const MAX_WATER_LITERS = 8
+export const WATER_STEP_LITERS = 0.5
+export const DEFAULT_WATER_LITERS = 2
+export const WATER_GRAMS_PER_LITER = 1000
+/** The −/+ buttons of a quantity stepper. */
+export const STEP_CLS = 'w-7 h-7 flex items-center justify-center border-none bg-transparent text-text-mid hover:text-text cursor-pointer disabled:opacity-40 disabled:cursor-default'
 export const MAX_LOADOUT_NAME_LENGTH = 80
 export const MAX_LOADOUT_DESCRIPTION_LENGTH = 500
 

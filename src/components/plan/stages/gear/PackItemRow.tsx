@@ -3,11 +3,9 @@ import { useUnitSystem } from '../../../../hooks/useUnitSystem'
 import { fmtItemWeight } from '../../../../lib/units'
 import { GEAR_USES } from '../../../../types'
 import { IconGroup, IconMinus, IconPlus, IconX, ICON_SM } from '../../../icons'
-import { GEAR_CATEGORY_LABELS, GEAR_USE_LABELS, MAX_LOADOUT_QTY } from '../../../gear/gear.constants'
+import { GEAR_CATEGORY_LABELS, GEAR_USE_LABELS, MAX_LOADOUT_QTY, STEP_CLS } from '../../../gear/gear.constants'
 import { lineGrams } from './gearStage.helpers'
 import type { PackEdits } from './usePackEdits'
-
-const STEP_CLS = 'w-7 h-7 flex items-center justify-center border-none bg-transparent text-text-mid hover:text-text cursor-pointer disabled:opacity-40 disabled:cursor-default'
 
 interface Props {
   item: PackedItem

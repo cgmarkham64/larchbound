@@ -125,6 +125,40 @@ describe('changing a pack', () => {
   })
 })
 
+describe('water carried', () => {
+  const waterUrl = () => `${gearUrl()}/water`
+
+  it('starts every pack at 2 L, saves the most water someone carries, keeps it across a loadout swap, and counts it in party totals', async () => {
+    expect((await as.owner.get(gearUrl())).body.gear.waterLiters).toBe(2)
+    const res = await as.owner.put(waterUrl()).send({ liters: 2.5 })
+    expect(res.status).toBe(200)
+    expect(res.body.gear).toMatchObject({ waterLiters: 2.5, reviewed: true })
+
+    const swapped = await as.owner.post(`${gearUrl()}/loadout`).send({ loadoutId: summer })
+    expect(swapped.body.gear.waterLiters).toBe(2.5)
+    const party = await as.viewer.get(`${gearUrl()}/party`)
+    expect(party.body.members[0]).toMatchObject({ waterGrams: 2500 })
+  })
+
+  it('400s an amount off the half-liter steps or out of range, and 404s with no pack yet', async () => {
+    await as.owner.get(gearUrl())
+    for (const liters of [-0.5, 8.5, 1.2, '2', undefined]) {
+      expect((await as.owner.put(waterUrl()).send({ liters })).status).toBe(400)
+    }
+    expect((await as.editor.put(waterUrl()).send({ liters: 1 })).status).toBe(404)
+  })
+
+  it('freezes a packed water container’s volume, so capacity can be counted', async () => {
+    const { body: product } = await as.owner.post('/api/gear/catalog').send({
+      product: { brand: 'CNOC', name: 'Vecto 2L', category: 'water', weightGrams: 80, volumeL: 2 },
+    })
+    const { body: bladder } = await as.owner.post('/api/gear-items').send({ productId: product._id })
+    await as.owner.get(gearUrl())
+    const res = await as.owner.put(gearUrl()).send({ items: [{ gearItemId: bladder._id, use: 'carried' }] })
+    expect(res.body.gear.items[0]).toMatchObject({ category: 'water', volumeL: 2 })
+  })
+})
+
 describe('each person’s own pack', () => {
   it('lets viewers pack too, and keeps every pack private', async () => {
     const { body: viewersTent } = await as.viewer.post('/api/gear-items').send({ overrides: { name: 'Tent', category: 'shelter', weightGrams: 900 } })
@@ -221,9 +255,9 @@ describe('party totals', () => {
     const res = await as.viewer.get(`${gearUrl()}/party`)
     expect(res.status).toBe(200)
     expect(res.body.members).toEqual([
-      { sub: USERS.owner.sub, name: USERS.owner.name, role: 'owner', hasPack: true, baseGrams: 800, wornGrams: 300, consumableGrams: 0, groupGrams: 150, foodGrams: 283 },
-      { sub: USERS.editor.sub, name: USERS.editor.name, role: 'edit', hasPack: false, baseGrams: 0, wornGrams: 0, consumableGrams: 0, groupGrams: 200, foodGrams: 0 },
-      { sub: USERS.viewer.sub, name: USERS.viewer.name, role: 'read', hasPack: false, baseGrams: 0, wornGrams: 0, consumableGrams: 0, groupGrams: 0, foodGrams: 0 },
+      { sub: USERS.owner.sub, name: USERS.owner.name, role: 'owner', hasPack: true, baseGrams: 800, wornGrams: 300, consumableGrams: 0, groupGrams: 150, foodGrams: 283, waterGrams: 2000 },
+      { sub: USERS.editor.sub, name: USERS.editor.name, role: 'edit', hasPack: false, baseGrams: 0, wornGrams: 0, consumableGrams: 0, groupGrams: 200, foodGrams: 0, waterGrams: 0 },
+      { sub: USERS.viewer.sub, name: USERS.viewer.name, role: 'read', hasPack: false, baseGrams: 0, wornGrams: 0, consumableGrams: 0, groupGrams: 0, foodGrams: 0, waterGrams: 0 },
     ])
   })
 

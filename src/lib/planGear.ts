@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { api } from './api'
 import { GEAR_CATEGORIES, GEAR_USES } from '../types'
+import { DEFAULT_WATER_LITERS } from '../components/gear/gear.constants'
 
 const sidedness = z.enum(['hard', 'soft']).optional().catch(undefined)
 const weightGrams = z.number().nonnegative().nullish().catch(null).transform((v) => v ?? null)
@@ -20,6 +21,8 @@ const packedItemSchema = z.object({
   brand: z.string().optional().catch(undefined),
   category: z.enum(GEAR_CATEGORIES).catch('other'),
   sidedness,
+  /** The catalog product's volume when packed — for a water container, how much it holds. */
+  volumeL: z.number().nonnegative().optional().catch(undefined),
   weightGrams,
   qty,
   use: z.enum(GEAR_USES).catch('carried'),
@@ -31,6 +34,8 @@ const packSchema = z.object({
   sourceLoadoutId: z.string().optional().catch(undefined),
   sourceLoadoutName: z.string().optional().catch(undefined),
   items: lenientArray(packedItemSchema),
+  /** The most water they'll carry at once — the default for a pack saved before water was tracked. */
+  waterLiters: z.number().nonnegative().catch(DEFAULT_WATER_LITERS),
   /** False for a copy made automatically from the default loadout, until its owner opens the stage. */
   reviewed: z.boolean().catch(false),
 })
@@ -72,6 +77,7 @@ const memberTotalsSchema = z.object({
   consumableGrams: z.number(),
   groupGrams: z.number(),
   foodGrams: z.number(),
+  waterGrams: z.number().catch(0),
 })
 
 /** One person's pack weights — partners see these, never each other's items. */
@@ -92,6 +98,10 @@ export async function fetchMyGear(tripId: string): Promise<Pack | null> {
 
 export async function saveMyGear(tripId: string, items: PackEntry[]): Promise<void> {
   await api.put(`/api/trips/${tripId}/gear`, { items })
+}
+
+export async function saveMyWater(tripId: string, liters: number): Promise<void> {
+  await api.put(`/api/trips/${tripId}/gear/water`, { liters })
 }
 
 export async function markGearReviewed(tripId: string): Promise<void> {

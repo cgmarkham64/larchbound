@@ -1,5 +1,5 @@
 import { isPlainObject } from './isPlainObject'
-import type { GearUse } from './gearConstants'
+import { WATER_GRAMS_PER_LITER, type GearUse } from './gearConstants'
 
 export interface PackTotals {
   baseGrams: number
@@ -34,6 +34,9 @@ export function packTotals(items: WeighedItem[]): PackTotals {
   }
   return totals
 }
+
+/** The weight of the water someone carries at most. */
+export const waterGrams = (liters: number) => liters * WATER_GRAMS_PER_LITER
 
 /**
  * Group gear weight per carrier, from a trip's stored `planStages.gear`. Read

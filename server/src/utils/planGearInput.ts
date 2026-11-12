@@ -4,7 +4,7 @@ import { validObjectId } from './objectId'
 import { boundedNumber, parseCategory, parseSidedness, requiredText } from './gearProductInput'
 import { parseEntryList, parseLoadoutEntry, parseQty, type LoadoutEntryInput } from './loadoutInput'
 import {
-  MAX_GROUP_ITEMS, MAX_GROUP_ITEM_ID_LENGTH, MAX_PRODUCT_NAME_LENGTH, MAX_WEIGHT_GRAMS,
+  MAX_GROUP_ITEMS, MAX_GROUP_ITEM_ID_LENGTH, MAX_PRODUCT_NAME_LENGTH, MAX_WATER_LITERS, MAX_WEIGHT_GRAMS, WATER_STEP_LITERS,
   type GearCategory, type Sidedness,
 } from './gearConstants'
 
@@ -43,6 +43,15 @@ export function parseLoadoutPick(body: unknown): string {
   const loadoutId = isPlainObject(body) ? body.loadoutId : undefined
   if (typeof loadoutId !== 'string' || !validObjectId(loadoutId)) throw new HttpError(400, 'loadoutId is required')
   return loadoutId
+}
+
+/** The `liters` of a PUT /api/trips/:id/gear/water body: 0 to MAX_WATER_LITERS, in WATER_STEP_LITERS steps. */
+export function parseWaterLiters(body: unknown): number {
+  const liters = isPlainObject(body) ? body.liters : undefined
+  if (typeof liters !== 'number' || liters < 0 || liters > MAX_WATER_LITERS || !Number.isInteger(liters / WATER_STEP_LITERS)) {
+    throw new HttpError(400, `liters must be 0–${MAX_WATER_LITERS} in steps of ${WATER_STEP_LITERS}`)
+  }
+  return liters
 }
 
 function parseGroupItemId(value: unknown, index: number): string {

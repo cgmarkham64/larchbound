@@ -7,6 +7,7 @@ import { ImbalanceNote } from './ImbalanceNote'
 import { PartyWeights } from './PartyWeights'
 import { carriersOf, groupGramsFor, packTotals, YOU } from './gearStage.helpers'
 import type { GearStageState } from './useGearStage'
+import { waterGrams } from './waterCarry.helpers'
 
 interface Props {
   tripId: string
@@ -21,7 +22,7 @@ export function PartyView({ tripId, trip, state, canEdit }: Props) {
   const { data, isPending, isError } = useGearParty(tripId, true)
   const carriers = carriersOf(trip, me)
   // Group gear and the caller's own pack come from what's on screen, so a change shows before it's saved.
-  const myTotals = packTotals(state.pack.data?.items ?? [])
+  const myTotals = { ...packTotals(state.pack.data?.items ?? []), waterGrams: waterGrams(state.pack.data?.waterLiters ?? 0) }
   const members = (data ?? []).map((m) => ({
     ...m,
     ...(m.sub === me ? { ...myTotals, name: YOU, hasPack: Boolean(state.pack.data) } : {}),

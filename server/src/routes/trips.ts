@@ -9,9 +9,9 @@ import {
   listTripsForUser, getTripForUser, createTrip, updateTrip, removeMember,
 } from '../services/tripService'
 import { getMyFood, saveMyFood, deleteTripFood, deleteMemberFood } from '../services/planFoodService'
-import { getMyGear, packLoadout, saveMyGear, markGearReviewed, deleteTripGear, deleteMemberGear } from '../services/planGearService'
+import { getMyGear, packLoadout, saveMyGear, saveMyWater, markGearReviewed, deleteTripGear, deleteMemberGear } from '../services/planGearService'
 import { partyTotals } from '../services/gearPartyService'
-import { parseLoadoutPick, parsePackEntries } from '../utils/planGearInput'
+import { parseLoadoutPick, parsePackEntries, parseWaterLiters } from '../utils/planGearInput'
 import { suggestPermits, lookupPermit, pickZoneProduct } from '../services/permitService'
 import type { PermitLink, ZoneProductInput } from '../services/permitService'
 import { rejectInvalidId } from '../utils/objectId'
@@ -61,6 +61,12 @@ router.put('/:id/gear', asyncRoute(async (req, res) => {
   const entries = parsePackEntries(req.body)
   const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
   res.json({ gear: await saveMyGear(trip, req.user.sub, entries) })
+}))
+
+router.put('/:id/gear/water', asyncRoute(async (req, res) => {
+  const liters = parseWaterLiters(req.body)
+  const trip = await fetchTripForRead(req.params.id as string, req.user.sub)
+  res.json({ gear: await saveMyWater(trip, req.user.sub, liters) })
 }))
 
 router.post('/:id/gear/loadout', asyncRoute(async (req, res) => {

@@ -2,7 +2,7 @@ import { useUnitSystem } from '../../../hooks/useUnitSystem'
 import { fmtItemWeight } from '../../../lib/units'
 import { GEAR_USES, type GearUse } from '../../../types'
 import { IconMinus, IconPlus, IconX, ICON_SM } from '../../icons'
-import { GEAR_CATEGORY_LABELS, GEAR_USE_LABELS } from '../gear.constants'
+import { GEAR_CATEGORY_LABELS, GEAR_USE_LABELS, STEP_CLS } from '../gear.constants'
 import { lineGrams, type LoadoutLine } from './loadout.helpers'
 
 interface Props {
@@ -12,8 +12,6 @@ interface Props {
   onUse: (use: GearUse) => void
   onRemove: () => void
 }
-
-const STEP_CLS = 'w-7 h-7 flex items-center justify-center border-none bg-transparent text-text-mid hover:text-text cursor-pointer disabled:opacity-40 disabled:cursor-default'
 
 export function LoadoutEntryRow({ line, onChangeQty, onUse, onRemove }: Props) {
   const sys = useUnitSystem()

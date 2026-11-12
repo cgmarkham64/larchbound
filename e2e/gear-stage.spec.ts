@@ -67,3 +67,26 @@ test('a new trip starts from the default loadout, and trip changes leave the loa
   await expect(page.getByRole('button', { name: 'Pack Tarp again' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Pack weight' })).toContainText('1 of 1')
 })
+
+test('the water someone carries counts toward what’s on their back', async ({ loggedInPage: page, testUser }) => {
+  await seedGear(testUser)
+  const { _id: tripId } = await seedTrip(testUser, PLANNING_TRIP)
+
+  await openStage(page, tripId, STAGE.gear.n, STAGE.gear.heading)
+  const rail = page.getByRole('complementary', { name: 'Pack weight' })
+  // Tarp + quilt (1.1 kg) and the default 2 L of water (2 kg).
+  await expect(rail.getByLabel('Water carried')).toHaveText('2 L')
+  await expect(rail).toContainText('6.8 lb')
+  for (let i = 0; i < 2; i++) await rail.getByRole('button', { name: 'More water' }).click()
+  await expect(rail.getByLabel('Water carried')).toHaveText('3 L')
+  await expect(rail).toContainText('9.0 lb')
+
+  await expect.poll(async () => {
+    const api = await apiAs(testUser)
+    const { gear } = await (await api.get(`/api/trips/${tripId}/gear`)).json()
+    await api.dispose()
+    return gear.waterLiters
+  }).toBe(3)
+  await page.reload()
+  await expect(rail.getByLabel('Water carried')).toHaveText('3 L')
+})

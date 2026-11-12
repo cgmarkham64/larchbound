@@ -31,9 +31,9 @@ export function packTotals(items: PackedItem[]): PackTotals {
 export const groupGramsFor = (groupItems: GroupItem[], sub: string | undefined) =>
   groupItems.filter((i) => sub && i.carriedBySub === sub).reduce((sum, i) => sum + lineGrams(i), 0)
 
-/** What's on their back: everything but what they wear. */
-export const carriedGrams = (m: Pick<MemberTotals, 'baseGrams' | 'groupGrams' | 'foodGrams' | 'consumableGrams'>) =>
-  m.baseGrams + m.groupGrams + m.foodGrams + m.consumableGrams
+/** What's on their back: everything but what they wear, with the most water they'll carry. */
+export const carriedGrams = (m: Pick<MemberTotals, 'baseGrams' | 'groupGrams' | 'foodGrams' | 'consumableGrams' | 'waterGrams'>) =>
+  m.baseGrams + m.groupGrams + m.foodGrams + m.consumableGrams + m.waterGrams
 
 export interface Imbalance {
   heavier: MemberTotals

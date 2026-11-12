@@ -34,6 +34,12 @@ export const MAX_VARIANTS = 12
 export const MAX_VARIANT_LABEL_LENGTH = 40
 export const MAX_WEIGHT_GRAMS = 50_000
 export const MAX_VOLUME_LITERS = 150
+/** The most water someone can say they'll carry at once, in steps of WATER_STEP_LITERS. */
+export const MAX_WATER_LITERS = 8
+export const WATER_STEP_LITERS = 0.5
+/** What a pack carries until its owner says otherwise — also for packs saved before water was tracked. */
+export const DEFAULT_WATER_LITERS = 2
+export const WATER_GRAMS_PER_LITER = 1000
 export const MAX_NOTE_LENGTH = 2000
 export const MAX_COLOR_LENGTH = 40
 export const MAX_LOADOUT_NAME_LENGTH = 80

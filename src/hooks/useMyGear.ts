@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { fetchGearParty, fetchMyGear, markGearReviewed, packLoadout, saveMyGear, type Pack, type PackedItem } from '../lib/planGear'
+import { DEFAULT_WATER_LITERS } from '../components/gear/gear.constants'
+import { fetchGearParty, fetchMyGear, markGearReviewed, packLoadout, saveMyGear, saveMyWater, type Pack, type PackedItem } from '../lib/planGear'
 
 const myGearKey = (tripId: string) => ['myGear', tripId]
 const gearPartyKey = (tripId: string) => ['gearParty', tripId]
@@ -62,11 +63,31 @@ export function useSavePack(tripId: string) {
   const save = useCallback((items: PackedItem[]) => {
     void qc.cancelQueries({ queryKey: myGearKey(tripId) })
     // Changing the pack counts as reviewing it, as the server records too.
-    qc.setQueryData<Pack | null>(myGearKey(tripId), (pack) => ({ ...pack, items, reviewed: true }))
+    qc.setQueryData<Pack | null>(myGearKey(tripId), (pack) => ({ ...pack, items, waterLiters: pack?.waterLiters ?? DEFAULT_WATER_LITERS, reviewed: true }))
     mutate(items)
   }, [qc, tripId, mutate])
 
   return { save, failed: isError }
+}
+
+/**
+ * Sets the most water the caller carries. Shown at once, and queued with the
+ * pack saves, so a loadout swap's reply can't land an older amount over it.
+ */
+export function useSaveWater(tripId: string) {
+  const qc = useQueryClient()
+  const { mutate } = useMutation({
+    mutationKey: SAVE_KEY,
+    mutationFn: (liters: number) => saveMyWater(tripId, liters),
+    scope: SAVE_SCOPE,
+    onError: () => { reloadWhenSettled.add(tripId) },
+    onSettled: () => afterLastSave(qc),
+  })
+  return useCallback((liters: number) => {
+    void qc.cancelQueries({ queryKey: myGearKey(tripId) })
+    qc.setQueryData<Pack | null>(myGearKey(tripId), (pack) => (pack ? { ...pack, waterLiters: liters, reviewed: true } : pack))
+    mutate(liters)
+  }, [qc, tripId, mutate])
 }
 
 /**

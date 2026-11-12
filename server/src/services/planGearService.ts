@@ -31,6 +31,7 @@ function snapshotOf(item: ClosetItem) {
     category,
     ...(brand ? { brand } : {}),
     ...(item.product?.sidedness ? { sidedness: item.product.sidedness } : {}),
+    ...(typeof item.product?.volumeL === 'number' ? { volumeL: item.product.volumeL } : {}),
     ...(weightGrams !== null ? { weightGrams } : {}),
   }
 }
@@ -115,6 +116,13 @@ export async function saveMyGear(trip: TripLean, sub: string, entries: PackEntry
     qty, use, leftHome,
   }))
   await upsertPack(trip._id, sub, { $set: { items, ...REVIEWED } })
+  return readPack(trip._id, sub)
+}
+
+/** Sets how much water the caller will carry at most. 404 if they have no pack yet. */
+export async function saveMyWater(trip: TripLean, sub: string, liters: number): Promise<PackDoc> {
+  const { matchedCount } = await PlanGear.updateOne({ tripId: trip._id, sub }, { $set: { waterLiters: liters, ...REVIEWED } })
+  if (matchedCount === 0) throw new HttpError(404, 'No pack for this trip yet')
   return readPack(trip._id, sub)
 }
 
