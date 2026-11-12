@@ -286,6 +286,36 @@ function coerceLookupDates(raw: unknown): LookupCriticalDate[] {
 
 const LOOKUP_FALLBACK_NOTE = 'AI could not confirm details — verify permit requirements directly with the land manager.'
 
+const LOOKUP_DEFAULT_TYPE = 'reservation'
+const LOOKUP_DEFAULT_NOTE = 'Verify all details with the issuing agency before booking.'
+const CONFIDENCE_LEVELS = ['high', 'medium', 'low'] as const
+
+const isConfidence = (value: unknown): value is PermitLookupResult['confidence'] =>
+  typeof value === 'string' && (CONFIDENCE_LEVELS as readonly string[]).includes(value)
+
+const stringOr = (value: unknown, fallback: string) => typeof value === 'string' ? value : fallback
+
+function toLookupResult(parsed: Record<string, unknown>, permitName: string): PermitLookupResult {
+  return {
+    name:             stringOr(parsed.name, permitName),
+    agency:           stringOr(parsed.agency, ''),
+    type:             typeof parsed.type === 'string' && VALID_PERMIT_TYPES.has(parsed.type) ? parsed.type : LOOKUP_DEFAULT_TYPE,
+    why:              stringOr(parsed.why, ''),
+    url:              typeof parsed.url === 'string' && parsed.url ? parsed.url : undefined,
+    criticalDates:    coerceLookupDates(parsed.criticalDates),
+    confidence:       isConfidence(parsed.confidence) ? parsed.confidence : 'low',
+    verificationNote: stringOr(parsed.verificationNote, LOOKUP_DEFAULT_NOTE),
+  }
+}
+
+function lookupFallback(permitName: string): PermitLookupResult {
+  return {
+    name: permitName, agency: '', type: LOOKUP_DEFAULT_TYPE, why: '',
+    criticalDates: [], confidence: 'low',
+    verificationNote: LOOKUP_FALLBACK_NOTE,
+  }
+}
+
 export async function lookupPermit(
   permitName: string,
   trip: TripPermitInput,
@@ -300,31 +330,8 @@ export async function lookupPermit(
     messages:   [{ role: 'user', content: buildLookupMessage(permitName, trip, links) }],
   })
 
-  const raw = answerText(response.content)
-
-  const parsed = extractJsonObject(raw)
-  if (!parsed) {
-    return {
-      name: permitName, agency: '', type: 'reservation', why: '',
-      criticalDates: [], confidence: 'low',
-      verificationNote: LOOKUP_FALLBACK_NOTE,
-    }
-  }
-
-  return {
-    name:             typeof parsed.name === 'string'   ? parsed.name   : permitName,
-    agency:           typeof parsed.agency === 'string' ? parsed.agency : '',
-    type:             VALID_PERMIT_TYPES.has(parsed.type as string) ? parsed.type as string : 'reservation',
-    why:              typeof parsed.why === 'string'    ? parsed.why    : '',
-    url:              typeof parsed.url === 'string' && parsed.url ? parsed.url : undefined,
-    criticalDates:    coerceLookupDates(parsed.criticalDates),
-    confidence:       (['high', 'medium', 'low'] as const).includes(parsed.confidence as 'high' | 'medium' | 'low')
-                        ? parsed.confidence as 'high' | 'medium' | 'low'
-                        : 'low',
-    verificationNote: typeof parsed.verificationNote === 'string'
-                        ? parsed.verificationNote
-                        : 'Verify all details with the issuing agency before booking.',
-  }
+  const parsed = extractJsonObject(answerText(response.content))
+  return parsed ? toLookupResult(parsed, permitName) : lookupFallback(permitName)
 }
 
 // ─── Zone-stay product pick ────────────────────────────────────────────────────

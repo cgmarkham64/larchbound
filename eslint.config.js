@@ -21,7 +21,7 @@ const magicNumberOptions = {
 }
 
 // Every literal status code passed to HttpError(...)/res.status(...) in server/src.
-const HTTP_STATUS_CODES = [201, 204, 400, 401, 403, 404, 409, 413, 422, 500, 502, 503]
+const HTTP_STATUS_CODES = [200, 201, 204, 400, 401, 403, 404, 409, 413, 422, 500, 502, 503]
 
 // Files whose numeric literals are SVG path/marker geometry or map/chart
 // rendering tuning (zoom levels, pixel offsets, stroke widths) rather than
@@ -55,7 +55,7 @@ const TRANSCRIBED_FORMULA_FILES = [
 ]
 
 export default defineConfig([
-  globalIgnores(['dist', 'server/dist', 'playwright-report', 'test-results']),
+  globalIgnores(['dist', 'server/dist', 'playwright-report', 'test-results', 'coverage']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

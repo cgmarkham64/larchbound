@@ -121,6 +121,38 @@ async function rewriteSub(oldSub: string, newSub: string) {
 
 // ── Main ─────────────────────────────────────────────────────────────────────
 
+interface MigrateOutcome {
+  /** Already in Keycloak, rather than created now. */
+  reused: boolean
+  /** The Keycloak id matched the local sub, so nothing was rewritten. */
+  skipped: boolean
+}
+
+async function migrateUser(token: string, user: { email: string; name: string; sub: string }): Promise<MigrateOutcome> {
+  process.stdout.write(`  ${user.email} (local sub: ${user.sub}) … `)
+
+  let keycloakId = await findKeycloakUserByEmail(token, user.email)
+  const reused = !!keycloakId
+  if (keycloakId) {
+    process.stdout.write(`exists in Keycloak (${keycloakId})`)
+  } else {
+    keycloakId = await createKeycloakUser(token, user.email, user.name)
+    process.stdout.write(`created in Keycloak (${keycloakId})`)
+  }
+
+  if (keycloakId === user.sub) {
+    console.log(' — sub unchanged, skipping DB update')
+    return { reused, skipped: true }
+  }
+
+  const counts = await rewriteSub(user.sub, keycloakId)
+  console.log(
+    ` — updated: user=${counts.user} trips=${counts.trips} loadouts=${counts.loadouts}` +
+    ` gear=${counts.gear} notifications=${counts.notifications}`
+  )
+  return { reused, skipped: false }
+}
+
 async function main() {
   console.log('Connecting to MongoDB…')
   await mongoose.connect(MONGODB_URI)
@@ -138,38 +170,14 @@ async function main() {
   const token = await getAdminToken()
   console.log('Token obtained.\n')
 
-  let created = 0
-  let reused = 0
-  let skipped = 0
-
+  const tally = { created: 0, reused: 0, skipped: 0 }
   for (const user of users) {
-    process.stdout.write(`  ${user.email} (local sub: ${user.sub}) … `)
-
-    let keycloakId = await findKeycloakUserByEmail(token, user.email)
-
-    if (keycloakId) {
-      process.stdout.write(`exists in Keycloak (${keycloakId})`)
-      reused++
-    } else {
-      keycloakId = await createKeycloakUser(token, user.email, user.name)
-      process.stdout.write(`created in Keycloak (${keycloakId})`)
-      created++
-    }
-
-    if (keycloakId === user.sub) {
-      console.log(' — sub unchanged, skipping DB update')
-      skipped++
-      continue
-    }
-
-    const counts = await rewriteSub(user.sub, keycloakId)
-    console.log(
-      ` — updated: user=${counts.user} trips=${counts.trips} loadouts=${counts.loadouts}` +
-      ` gear=${counts.gear} notifications=${counts.notifications}`
-    )
+    const { reused, skipped } = await migrateUser(token, user)
+    tally[reused ? 'reused' : 'created']++
+    if (skipped) tally.skipped++
   }
 
-  console.log(`\nDone. Created: ${created}, reused: ${reused}, sub unchanged: ${skipped}`)
+  console.log(`\nDone. Created: ${tally.created}, reused: ${tally.reused}, sub unchanged: ${tally.skipped}`)
   console.log('Users created in Keycloak will be prompted to set a new password on first login.')
   await mongoose.disconnect()
 }

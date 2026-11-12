@@ -22,6 +22,38 @@ const RANGES_REFLECTION_TRANSFORM =
   `matrix(1 0 0 ${-REFLECTION_SQUASH} 0 ${LAKE_WATERLINE_Y + REFLECTION_SQUASH * RANGES_BASE_Y})`
 const WATER_H = LAKE_VIEWBOX_H - LAKE_WATERLINE_Y
 
+// Gradients, the far range (drawn twice: rock, then snow) and the snowline clip.
+function MountainsDefs() {
+  return (
+    <defs>
+      <linearGradient id="auth-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" className="scene-sky-top" />
+        <stop offset="100%" className="scene-sky-horizon" />
+      </linearGradient>
+      <linearGradient id="auth-alpenglow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="30%" className="scene-glow" stopOpacity="0" />
+        <stop offset="62%" className="scene-glow" stopOpacity="0.10" />
+        <stop offset="100%" className="scene-glow" stopOpacity="0" />
+      </linearGradient>
+      {/* Tallest peaks sit on the flanks; the centre stays low so the wordmark never sits on snow */}
+      <polygon
+        id="auth-far-range"
+        points="0,95 60,70 95,82 140,48 175,66 210,58 250,88 300,62 340,40 380,70 420,64 470,96 520,104
+                560,98 600,112 640,106 690,116 740,108 790,114 840,102 880,108 930,92 970,70 1010,84
+                1050,50 1085,36 1120,60 1160,52 1200,78 1250,58 1290,44 1330,72 1380,62 1440,80 1440,220 0,220"
+      />
+      {/* Snowline: sits ~16 units below each high peak and just above the ridge elsewhere, so only the tips are capped */}
+      <clipPath id="auth-snowline">
+        <polygon
+          points="0,0 1440,0 1440,77 1380,78 1330,69 1290,60 1250,55 1200,75 1160,68 1120,57 1085,52 1050,47
+                  1010,81 970,86 930,89 880,105 840,99 790,111 740,105 690,113 640,103 600,109 560,95 520,101
+                  470,93 420,80 380,67 340,56 300,59 250,85 210,74 175,63 140,64 95,79 60,86 0,92"
+        />
+      </clipPath>
+    </defs>
+  )
+}
+
 export function MountainsSvg() {
   return (
     <svg
@@ -31,32 +63,7 @@ export function MountainsSvg() {
       aria-hidden="true"
       className="auth-scene"
     >
-      <defs>
-        <linearGradient id="auth-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" className="scene-sky-top" />
-          <stop offset="100%" className="scene-sky-horizon" />
-        </linearGradient>
-        <linearGradient id="auth-alpenglow" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="30%" className="scene-glow" stopOpacity="0" />
-          <stop offset="62%" className="scene-glow" stopOpacity="0.10" />
-          <stop offset="100%" className="scene-glow" stopOpacity="0" />
-        </linearGradient>
-        {/* Tallest peaks sit on the flanks; the centre stays low so the wordmark never sits on snow */}
-        <polygon
-          id="auth-far-range"
-          points="0,95 60,70 95,82 140,48 175,66 210,58 250,88 300,62 340,40 380,70 420,64 470,96 520,104
-                  560,98 600,112 640,106 690,116 740,108 790,114 840,102 880,108 930,92 970,70 1010,84
-                  1050,50 1085,36 1120,60 1160,52 1200,78 1250,58 1290,44 1330,72 1380,62 1440,80 1440,220 0,220"
-        />
-        {/* Snowline: sits ~16 units below each high peak and just above the ridge elsewhere, so only the tips are capped */}
-        <clipPath id="auth-snowline">
-          <polygon
-            points="0,0 1440,0 1440,77 1380,78 1330,69 1290,60 1250,55 1200,75 1160,68 1120,57 1085,52 1050,47
-                    1010,81 970,86 930,89 880,105 840,99 790,111 740,105 690,113 640,103 600,109 560,95 520,101
-                    470,93 420,80 380,67 340,56 300,59 250,85 210,74 175,63 140,64 95,79 60,86 0,92"
-          />
-        </clipPath>
-      </defs>
+      <MountainsDefs />
 
       {/* Sky + alpenglow */}
       <rect width="1440" height="220" fill="url(#auth-sky)" />
