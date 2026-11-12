@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Pack, PackedItem } from '../../../../lib/planGear'
 import { ClosetPickerDialog } from './ClosetPickerDialog'
 import { PackItemRow } from './PackItemRow'
+import { PackSourceLine } from './PackSourceLine'
 import { usePackEdits } from './usePackEdits'
 
 const SAVE_FAILED = "A change didn't save, so your pack was reloaded. Try it again."
@@ -28,9 +29,12 @@ export function PackList({ tripId, pack, groupGearIds, onShare }: Props) {
   return (
     <section aria-labelledby="pack-h" className="bg-surface border border-border rounded-lg overflow-hidden">
       <div className="flex justify-between items-center px-[18px] py-3.5 gap-2.5 flex-wrap">
-        <h2 id="pack-h" className="font-heading text-sub font-bold">
-          My pack <span className="font-mono text-fine font-normal text-text-mid">{going.length} {going.length === 1 ? 'item' : 'items'}</span>
-        </h2>
+        <div className="flex flex-col gap-0.5 min-w-0">
+          <h2 id="pack-h" className="font-heading text-sub font-bold">
+            My pack <span className="font-mono text-fine font-normal text-text-mid">{going.length} {going.length === 1 ? 'item' : 'items'}</span>
+          </h2>
+          {pack && <PackSourceLine tripId={tripId} pack={pack} />}
+        </div>
         <button type="button" onClick={() => setPicking(true)} className="btn btn-sm bg-amber-dim border border-amber-border text-amber hover:bg-amber-glow">+ Add from closet</button>
       </div>
       {edits.failed && <p role="alert" className="px-[18px] pb-2 font-mono text-caption text-red">{SAVE_FAILED}</p>}
