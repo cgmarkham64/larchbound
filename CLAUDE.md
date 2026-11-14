@@ -216,7 +216,8 @@ src/
 
 ### E2E (Playwright)
 ```
-playwright.config.ts  # webServer: server/scripts/e2e-api.ts (in-memory mongod 8.0.12 — version in server/test/mongoVersion.ts — then src/index), plus Vite;
+playwright.config.ts  # webServer: server/scripts/e2e-api.ts (in-memory mongod 8.0.12 — version in server/test/mongoVersion.ts — on 127.0.0.1:8101
+                      #   (MONGO_PORT in e2e/e2e.constants.ts), then src/index), plus Vite;
                       #   own ports (e2e/e2e.constants.ts) so a running dev:all is never reused; blanks out Keycloak/AI/origin env
 e2e/
   fixtures.ts     # test.extend — registerUser (unique e2e-<uuid>@test.local per test), testUser, loggedInPage (seeds larchbound-auth once per tab, so sign-out sticks),
@@ -224,12 +225,15 @@ e2e/
   networkStubs.ts # canned open-meteo / nominatim / overpass / open-elevation / tile responses; any other off-localhost request is
                   #   aborted with a "[e2e] blocked unstubbed request" warning — add a stub when the app calls a new API
   planWizard.ts   # STAGE (?stage= numbers + headings), startPlan, nextStage, openStage, importGpx, addDinner, expectAutosaved(page, edit) (waits for the autosave PUT, then the "Save status" indicator)
+  catalog.ts      # makeAdmin(user) — sets role in the e2e DB directly (the app has no endpoint for it; call before the page loads),
+                  #   uniqueBrand (the catalog is shared by parallel specs), addProduct, suggestCorrection
   trips.ts        # API seeding: seedTrip (a past `complete` trip, so it opens in TripDetail), inviteToTrip, acceptInviteTo, seedSharedTrip, notificationsFor
   tripsPage.ts    # openTrip, tripCard (exact title match — the card's Edit/Delete are named "Edit <title>"), notificationBell, openNotifications
   dates.ts        # isoDateFromToday (local days, via src/lib/dates.ts)
   fixtures/       # enchantments.gpx + canned JSON, 1×1 tile.png
   *.spec.ts       # auth, trip-plan (Route → Food + reload), plan-roles (viewer read-only, concurrent editor/owner stage edits, group gear carrier handover, sharing a packed tent),
-                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (default loadout copied in, left home / added for trip, loadout untouched), gear-closet (homemade, catalog pick + trimmed weight, look-alike warning), gear-loadouts (build, reload, default, delete), not-found;
+                  #   share (accept / decline / remove / leave), journal, trip-delete, gear-stage (default loadout copied in, left home / added for trip, loadout untouched), gear-closet (homemade, catalog pick + trimmed weight, look-alike warning), gear-loadouts (build, reload, default, delete),
+                  #   gear-review (bell → suggestion dialog → approve; running count → Needs review → verify; non-admins get the closet), not-found;
                   #   prefer getByRole/getByLabel — add aria-labels rather than test ids
 ```
 
@@ -456,7 +460,7 @@ Subsequent `docker compose up` calls don't need the realm re-created if the `key
 
 - **Origin security**: Lightsail firewalls can't reference CloudFront's managed prefix list (that's an EC2/VPC Security Group feature). Port 8000 is open to the internet instead, gated by a shared-secret header: CloudFront attaches `X-Origin-Verify: <secret>` to every request it forwards; `requireOriginSecret` (`server/src/middleware/originVerify.ts`, wired in first in `server/src/index.ts`) 403s anything missing/mismatching it. No-ops when `ORIGIN_VERIFY_SECRET` is unset, so local dev and Docker Compose dev are unaffected.
 - **SPA routing**: client routes (`/plan`, `/map`, …) are served by the CloudFront Function `larchbound-spa-fallback` (source `deploy/spa-fallback.js`, viewer-request on the default S3 behavior only), which rewrites extensionless paths to `/index.html`. There are deliberately no custom error responses on the distribution — a 403 → `/index.html` fallback used to turn API errors (including WAF blocks) into fake 200s. The WAF core rule set's `SizeRestrictions_BODY` (8 KB body cap) is overridden to Count; Express's 10 MB JSON limit is the real cap.
-- **CI** (`ci.yml`): every PR and push to `main` — frontend `lint` + `build`, server `tsc --noEmit`. No secrets.
+- **CI** (`ci.yml`): every PR and push to `main` — three jobs: frontend `lint` + `npm test` + `build`; server `tsc --noEmit` (src and `-p test`) + `npm test`; e2e `tsc --noEmit -p e2e` + Playwright (Chromium, on the e2e API's in-memory MongoDB). No secrets.
 - **Frontend deploy** (`deploy-frontend.yml`): on push to `main` touching frontend files, or manual dispatch. Builds with `VITE_API_URL=` explicitly empty (axios → relative paths; a bare `npm run build` falls back to the hardcoded `http://localhost:8000` default), syncs `dist/` to S3, invalidates CloudFront. AWS access via GitHub OIDC → IAM role `larchbound-github-deploy` (trust policy `deploy/github-oidc-trust-policy.json`, permissions `deploy/github-deploy-policy.json`) — no stored AWS keys. Note GitHub's OIDC `sub` claim uses immutable IDs (`repo:cgmarkham64@41215361/larchbound@1212053410:environment:production`); the trust policy must match that form exactly. `deploy/deploy-frontend.sh` remains as a manual fallback.
 - **API deploy** (`deploy-api.yml`): on push to `main` touching `server/**` or `docker-compose.prod.yml`, or manual dispatch. Type-checks, rsyncs `server/` → `~/larchbound/server/` with `--delete` (excluding `.env`, `node_modules`, `dist`) plus the compose file, runs `docker compose -f docker-compose.prod.yml up --build -d` + `docker image prune -f`, then curls `/health` on the box (origin-verify header read from the box's `.env`). SSH via a dedicated deploy key; `production` environment secrets: `AWS_DEPLOY_ROLE_ARN`, `LIGHTSAIL_HOST`, `LIGHTSAIL_SSH_KEY`, `LIGHTSAIL_KNOWN_HOSTS`. Manual fallback: `rsync -az --delete -e "ssh -i ~/.ssh/LightsailDefaultKey-us-east-1.pem" --exclude .env --exclude node_modules --exclude dist server/ ubuntu@api.larchbound.com:~/larchbound/server/`, copy `docker-compose.prod.yml` to `~/larchbound/`, then on the box `docker compose -f docker-compose.prod.yml up --build -d`.
 - **Logging & alerts**: container stdout (pino JSON) → `awslogs` driver → CloudWatch Logs `/larchbound/prod/api` (30-day retention). The Docker daemon authenticates as IAM user `larchbound-api-log-writer` via a systemd drop-in on the box (policy `deploy/cloudwatch-logs-writer-policy.json`). Alarms → SNS `larchbound-alerts` email: `larchbound-api-errors` (server errors: `level >= 50 && source NOT EXISTS`, any 1 in 5 min), `larchbound-client-errors` (`level >= 50 && source = "client"`, 3+ in 15 min; only signed-in client reports log at error, anonymous at warn) and `larchbound-api-down` (Route 53 health check on `/api/health`). Setup, Logs Insights queries and key rotation are in README → Production Logging & Alerts.

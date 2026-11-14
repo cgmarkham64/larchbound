@@ -48,7 +48,7 @@ function NotificationText({ notification: n, onNavigate }: { notification: AppNo
         {relativeTime(n.type === 'gear_unverified' ? n.updatedAt : n.createdAt)}
       </p>
       {isGearReview(n) && (
-        <Link to="/gear" search={reviewLink(n)} onClick={onNavigate} className="inline-block mt-1 font-mono text-label tracking-widest uppercase text-amber hover:text-amber-hover">
+        <Link to="/gear" search={reviewLink(n)} onClick={onNavigate} aria-label={n.type === 'gear_suggestion' ? `Review ${n.subject}` : 'Review catalog products'} className="inline-block mt-1 font-mono text-label tracking-widest uppercase text-amber hover:text-amber-hover">
           Open review →
         </Link>
       )}
