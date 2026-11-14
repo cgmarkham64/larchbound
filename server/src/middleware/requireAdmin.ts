@@ -1,7 +1,5 @@
 import { Request, Response, NextFunction } from 'express'
-import { UserProfile } from '../models/UserProfile'
-
-const ADMIN_ROLE = 'admin'
+import { ADMIN_ROLE, UserProfile } from '../models/UserProfile'
 
 // After requireAuth. The role lives on UserProfile (set by hand in Atlas), not
 // in the token, so revoking it takes effect on the next request.

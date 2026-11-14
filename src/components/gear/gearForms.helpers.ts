@@ -25,7 +25,7 @@ function textToNumber(text: string): number | undefined {
   return text.trim() === '' ? undefined : Number(text)
 }
 
-function gramsToText(grams: number | null | undefined, sys: UnitSystem): string {
+export function gramsToText(grams: number | null | undefined, sys: UnitSystem): string {
   return grams == null ? '' : toDisplayItemWeight(grams, sys)
 }
 

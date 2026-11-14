@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../src/app'
 import { GearProduct } from '../../src/models/GearProduct'
+import { Notification } from '../../src/models/Notification'
 import { UserProfile } from '../../src/models/UserProfile'
 import { webSearchResponse } from '../anthropic'
 import { authed, setupTestDb, tokenFor } from '../helpers'
@@ -135,6 +136,7 @@ describe('suggestions and admin review', () => {
     const queue = await admin.get('/api/gear/suggestions')
     expect(queue.body).toHaveLength(1)
     expect(queue.body[0].product.name).toBe('Mariposa 60')
+    expect(queue.body[0].suggestedBy).toBe(USERS.viewer.name)
 
     const approved = await admin.post(`/api/gear/suggestions/${suggestion._id}/approve`)
     expect(approved.status).toBe(200)
@@ -193,5 +195,70 @@ describe('suggestions and admin review', () => {
 
     await GearProduct.deleteOne({ _id: productId })
     expect((await suggest({ weightGrams: 900 })).status).toBe(404)
+  })
+})
+
+describe('admin review notices', () => {
+  const ADMIN_2 = { sub: 'admin-2-sub', name: 'Second Admin', email: 'admin2@larchbound.test' }
+  const admin2 = authed(app, tokenFor(ADMIN_2.sub, ADMIN_2.name, ADMIN_2.email))
+  beforeEach(async () => {
+    await UserProfile.create({ ...ADMIN_2, role: 'admin' })
+  })
+
+  const noticesFor = async (client: typeof admin) => (await client.get('/api/notifications')).body
+  const reviewNotices = () => Notification.find({ type: { $in: ['gear_suggestion', 'gear_unverified'] } }).lean()
+
+  it('tells every admin about a suggestion, and clears it for all of them once one reviews it', async () => {
+    const { body: product } = await addProduct(MARIPOSA)
+    const { body: suggestion } = await as.viewer.post(`/api/gear/catalog/${product._id}/suggestions`).send({ changes: { weightGrams: 900 } })
+
+    for (const client of [admin, admin2]) {
+      expect(await noticesFor(client)).toContainEqual(expect.objectContaining({
+        type: 'gear_suggestion', fromName: USERS.viewer.name, subject: 'Gossamer Gear Mariposa 60', suggestionId: suggestion._id, read: false,
+      }))
+    }
+    expect((await noticesFor(as.viewer)).length).toBe(0)
+
+    await admin2.post(`/api/gear/suggestions/${suggestion._id}/reject`)
+    expect(await Notification.find({ type: 'gear_suggestion' }).lean()).toEqual([])
+  })
+
+  it('keeps a suggestion’s notices when approving it fails and hands it back', async () => {
+    const { body: product } = await addProduct(MARIPOSA)
+    await as.editor.post('/api/gear-items').send({ productId: product._id, variantId: product.variants[0]._id })
+    const { body: suggestion } = await as.viewer.post(`/api/gear/catalog/${product._id}/suggestions`).send({ changes: { variants: [{ label: 'Medium' }] } })
+
+    expect((await admin.post(`/api/gear/suggestions/${suggestion._id}/approve`)).status).toBe(400)
+    expect(await Notification.countDocuments({ type: 'gear_suggestion' })).toBe(2)
+  })
+
+  it('keeps one running unverified count per admin, gone once every product is verified', async () => {
+    const { body: first } = await addProduct(MARIPOSA)
+    const { body: second } = await as.editor.post('/api/gear/catalog').send({ product: { brand: 'Osprey', name: 'Exos 58', category: 'pack' } })
+
+    const summaries = await Notification.find({ type: 'gear_unverified' }).lean()
+    expect(summaries.map((n) => [n.toSub, n.count, n.fromName]).sort()).toEqual([
+      [ADMIN_2.sub, 2, USERS.editor.name], [ADMIN.sub, 2, USERS.editor.name],
+    ])
+
+    await admin.patch('/api/notifications/read-all')
+    await admin.patch(`/api/gear/catalog/${first._id}`).send({ status: 'verified' })
+    expect(await Notification.findOne({ toSub: ADMIN.sub, type: 'gear_unverified' }).lean()).toMatchObject({ count: 1, read: true })
+
+    await admin2.patch(`/api/gear/catalog/${second._id}`).send({ status: 'verified' })
+    expect(await reviewNotices()).toEqual([])
+  })
+
+  it('never alerts an admin about their own addition, but keeps their count right', async () => {
+    await addProduct(MARIPOSA)
+    await admin.post('/api/gear/catalog').send({ product: { brand: 'Osprey', name: 'Exos 58', category: 'pack' } })
+
+    expect(await Notification.findOne({ toSub: ADMIN.sub, type: 'gear_unverified' }).lean()).toMatchObject({ count: 2 })
+    expect(await Notification.findOne({ toSub: ADMIN_2.sub, type: 'gear_unverified' }).lean()).toMatchObject({ count: 2, fromSub: ADMIN.sub })
+  })
+
+  it('shows admins their role on /me', async () => {
+    expect((await admin.get('/api/auth/me')).body.user.role).toBe('admin')
+    expect((await as.owner.get('/api/auth/me')).body.user.role).toBe('user')
   })
 })

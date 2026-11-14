@@ -57,7 +57,7 @@ router.get('/catalog', searchLimiter, asyncRoute(async (req, res) => {
 // 409 with the likely matches unless `allowNearDuplicates` — an exact match always 409s.
 router.post('/catalog', addLimiter, asyncRoute(async (req, res) => {
   const fields = parseProductFields(body(req).product)
-  const result = await createProduct(req.user.sub, fields, {
+  const result = await createProduct(req.user, fields, {
     source: body(req).source === 'ai' ? 'ai' : 'user',
     allowNearDuplicates: body(req).allowNearDuplicates === true,
   })
@@ -75,7 +75,7 @@ router.post('/catalog/lookup', asyncRoute(async (req, res) => {
 
 router.post('/catalog/:id/suggestions', suggestionLimiter, asyncRoute(async (req, res) => {
   const changes = parseProductChanges(body(req).changes)
-  const suggestion = await suggestChange(req.user.sub, req.params.id as string, changes, optionalNote(body(req).note))
+  const suggestion = await suggestChange(req.user, req.params.id as string, changes, optionalNote(body(req).note))
   res.status(201).json(suggestion)
 }))
 

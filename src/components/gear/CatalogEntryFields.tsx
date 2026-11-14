@@ -1,12 +1,12 @@
 import { useFormContext, useWatch } from 'react-hook-form'
 import { GEAR_CATEGORIES } from '../../types'
 import { GEAR_CATEGORY_LABELS, GEAR_ERROR_CLS, GEAR_INPUT_CLS, GEAR_SELECT_CLS, GEAR_LABEL_CLS } from './gear.constants'
-import type { NewProductValues } from './gearForms.schema'
+import type { CatalogValues } from './gearForms.schema'
 import { SizeFields } from './SizeFields'
 
 // The shared catalog entry for a product being added. Used inside a FormProvider.
 export function CatalogEntryFields() {
-  const { register, control, formState: { errors } } = useFormContext<NewProductValues>()
+  const { register, control, formState: { errors } } = useFormContext<CatalogValues>()
   const category = useWatch({ control, name: 'category' })
 
   return (

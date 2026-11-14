@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { Route } from '../routes/gear'
 import type { GearItem } from '../lib/gear'
 import { useGearItems } from '../hooks/useGear'
 import { useLoadouts } from '../hooks/useLoadouts'
+import { useIsAdmin, useSuggestionQueue, useUnverifiedProducts } from '../hooks/useGearReview'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useUnitSystem } from '../hooks/useUnitSystem'
 import { fmtTotalWeight } from '../lib/units'
@@ -13,10 +16,12 @@ import { GearItemDialog } from '../components/gear/GearItemDialog'
 import { totalGrams } from '../components/gear/closet.helpers'
 import { LoadoutsView } from '../components/gear/loadouts/LoadoutsView'
 import { loadoutCounts } from '../components/gear/loadouts/loadout.helpers'
+import { ReviewView } from '../components/gear/review/ReviewView'
 
 const TABS = [
   { id: 'closet', label: 'Closet' },
   { id: 'loadouts', label: 'Loadouts' },
+  { id: 'review', label: 'Review', adminOnly: true },
 ] as const
 
 type Tab = (typeof TABS)[number]['id']
@@ -35,15 +40,62 @@ function ClosetStats({ items }: { items: GearItem[] }) {
   )
 }
 
+/** How much is waiting in the admin's review queue, once both lists have loaded. */
+function useReviewCount(): number | undefined {
+  const { data: suggestions } = useSuggestionQueue()
+  const { data: unverified } = useUnverifiedProducts()
+  return suggestions && unverified ? suggestions.length + unverified.length : undefined
+}
+
+/** The builder needs the closet loaded first. */
+function LoadoutsTab({ onAddGear }: { onAddGear: () => void }) {
+  const { data: items, isLoading, isError } = useGearItems()
+  if (isLoading) return <div className="flex justify-center py-16"><MoonLoader /></div>
+  if (isError || !items) return <p role="alert" className="text-body-sm text-red">Couldn't load your gear. Try refreshing.</p>
+  return <LoadoutsView closet={items} onAddGear={onAddGear} />
+}
+
+/** The open tab lives in the URL (?tab=), so a notice can link straight to Review. */
+function useGearTab(isAdmin: boolean) {
+  const requested = Route.useSearch().tab ?? 'closet'
+  const navigate = useNavigate({ from: '/gear' })
+  // A non-admin sent to ?tab=review (an old notice, say) gets the closet.
+  const tab: Tab = requested === 'review' && !isAdmin ? 'closet' : requested
+  const setTab = (next: Tab) => navigate({ search: { tab: next === 'closet' ? undefined : next } })
+  return [tab, setTab] as const
+}
+
+function GearTabs({ tab, onChange, counts, isAdmin }: { tab: Tab; onChange: (tab: Tab) => void; counts: Record<Tab, number | undefined>; isAdmin: boolean }) {
+  return (
+    <div role="tablist" aria-label="Gear sections" className="flex gap-6 border-b border-border">
+      {TABS.filter((t) => isAdmin || !('adminOnly' in t)).map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={tab === t.id}
+          onClick={() => onChange(t.id)}
+          className={`${TAB_CLS} ${tab === t.id ? 'border-amber text-text' : 'border-transparent text-text-mid hover:text-text'}`}
+        >
+          {t.label}
+          {counts[t.id] !== undefined && <span className="ml-1.5 font-mono font-normal text-text-mid">{counts[t.id]}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function GearPage() {
   useDocumentTitle('My Gear')
-  const [tab, setTab] = useState<Tab>('closet')
+  const isAdmin = useIsAdmin()
+  const [tab, setTab] = useGearTab(isAdmin)
+  const reviewCount = useReviewCount()
   const [adding, setAdding] = useState(false)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
   const { data: items, isLoading, isError } = useGearItems()
   const { data: loadouts } = useLoadouts()
   const counts = loadoutCounts(loadouts ?? [])
-  const tabCounts: Record<Tab, number | undefined> = { closet: items?.filter((i) => !i.retired).length, loadouts: loadouts?.length }
+  const tabCounts: Record<Tab, number | undefined> = { closet: items?.filter((i) => !i.retired).length, loadouts: loadouts?.length, review: reviewCount }
   // Looked up by id so the dialog shows the latest copy after a save.
   const openItem = items?.find((item) => item._id === openItemId)
 
@@ -61,30 +113,13 @@ export function GearPage() {
           </div>
         </header>
 
-        <div role="tablist" aria-label="Gear sections" className="flex gap-6 border-b border-border">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`${TAB_CLS} ${tab === t.id ? 'border-amber text-text' : 'border-transparent text-text-mid hover:text-text'}`}
-            >
-              {t.label}
-              {tabCounts[t.id] !== undefined && <span className="ml-1.5 font-mono font-normal text-text-mid">{tabCounts[t.id]}</span>}
-            </button>
-          ))}
-        </div>
+        <GearTabs tab={tab} onChange={setTab} counts={tabCounts} isAdmin={isAdmin} />
 
         {tab === 'closet' && (
           <ClosetView items={items} isLoading={isLoading} isError={isError} loadoutCounts={counts} onOpen={(item) => setOpenItemId(item._id)} onAdd={() => setAdding(true)} />
         )}
-        {tab === 'loadouts' && (
-          isLoading ? <div className="flex justify-center py-16"><MoonLoader /></div>
-            : isError || !items ? <p role="alert" className="text-body-sm text-red">Couldn't load your gear. Try refreshing.</p>
-              : <LoadoutsView closet={items} onAddGear={() => setAdding(true)} />
-        )}
+        {tab === 'loadouts' && <LoadoutsTab onAddGear={() => setAdding(true)} />}
+        {tab === 'review' && <ReviewView />}
       </div>
 
       {adding && <AddGearDialog onClose={() => setAdding(false)} onAdded={() => setAdding(false)} />}

@@ -2,6 +2,7 @@ import type { Types } from 'mongoose'
 import { GearItem } from '../models/GearItem'
 import { GearProduct } from '../models/GearProduct'
 import { GearSuggestion } from '../models/GearSuggestion'
+import { UserProfile } from '../models/UserProfile'
 import { HttpError, isDuplicateKeyError } from '../utils/routeHelpers'
 import { brandKey, isNearDuplicateName, nameTokens, searchKey } from '../utils/gearKeys'
 import { droppedVariantIds, reconcileVariants } from '../utils/gearVariants'
@@ -10,6 +11,9 @@ import type { ProductChanges, ProductFields } from '../utils/gearProductInput'
 import type { ProductSource, ProductStatus, SuggestionStatus } from '../utils/gearConstants'
 import { withAiQuota } from './aiUsageService'
 import { lookupGearProduct } from './gearLookupService'
+import {
+  clearSuggestionNotices, noticeNewSuggestion, noticeNewUnverified, refreshUnverifiedNotices, type Actor,
+} from './gearReviewNoticeService'
 
 const SEARCH_RESULT_LIMIT = 20
 const NEAR_DUPLICATE_LIMIT = 5
@@ -68,11 +72,13 @@ async function insertProduct(sub: string, fields: ProductFields, source: Product
 }
 
 /** Adds a product to the shared catalog, unless it (or something like it) is already there. */
-export async function createProduct(sub: string, fields: ProductFields, { source, allowNearDuplicates }: CreateOptions) {
+export async function createProduct(actor: Actor, fields: ProductFields, { source, allowNearDuplicates }: CreateOptions) {
   const duplicates = await duplicatesOf(fields, allowNearDuplicates)
   if (duplicates.length > 0) return { created: false as const, duplicates }
   try {
-    return { created: true as const, product: await insertProduct(sub, fields, source) }
+    const product = await insertProduct(actor.sub, fields, source)
+    await noticeNewUnverified(actor)
+    return { created: true as const, product }
   } catch (err) {
     if (!isDuplicateKeyError(err)) throw err
     // Someone added the same product between the check and the insert.
@@ -88,21 +94,28 @@ export async function lookupForCatalog(sub: string, query: string) {
   return { ...lookup, duplicates }
 }
 
-export async function suggestChange(sub: string, productId: string, changes: ProductChanges, note?: string) {
-  const product = await GearProduct.findById(productId).select('variants').lean()
+export async function suggestChange(actor: Actor, productId: string, changes: ProductChanges, note?: string) {
+  const product = await GearProduct.findById(productId).select('brand name variants').lean()
   if (!product) throw new HttpError(404, 'Product not found')
   // Refuse size ids from another product now, not when an admin approves.
   if (changes.variants) reconcileVariants(product.variants, changes.variants)
-  const suggestion = await GearSuggestion.create({ productId, sub, changes, ...(note ? { note } : {}) })
+  const suggestion = await GearSuggestion.create({ productId, sub: actor.sub, changes, ...(note ? { note } : {}) })
+  await noticeNewSuggestion(actor, suggestion._id, `${product.brand} ${product.name}`)
   return suggestion.toObject()
 }
 
-/** Oldest first, each with the product it would change. */
+/** Oldest first, each with the product it would change and who suggested it. */
 export async function listSuggestions(status: SuggestionStatus) {
   const suggestions = await GearSuggestion.find({ status }).sort({ createdAt: 1 }).limit(SUGGESTION_LIST_LIMIT).lean()
-  const products = await GearProduct.find({ _id: { $in: suggestions.map((s) => s.productId) } }).lean()
+  const [products, people] = await Promise.all([
+    GearProduct.find({ _id: { $in: suggestions.map((s) => s.productId) } }).lean(),
+    UserProfile.find({ sub: { $in: suggestions.map((s) => s.sub) } }).select('sub name').lean(),
+  ])
   const productsById = new Map(products.map((p) => [String(p._id), p]))
-  return suggestions.map((s) => ({ ...s, product: productsById.get(String(s.productId)) ?? null }))
+  const namesBySub = new Map(people.map((p) => [p.sub, p.name]))
+  return suggestions.map((s) => ({
+    ...s, product: productsById.get(String(s.productId)) ?? null, suggestedBy: namesBySub.get(s.sub) ?? null,
+  }))
 }
 
 /** A size someone has in their closet can't be removed — their item would lose its size and weight. */
@@ -136,6 +149,7 @@ export async function editProduct(productId: string, changes: ProductChanges, st
   product.set(keysFor(product))
   if (status) product.set('status', status)
   await saveProduct(product)
+  if (status) await refreshUnverifiedNotices()
   return product.toObject()
 }
 
@@ -151,15 +165,20 @@ async function claimPending(suggestionId: string, review: { status: SuggestionSt
 /** Applies the suggestion to the product for everyone. */
 export async function approveSuggestion(adminSub: string, suggestionId: string) {
   const suggestion = await claimPending(suggestionId, { status: 'approved', reviewedBySub: adminSub })
+  let product
   try {
-    return await editProduct(String(suggestion.productId), parseProductChanges(suggestion.changes))
+    product = await editProduct(String(suggestion.productId), parseProductChanges(suggestion.changes))
   } catch (err) {
     // No transactions outside Atlas — hand the suggestion back so it can be retried or rejected.
     await GearSuggestion.updateOne({ _id: suggestionId }, { status: 'pending', $unset: { reviewedBySub: 1 } })
     throw err
   }
+  await clearSuggestionNotices(suggestionId)
+  return product
 }
 
-export function rejectSuggestion(adminSub: string, suggestionId: string, reviewNote?: string) {
-  return claimPending(suggestionId, { status: 'rejected', reviewedBySub: adminSub, ...(reviewNote ? { reviewNote } : {}) })
+export async function rejectSuggestion(adminSub: string, suggestionId: string, reviewNote?: string) {
+  const suggestion = await claimPending(suggestionId, { status: 'rejected', reviewedBySub: adminSub, ...(reviewNote ? { reviewNote } : {}) })
+  await clearSuggestionNotices(suggestionId)
+  return suggestion
 }

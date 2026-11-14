@@ -3,12 +3,12 @@ import { useUnitSystem } from '../../hooks/useUnitSystem'
 import { itemWeightUnit } from '../../lib/units'
 import { IconX, ICON_SM } from '../icons'
 import { GEAR_ERROR_CLS, GEAR_INPUT_CLS } from './gear.constants'
-import type { NewProductValues } from './gearForms.schema'
+import type { CatalogValues } from './gearForms.schema'
 
 // A product's sizes, each with a weight — or its one weight when it has no sizes.
 export function SizeFields() {
-  const { register, formState: { errors } } = useFormContext<NewProductValues>()
-  const { fields, append, remove } = useFieldArray<NewProductValues>({ name: 'sizes' })
+  const { register, formState: { errors } } = useFormContext<CatalogValues>()
+  const { fields, append, remove } = useFieldArray<CatalogValues>({ name: 'sizes' })
   const unit = itemWeightUnit(useUnitSystem())
 
   return (
