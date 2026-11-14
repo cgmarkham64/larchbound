@@ -78,6 +78,8 @@ export interface AppNotification {
   read: boolean
   /** Trip notifications only. */
   status?: NotificationStatus
+  /** gear_suggestion: the product it'd change. */
+  productId?: string
   /** gear_suggestion: the product, as "Brand Name". */
   subject?: string
   /** gear_unverified: how many products are waiting. */

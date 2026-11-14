@@ -28,11 +28,18 @@ async function bestEffort(what: string, work: () => Promise<unknown>): Promise<v
   }
 }
 
-export function noticeNewSuggestion(actor: Actor, suggestionId: Types.ObjectId, productLabel: string): Promise<void> {
+interface SuggestionRef {
+  suggestionId: Types.ObjectId
+  productId: Types.ObjectId
+  /** The product as "Brand Name". */
+  productLabel: string
+}
+
+export function noticeNewSuggestion(actor: Actor, { suggestionId, productId, productLabel }: SuggestionRef): Promise<void> {
   return bestEffort('new suggestion', async () => {
     const recipients = (await adminSubs()).filter((sub) => sub !== actor.sub)
     await Notification.insertMany(recipients.map((toSub) => ({
-      toSub, fromSub: actor.sub, fromName: actor.name, type: GEAR_SUGGESTION_NOTICE, suggestionId, subject: productLabel,
+      toSub, fromSub: actor.sub, fromName: actor.name, type: GEAR_SUGGESTION_NOTICE, suggestionId, productId, subject: productLabel,
     })))
   })
 }

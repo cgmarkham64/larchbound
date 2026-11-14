@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GearProduct } from '../../../lib/gear'
-import { describeChanges } from './review.helpers'
+import { describeChanges } from './suggestion.helpers'
 
 const PRODUCT: GearProduct = {
   _id: 'p1', brand: 'Gossamer Gear', name: 'Mariposa 60', category: 'pack', link: null, weightGrams: null,

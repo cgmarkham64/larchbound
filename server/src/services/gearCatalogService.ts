@@ -20,7 +20,8 @@ const NEAR_DUPLICATE_LIMIT = 5
 // How many same-brand names to compare against — far more than any brand has here.
 const SAME_BRAND_SCAN_LIMIT = 200
 const SUGGESTION_LIST_LIMIT = 100
-const REVIEW_LIST_LIMIT = 200
+// The whole catalog for the admin table — far more than it holds today; the client says when it's cut off.
+export const ADMIN_CATALOG_LIMIT = 1000
 
 function keysFor({ brand, name }: { brand: string; name: string }) {
   return { brandKey: brandKey(brand), searchKey: searchKey(brand, name) }
@@ -34,11 +35,6 @@ export async function searchCatalog(query: string) {
   const filter = { $and: words.map((word) => ({ searchKey: { $regex: word } })) }
   // 'verified' sorts after 'unverified', so descending puts verified first.
   return GearProduct.find(filter).sort({ status: -1, brand: 1, name: 1 }).limit(SEARCH_RESULT_LIMIT).lean()
-}
-
-/** The admin's review queue of products nobody has checked yet, oldest first. */
-export function listUnverifiedProducts() {
-  return GearProduct.find({ status: 'unverified' }).sort({ createdAt: 1 }).limit(REVIEW_LIST_LIMIT).lean()
 }
 
 /** Same-brand products whose names look like this one ("Mariposa" for "Mariposa 60"). */
@@ -100,22 +96,43 @@ export async function suggestChange(actor: Actor, productId: string, changes: Pr
   // Refuse size ids from another product now, not when an admin approves.
   if (changes.variants) reconcileVariants(product.variants, changes.variants)
   const suggestion = await GearSuggestion.create({ productId, sub: actor.sub, changes, ...(note ? { note } : {}) })
-  await noticeNewSuggestion(actor, suggestion._id, `${product.brand} ${product.name}`)
+  await noticeNewSuggestion(actor, { suggestionId: suggestion._id, productId: product._id, productLabel: `${product.brand} ${product.name}` })
   return suggestion.toObject()
+}
+
+async function namesBySub(subs: string[]): Promise<Map<string, string>> {
+  const people = await UserProfile.find({ sub: { $in: subs } }).select('sub name').lean()
+  return new Map(people.map((p) => [p.sub, p.name]))
 }
 
 /** Oldest first, each with the product it would change and who suggested it. */
 export async function listSuggestions(status: SuggestionStatus) {
   const suggestions = await GearSuggestion.find({ status }).sort({ createdAt: 1 }).limit(SUGGESTION_LIST_LIMIT).lean()
-  const [products, people] = await Promise.all([
+  const [products, names] = await Promise.all([
     GearProduct.find({ _id: { $in: suggestions.map((s) => s.productId) } }).lean(),
-    UserProfile.find({ sub: { $in: suggestions.map((s) => s.sub) } }).select('sub name').lean(),
+    namesBySub(suggestions.map((s) => s.sub)),
   ])
   const productsById = new Map(products.map((p) => [String(p._id), p]))
-  const namesBySub = new Map(people.map((p) => [p.sub, p.name]))
   return suggestions.map((s) => ({
-    ...s, product: productsById.get(String(s.productId)) ?? null, suggestedBy: namesBySub.get(s.sub) ?? null,
+    ...s, product: productsById.get(String(s.productId)) ?? null, suggestedBy: names.get(s.sub) ?? null,
   }))
+}
+
+/** How many people have each product in their closet, by product id. */
+async function ownerCounts(): Promise<Map<string, number>> {
+  const rows: Array<{ _id: Types.ObjectId; owners: number }> = await GearItem.aggregate([
+    { $match: { productId: { $ne: null } } },
+    { $group: { _id: '$productId', owners: { $addToSet: '$ownerSub' } } },
+    { $project: { owners: { $size: '$owners' } } },
+  ])
+  return new Map(rows.map((row) => [String(row._id), row.owners]))
+}
+
+/** Every catalog product A→Z by brand, with who added it and how many people own it — the admin Catalog tab. */
+export async function listCatalogForAdmin() {
+  const products = await GearProduct.find().sort({ brand: 1, name: 1 }).limit(ADMIN_CATALOG_LIMIT).lean()
+  const [owners, names] = await Promise.all([ownerCounts(), namesBySub(products.map((p) => p.createdBySub))])
+  return products.map((p) => ({ ...p, owners: owners.get(String(p._id)) ?? 0, addedBy: names.get(p.createdBySub) ?? null }))
 }
 
 /** A size someone has in their closet can't be removed — their item would lose its size and weight. */

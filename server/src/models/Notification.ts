@@ -23,6 +23,8 @@ const NotificationSchema = new Schema(
     status:    { type: String, enum: ['pending', 'accepted', 'declined'] },
     role:      { type: String, enum: ['read', 'edit'] },
     suggestionId: { type: Schema.Types.ObjectId, ref: 'GearSuggestion', index: { sparse: true } },
+    /** The product a suggestion is for — the bell opens its review. */
+    productId: { type: Schema.Types.ObjectId, ref: 'GearProduct' },
     /** The product a suggestion is for, as "Brand Name". */
     subject:   String,
     /** How many products are waiting, on the running unverified notice. */

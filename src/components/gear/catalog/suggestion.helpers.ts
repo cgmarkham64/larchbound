@@ -16,11 +16,6 @@ const SIDEDNESS_LABELS = { hard: 'Hard-sided', soft: 'Soft-sided' } as const
 
 type Variant = { label: string; weightGrams?: number | null }
 
-function sizesText(variants: Variant[], sys: UnitSystem): string {
-  if (variants.length === 0) return 'One size'
-  return variants.map((v) => sizeText(v, sys)).join(' · ')
-}
-
 const sizeText = (v: Variant, sys: UnitSystem) => `${v.label} ${fmtItemWeight(v.weightGrams, sys)}`
 
 /** The size a suggested one replaces: the same id, or (sent without one) the same label, as the server matches it. */
@@ -66,10 +61,4 @@ const DESCRIBERS: Describer[] = [
 /** A suggestion's changes as "field: from → to". */
 export function describeChanges(product: GearProduct | null, changes: ProductChanges, sys: UnitSystem): ChangeLine[] {
   return DESCRIBERS.flatMap((describe) => describe(product, changes, sys) ?? [])
-}
-
-/** A product's weight at a glance: its one weight, or each size's. */
-export function productWeightText(product: GearProduct, sys: UnitSystem): string {
-  if (product.variants.length === 0) return fmtItemWeight(product.weightGrams, sys)
-  return sizesText(product.variants, sys)
 }

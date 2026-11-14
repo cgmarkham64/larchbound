@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  approveSuggestion, editCatalogProduct, fetchSuggestions, fetchUnverified, rejectSuggestion, suggestCorrection,
-  type ProductChanges,
+  approveSuggestion, editCatalogProduct, fetchCatalog, fetchSuggestions, needsReview, rejectSuggestion, suggestCorrection,
+  type GearSuggestion, type ProductChanges, type ProductStatus,
 } from '../lib/gearReview'
 import { useAuthStore } from '../store/auth'
 
@@ -15,8 +15,26 @@ export function useSuggestionQueue() {
   return useQuery({ queryKey: [...REVIEW_KEY, 'suggestions'], queryFn: fetchSuggestions, enabled: useIsAdmin() })
 }
 
-export function useUnverifiedProducts() {
-  return useQuery({ queryKey: [...REVIEW_KEY, 'unverified'], queryFn: fetchUnverified, enabled: useIsAdmin() })
+/** The whole catalog, for the admin Catalog tab. Under the review key, so every review refreshes it. */
+export function useAdminCatalog() {
+  return useQuery({ queryKey: [...REVIEW_KEY, 'catalog'], queryFn: fetchCatalog, enabled: useIsAdmin() })
+}
+
+/** Pending suggestions grouped by the product they'd change. */
+export function usePendingSuggestions(): Map<string, GearSuggestion[]> {
+  const { data = [] } = useSuggestionQueue()
+  const byProduct = new Map<string, GearSuggestion[]>()
+  for (const s of data) byProduct.set(s.productId, [...(byProduct.get(s.productId) ?? []), s])
+  return byProduct
+}
+
+/** Products that are unverified or have a suggestion waiting — the Catalog tab's count, once both have loaded. */
+export function useNeedsReviewCount(): number | undefined {
+  const { data: products } = useAdminCatalog()
+  const { data: suggestions } = useSuggestionQueue()
+  if (!products || !suggestions) return undefined
+  const suggested = new Set(suggestions.map((s) => s.productId))
+  return products.filter((p) => needsReview(p, suggested)).length
 }
 
 /** A review changes the queue, maybe what every closet shows, and clears the admins' notices. */
@@ -40,8 +58,8 @@ export function useRejectSuggestion() {
 export function useEditCatalogProduct() {
   const afterReview = useAfterReview()
   return useMutation({
-    mutationFn: ({ id, changes, verify }: { id: string; changes?: ProductChanges; verify?: boolean }) =>
-      editCatalogProduct(id, { changes, verify }),
+    mutationFn: ({ id, changes, status }: { id: string; changes?: ProductChanges; status?: ProductStatus }) =>
+      editCatalogProduct(id, { changes, status }),
     onSuccess: afterReview,
   })
 }

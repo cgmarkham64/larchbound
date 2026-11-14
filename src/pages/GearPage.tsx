@@ -4,7 +4,7 @@ import { Route } from '../routes/gear'
 import type { GearItem } from '../lib/gear'
 import { useGearItems } from '../hooks/useGear'
 import { useLoadouts } from '../hooks/useLoadouts'
-import { useIsAdmin, useSuggestionQueue, useUnverifiedProducts } from '../hooks/useGearReview'
+import { useIsAdmin, useNeedsReviewCount } from '../hooks/useGearReview'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useUnitSystem } from '../hooks/useUnitSystem'
 import { fmtTotalWeight } from '../lib/units'
@@ -16,12 +16,12 @@ import { GearItemDialog } from '../components/gear/GearItemDialog'
 import { totalGrams } from '../components/gear/closet.helpers'
 import { LoadoutsView } from '../components/gear/loadouts/LoadoutsView'
 import { loadoutCounts } from '../components/gear/loadouts/loadout.helpers'
-import { ReviewView } from '../components/gear/review/ReviewView'
+import { CatalogView } from '../components/gear/catalog/CatalogView'
 
 const TABS = [
   { id: 'closet', label: 'Closet' },
   { id: 'loadouts', label: 'Loadouts' },
-  { id: 'review', label: 'Review', adminOnly: true },
+  { id: 'catalog', label: 'Catalog', adminOnly: true },
 ] as const
 
 type Tab = (typeof TABS)[number]['id']
@@ -40,13 +40,6 @@ function ClosetStats({ items }: { items: GearItem[] }) {
   )
 }
 
-/** How much is waiting in the admin's review queue, once both lists have loaded. */
-function useReviewCount(): number | undefined {
-  const { data: suggestions } = useSuggestionQueue()
-  const { data: unverified } = useUnverifiedProducts()
-  return suggestions && unverified ? suggestions.length + unverified.length : undefined
-}
-
 /** The builder needs the closet loaded first. */
 function LoadoutsTab({ onAddGear }: { onAddGear: () => void }) {
   const { data: items, isLoading, isError } = useGearItems()
@@ -59,8 +52,9 @@ function LoadoutsTab({ onAddGear }: { onAddGear: () => void }) {
 function useGearTab(isAdmin: boolean) {
   const requested = Route.useSearch().tab ?? 'closet'
   const navigate = useNavigate({ from: '/gear' })
-  // A non-admin sent to ?tab=review (an old notice, say) gets the closet.
-  const tab: Tab = requested === 'review' && !isAdmin ? 'closet' : requested
+  // A non-admin sent to an admin tab (an old notice, say) gets the closet.
+  const adminOnly = TABS.some((t) => t.id === requested && 'adminOnly' in t)
+  const tab: Tab = adminOnly && !isAdmin ? 'closet' : requested
   const setTab = (next: Tab) => navigate({ search: { tab: next === 'closet' ? undefined : next } })
   return [tab, setTab] as const
 }
@@ -89,13 +83,14 @@ export function GearPage() {
   useDocumentTitle('My Gear')
   const isAdmin = useIsAdmin()
   const [tab, setTab] = useGearTab(isAdmin)
-  const reviewCount = useReviewCount()
+  // The Catalog tab counts what needs review, not the whole catalog.
+  const needsReview = useNeedsReviewCount()
   const [adding, setAdding] = useState(false)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
   const { data: items, isLoading, isError } = useGearItems()
   const { data: loadouts } = useLoadouts()
   const counts = loadoutCounts(loadouts ?? [])
-  const tabCounts: Record<Tab, number | undefined> = { closet: items?.filter((i) => !i.retired).length, loadouts: loadouts?.length, review: reviewCount }
+  const tabCounts: Record<Tab, number | undefined> = { closet: items?.filter((i) => !i.retired).length, loadouts: loadouts?.length, catalog: needsReview || undefined }
   // Looked up by id so the dialog shows the latest copy after a save.
   const openItem = items?.find((item) => item._id === openItemId)
 
@@ -119,7 +114,7 @@ export function GearPage() {
           <ClosetView items={items} isLoading={isLoading} isError={isError} loadoutCounts={counts} onOpen={(item) => setOpenItemId(item._id)} onAdd={() => setAdding(true)} />
         )}
         {tab === 'loadouts' && <LoadoutsTab onAddGear={() => setAdding(true)} />}
-        {tab === 'review' && <ReviewView />}
+        {tab === 'catalog' && <CatalogView />}
       </div>
 
       {adding && <AddGearDialog onClose={() => setAdding(false)} onAdded={() => setAdding(false)} />}

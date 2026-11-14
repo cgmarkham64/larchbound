@@ -27,6 +27,13 @@ function detailFor(n: AppNotification): string | undefined {
   return n.tripTitle
 }
 
+/** A suggestion opens its product's review; the running count opens the catalog filtered to what needs review. */
+function reviewLink(n: AppNotification) {
+  return n.type === 'gear_suggestion' && n.productId
+    ? { tab: 'catalog' as const, product: n.productId }
+    : { tab: 'catalog' as const, status: 'review' as const }
+}
+
 function NotificationText({ notification: n, onNavigate }: { notification: AppNotification; onNavigate: () => void }) {
   return (
     <>
@@ -41,7 +48,7 @@ function NotificationText({ notification: n, onNavigate }: { notification: AppNo
         {relativeTime(n.type === 'gear_unverified' ? n.updatedAt : n.createdAt)}
       </p>
       {isGearReview(n) && (
-        <Link to="/gear" search={{ tab: 'review' }} onClick={onNavigate} className="inline-block mt-1 font-mono text-label tracking-widest uppercase text-amber hover:text-amber-hover">
+        <Link to="/gear" search={reviewLink(n)} onClick={onNavigate} className="inline-block mt-1 font-mono text-label tracking-widest uppercase text-amber hover:text-amber-hover">
           Open review →
         </Link>
       )}

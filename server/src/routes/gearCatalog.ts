@@ -8,7 +8,7 @@ import {
   optionalNote, parseAdminProductEdit, parseProductChanges, parseProductFields, requiredText,
 } from '../utils/gearProductInput'
 import {
-  approveSuggestion, createProduct, editProduct, listSuggestions, listUnverifiedProducts,
+  approveSuggestion, createProduct, editProduct, listCatalogForAdmin, listSuggestions,
   lookupForCatalog, rejectSuggestion, searchCatalog, suggestChange,
 } from '../services/gearCatalogService'
 import { requireAdmin } from '../middleware/requireAdmin'
@@ -81,8 +81,8 @@ router.post('/catalog/:id/suggestions', suggestionLimiter, asyncRoute(async (req
 
 // ─── Admin review ─────────────────────────────────────────────────────────────
 
-router.get('/unverified', requireAdmin, asyncRoute(async (_req, res) => {
-  res.json(await listUnverifiedProducts())
+router.get('/products', requireAdmin, asyncRoute(async (_req, res) => {
+  res.json(await listCatalogForAdmin())
 }))
 
 router.patch('/catalog/:id', requireAdmin, asyncRoute(async (req, res) => {

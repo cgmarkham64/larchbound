@@ -65,6 +65,9 @@ export const GEAR_INPUT_CLS = 'w-full px-3 py-2 border border-border focus:borde
 /** The gear input look for a select, leaving room for its arrow. */
 export const GEAR_SELECT_CLS = `${GEAR_INPUT_CLS} pr-8`
 
+/** A select in a toolbar row (Show, Sort, Status, Category). */
+export const TOOLBAR_SELECT_CLS = 'min-h-10 pl-2.5 pr-8 rounded-md border border-border bg-surface text-text text-body-sm'
+
 export const GEAR_LABEL_CLS = 'flex flex-col gap-1 text-body-sm text-text-mid'
 
 // Mirror the server's limits in server/src/utils/gearConstants.ts.

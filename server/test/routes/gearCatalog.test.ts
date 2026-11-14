@@ -86,11 +86,6 @@ describe('searching the catalog', () => {
     expect(await search('  ')).toEqual([])
   })
 
-  it('lists unverified products for admins only', async () => {
-    const unverified = await admin.get('/api/gear/unverified')
-    expect(unverified.body.map((p: { name: string }) => p.name)).toEqual(['Mariposa 60'])
-    expect((await as.viewer.get('/api/gear/unverified')).status).toBe(403)
-  })
 })
 
 describe('AI lookup', () => {
@@ -214,7 +209,7 @@ describe('admin review notices', () => {
 
     for (const client of [admin, admin2]) {
       expect(await noticesFor(client)).toContainEqual(expect.objectContaining({
-        type: 'gear_suggestion', fromName: USERS.viewer.name, subject: 'Gossamer Gear Mariposa 60', suggestionId: suggestion._id, read: false,
+        type: 'gear_suggestion', fromName: USERS.viewer.name, subject: 'Gossamer Gear Mariposa 60', suggestionId: suggestion._id, productId: product._id, read: false,
       }))
     }
     expect((await noticesFor(as.viewer)).length).toBe(0)
@@ -260,5 +255,25 @@ describe('admin review notices', () => {
   it('shows admins their role on /me', async () => {
     expect((await admin.get('/api/auth/me')).body.user.role).toBe('admin')
     expect((await as.owner.get('/api/auth/me')).body.user.role).toBe('user')
+  })
+})
+
+describe('the admin catalog list', () => {
+  it('lists every product A→Z with who added it and how many distinct people own it', async () => {
+    const { body: mariposa } = await addProduct(MARIPOSA)
+    await as.editor.post('/api/gear/catalog').send({ product: { brand: 'Big Agnes', name: 'Copper Spur', category: 'shelter' } })
+    await as.editor.post('/api/gear-items').send({ productId: mariposa._id, variantId: mariposa.variants[0]._id })
+    await as.editor.post('/api/gear-items').send({ productId: mariposa._id, variantId: mariposa.variants[1]._id })
+    await as.viewer.post('/api/gear-items').send({ productId: mariposa._id, variantId: mariposa.variants[0]._id })
+
+    const res = await admin.get('/api/gear/products')
+    expect(res.body.every((p: { status: string }) => p.status === 'unverified')).toBe(true)
+    expect(res.body.map((p: { name: string; owners: number; addedBy: string }) => [p.name, p.owners, p.addedBy])).toEqual([
+      ['Copper Spur', 0, USERS.editor.name], ['Mariposa 60', 2, USERS.owner.name],
+    ])
+  })
+
+  it('is admins only', async () => {
+    expect((await as.owner.get('/api/gear/products')).status).toBe(403)
   })
 })

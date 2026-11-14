@@ -3,12 +3,10 @@ import type { GearSuggestion } from '../../../lib/gearReview'
 import { relativeTime } from '../../../lib/dates'
 import { useApproveSuggestion, useRejectSuggestion } from '../../../hooks/useGearReview'
 import { useUnitSystem } from '../../../hooks/useUnitSystem'
-import { IconGearCategory, ICON_LG } from '../../icons'
 import { SaveErrorAlert } from '../SaveErrorAlert'
 import { useSaveError } from '../useSaveError'
 import { GEAR_INPUT_CLS } from '../gear.constants'
-import { describeChanges } from './review.helpers'
-import { REVIEW_CARD_CLS, REVIEW_META_CLS } from './review.constants'
+import { describeChanges } from './suggestion.helpers'
 
 function ChangeTable({ suggestion }: { suggestion: GearSuggestion }) {
   const sys = useUnitSystem()
@@ -45,28 +43,20 @@ function RejectForm({ busy, onReject, onCancel }: { busy: boolean; onReject: (no
   )
 }
 
-// One suggested correction: what it changes, why, and approve / reject.
+// One suggested correction, inside its product's review dialog: what it changes, why, and approve / reject.
 export function SuggestionCard({ suggestion }: { suggestion: GearSuggestion }) {
-  const { product } = suggestion
   const approve = useApproveSuggestion()
   const reject = useRejectSuggestion()
   const { error, run } = useSaveError()
   const [rejecting, setRejecting] = useState(false)
   const busy = approve.isPending || reject.isPending
-  const label = product ? `${product.brand} ${product.name}` : 'A product no longer in the catalog'
+  const from = suggestion.suggestedBy ?? 'Someone'
 
   return (
-    <article aria-label={`Suggestion for ${label}`} className={REVIEW_CARD_CLS}>
-      <header className="flex items-start gap-3">
-        {product && <span className="text-amber mt-0.5"><IconGearCategory category={product.category} size={ICON_LG} /></span>}
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-body">{label}</h3>
-          <p className={REVIEW_META_CLS}>
-            {suggestion.suggestedBy ?? 'Someone'} · {relativeTime(suggestion.createdAt)}
-            {product?.status === 'unverified' && ' · product unverified'}
-          </p>
-        </div>
-      </header>
+    <article aria-label={`Suggestion from ${from}`} className="flex flex-col gap-3 p-4 border border-border rounded-xl bg-surface-2/40">
+      <p className="font-mono text-label tracking-[0.08em] text-text-dim">
+        Suggested by <span className="text-text-mid">{from}</span> · {relativeTime(suggestion.createdAt)}
+      </p>
       <ChangeTable suggestion={suggestion} />
       {suggestion.note && <blockquote className="border-l-2 border-amber pl-3 text-body-sm text-text-mid italic">“{suggestion.note}”</blockquote>}
       <SaveErrorAlert error={error} />
@@ -75,7 +65,7 @@ export function SuggestionCard({ suggestion }: { suggestion: GearSuggestion }) {
         : (
           <div className="flex gap-2 justify-end">
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setRejecting(true)}>Reject…</button>
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy || !product} onClick={() => run(() => approve.mutateAsync(suggestion._id))}>
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => run(() => approve.mutateAsync(suggestion._id))}>
               {approve.isPending ? 'Approving…' : 'Approve'}
             </button>
           </div>

@@ -58,7 +58,7 @@ export function ProductEditDialog({ product, mode, onClose }: { product: GearPro
     if (Object.keys(changes).length === 0 && !verify) return setError(NOTHING_CHANGED)
     if (mode === 'suggest') {
       if (await run(() => suggest.mutateAsync({ productId: product._id, changes, note: values.note }))) setSent(true)
-    } else if (await run(() => edit.mutateAsync({ id: product._id, changes, verify }))) {
+    } else if (await run(() => edit.mutateAsync({ id: product._id, changes, status: verify ? 'verified' : undefined }))) {
       onClose()
     }
   })
