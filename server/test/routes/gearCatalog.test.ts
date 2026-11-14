@@ -352,6 +352,7 @@ describe('AI check against the maker’s specs', () => {
     expect(lastUserMessage(create)).toContain('The catalog lists these sizes: Small, Medium.')
     const [listed] = (await admin.get('/api/gear/products')).body
     expect(listed.aiCheck.verdict).toBe('differs')
+    expect(listed.specsRevision).toBe(0)
   })
 
   it('changes nothing when unsure it found the product, or when the model declines', async () => {
@@ -362,16 +363,52 @@ describe('AI check against the maker’s specs', () => {
     expect((await check()).body).toMatchObject({ verdict: 'unconfirmed', confidence: 'low', changes: {} })
   })
 
-  it('clears a saved check once the product’s fields are edited, but not when it is only verified', async () => {
-    answer({ link: MAKER_PAGE, confidence: 'high' })
+  const savedCheck = async () => (await GearProduct.findById(productId).select('+aiCheck').lean())?.aiCheck
+
+  it('keeps the suggestions an edit didn’t touch, and is gone once they’re all applied', async () => {
+    answer({ link: MAKER_PAGE, variants: [{ label: 'Small', weightGrams: 860 }], confidence: 'high' })
     const { body: saved } = await check()
     await admin.patch(`/api/gear/catalog/${productId}`).send({ status: 'verified' })
-    expect((await GearProduct.findById(productId).lean())?.aiCheck).toBeTruthy()
+    expect(Object.keys((await savedCheck())?.changes ?? {})).toEqual(['variants', 'link'])
 
-    await admin.patch(`/api/gear/catalog/${productId}`).send({ changes: saved.changes })
-    const product = await GearProduct.findById(productId).lean()
-    expect(product).toMatchObject({ link: MAKER_PAGE })
-    expect(product?.aiCheck).toBeUndefined()
+    await admin.patch(`/api/gear/catalog/${productId}`).send({ changes: { link: saved.changes.link } })
+    expect(Object.keys((await savedCheck())?.changes ?? {})).toEqual(['variants'])
+
+    await admin.patch(`/api/gear/catalog/${productId}`).send({ changes: { variants: saved.changes.variants } })
+    expect(await GearProduct.findById(productId).lean()).toMatchObject({ link: MAKER_PAGE })
+    expect(await savedCheck()).toBeUndefined()
+  })
+
+  it('never shows a saved check outside the admin catalog', async () => {
+    answer({ link: MAKER_PAGE, confidence: 'high' })
+    await check()
+    await as.editor.post('/api/gear-items').send({ productId, variantId: sizeIds[0] })
+    const [found] = (await as.viewer.get('/api/gear/catalog?q=mariposa')).body
+    const [item] = (await as.editor.get('/api/gear-items')).body
+    expect(found.aiCheck).toBeUndefined()
+    expect(item.product.aiCheck).toBeUndefined()
+  })
+
+  it('saves a check that a verify overlapped, but not one that a field edit did', async () => {
+    const during = (patch: Record<string, unknown>) => create.mockImplementation(async () => {
+      await admin.patch(`/api/gear/catalog/${productId}`).send(patch)
+      return { ...webSearchResponse(JSON.stringify({ link: MAKER_PAGE, confidence: 'high' })), stop_reason: 'end_turn', model: 'claude-sonnet-5-5', usage: CHECK_USAGE }
+    })
+    during({ status: 'verified' })
+    expect((await check()).status).toBe(200)
+
+    during({ changes: { volumeL: 60 } })
+    expect((await check()).status).toBe(409)
+  })
+
+  it('resumes a paused turn, sending the paused content back', async () => {
+    create
+      .mockResolvedValueOnce({ content: [{ type: 'server_tool_use', id: 'srvtoolu_1' }], stop_reason: 'pause_turn', model: 'claude-sonnet-5-5', usage: CHECK_USAGE })
+      .mockResolvedValueOnce({ ...webSearchResponse(JSON.stringify({ link: MAKER_PAGE, confidence: 'high' })), stop_reason: 'end_turn', model: 'claude-sonnet-5-5', usage: CHECK_USAGE })
+
+    expect((await check()).body).toMatchObject({ verdict: 'filled', changes: { link: MAKER_PAGE } })
+    expect(create).toHaveBeenCalledTimes(2)
+    expect(create.mock.lastCall?.[0].messages[1]).toEqual({ role: 'assistant', content: [{ type: 'server_tool_use', id: 'srvtoolu_1' }] })
   })
 
   it('draws on the admins’ own monthly pool, never anyone’s personal quota', async () => {

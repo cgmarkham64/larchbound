@@ -17,8 +17,9 @@ const VariantSchema = new Schema({
 
 // One entry in the catalog every LarchBound user shares. Anyone can add a
 // product (live at once, unverified); changes to it go through admin review.
-// An admin's AI check against the maker's specs. Cleared whenever the product's fields are
-// edited, so its suggested changes never apply to a product they weren't worked out for.
+// An admin's AI check against the maker's specs. An edit drops the suggestions for the fields it
+// touched (all of them on a rename), so what's left still fits the product. Admin-only, so it's
+// left out of every query unless asked for with select('+aiCheck').
 const AiCheckSchema = new Schema(
   {
     checkedAt: { type: Date, required: true },
@@ -48,7 +49,10 @@ const GearProductSchema = new Schema(
     status: { type: String, enum: PRODUCT_STATUSES, default: 'unverified', index: true },
     source: { type: String, enum: PRODUCT_SOURCES, default: 'user' },
     createdBySub: { type: String, required: true },
-    aiCheck: AiCheckSchema,
+    aiCheck: { type: AiCheckSchema, select: false },
+    // Bumped by every edit to the product's fields (not its status), so an AI check that ran
+    // through an edit isn't saved over it.
+    specsRevision: { type: Number, default: 0 },
   },
   { timestamps: true }
 )

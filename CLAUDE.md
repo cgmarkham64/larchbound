@@ -246,8 +246,9 @@ server/
     models/       # UserProfile.ts (sub, name, email, avatarUrl, preferences, role 'user'|'admin' set by hand in Atlas — upserted from JWT on every login),
                   #   Trip.ts (+ ownerSub, sharedWith[], status, planStages: Mixed), Loadout.ts (ownerSub, name, description, isDefault — one per owner by partial unique index, items[{ gearItemId, qty, use }]),
                   #   GearProduct.ts (shared catalog — brand, name, category, variants[{label, weightGrams}], sidedness/volumeL,
-                  #     status unverified|verified, brandKey + unique searchKey from utils/gearKeys.ts; aiCheck — an admin's last AI check,
-                  #     cleared whenever the product's fields are edited),
+                  #     status unverified|verified, brandKey + unique searchKey from utils/gearKeys.ts; aiCheck — an admin's last AI check, select: false
+                  #     (only the admin catalog list asks for it), trimmed by an edit to the fields it didn't touch (all gone on a
+                  #     rename); specsRevision — bumped by field edits, not status, so a check that ran through one isn't saved),
                   #   GearSuggestion.ts (proposed product changes; pending → approved/rejected by an admin),
                   #   GearItem.ts (a user's closet item — productId + variantId, or homemade; overrides, color, notes, defaultUse, retired),
                   #   JournalDay.ts (+ wildlife[], companions[]),
@@ -278,8 +279,9 @@ server/
                   #   waypoints.ts (WAYPOINT_TYPES enum mirrored from src/types + parseWaypoints validator),
                   #   aiResponse.ts (answerText + extractJsonObject + webSources for Claude web-search answers),
                   #   gearCheck.ts (compareWithCatalog — an AI check's findings vs the product: weight / size weights within 2% or 5 g,
-                  #     volume, canister type; a missing link filled in, never replaced; brand/name/category never changed; "matches" only when a spec was
-                  #     actually compared, else "unconfirmed"; low confidence → no changes; each check logs its token + search usage),
+                  #     volume within 5% (min 0.1 L), canister type; a missing link filled in, never replaced; brand/name/category never changed;
+                  #     verdict matches (a value the catalog had agrees) / differs / filled (only blanks found) / unconfirmed; low confidence →
+                  #     no changes; checkAfterEdit; the check resumes a paused web-search turn up to twice and logs each call's tokens + searches),
                   #   gearConstants.ts (GEAR_CATEGORIES — mirror in src/types — uses, limits), gearKeys.ts (catalog matching + near-duplicates),
                   #   gearVariants.ts (reconcileVariants — product size edits keep the ids closet items point at),
                   #   gearProductInput.ts / gearItemInput.ts / loadoutInput.ts / planGearInput.ts (body validators; salvageProductChanges for AI output;
@@ -351,7 +353,7 @@ docker compose.yml  # Four services on larchbound-net:
 |--------|------|-------------|
 | GET    | `/api/gear/catalog?q=` | Products whose brand + name contain every word of `q`, verified first (20 max, 60 req/min). |
 | POST   | `/api/gear/catalog` | `{ product, allowNearDuplicates?, source? }` — adds an `unverified` product (60/hour) and raises every other admin's running "to verify" notice. 409 `{ duplicates }` for same-brand look-alikes unless `allowNearDuplicates`; an exact brand + name match always 409s, including a simultaneous add that lost the race. `source` is self-reported provenance only. |
-| POST   | `/api/gear/catalog/:id/check` | **Admin.** AI check against the maker's site (`claude-sonnet-5-5`, chosen over Opus for cost; web search, server-side refusal fallback; the admins' 100/month pool) → `{ verdict: matches\|differs\|unconfirmed, confidence, changes, sources }`, also saved as the product's `aiCheck`. 409 if the product was edited during the check. Applied with `PATCH /catalog/:id`, which clears it. |
+| POST   | `/api/gear/catalog/:id/check` | **Admin.** AI check against the maker's site (`claude-sonnet-5-5`, chosen over Opus for cost; web search, server-side refusal fallback; the admins' 100/month pool) → `{ verdict: matches\|differs\|filled\|unconfirmed, confidence, changes, sources }`, also saved as the product's `aiCheck`. 409 if the product's fields were edited during the check (a verify doesn't count). Applied with `PATCH /catalog/:id`, which drops the applied fields from it. |
 | POST   | `/api/gear/catalog/lookup` | `{ query }` — AI pre-fill (web search; counts against the AI quota) → `{ product, confidence, duplicates }`. |
 | POST   | `/api/gear/catalog/:id/suggestions` | `{ changes, note? }` — propose a correction for admin review (30/hour); notifies every admin but the suggester. |
 | GET    | `/api/gear/products` | **Admin.** The whole catalog A→Z by brand, ignoring case (1000 max), each with `owners` (distinct people with it in their closet) and `addedBy` name. |

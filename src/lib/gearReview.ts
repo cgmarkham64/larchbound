@@ -38,7 +38,7 @@ export type GearSuggestion = z.infer<typeof suggestionSchema>
 
 const aiCheckSchema = z.object({
   checkedAt: z.string(),
-  verdict: z.enum(['matches', 'differs', 'unconfirmed']),
+  verdict: z.enum(['matches', 'differs', 'filled', 'unconfirmed']),
   confidence: z.enum(['high', 'medium', 'low']).catch('low'),
   /** Corrections and fill-ins from the maker's specs, ready to apply. */
   changes: changesSchema,

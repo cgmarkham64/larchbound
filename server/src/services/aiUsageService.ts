@@ -9,11 +9,17 @@ export const ADMIN_CHECK_MONTHLY_LIMIT = 100
 export const ADMIN_CHECK_USAGE_SUB = '__admin_catalog_checks__'
 
 const HTTP_TOO_MANY_REQUESTS = 429
+const HTTP_SERVICE_UNAVAILABLE = 503
 const YEAR_MONTH_LENGTH = 7 // 'YYYY-MM'.length
 const MONGO_DUPLICATE_KEY = 11000
 
 function currentYearMonth(): string {
   return new Date().toISOString().slice(0, YEAR_MONTH_LENGTH)
+}
+
+/** Throws a 503 while AI features are switched off (AI_FEATURES_ENABLED=false). */
+function assertAiEnabled(): void {
+  if (!aiFeaturesEnabled()) throw new HttpError(HTTP_SERVICE_UNAVAILABLE, 'AI features are temporarily unavailable.')
 }
 
 function aiFeaturesEnabled(): boolean {
@@ -54,9 +60,7 @@ async function releaseSlot(sub: string, yearMonth: string): Promise<void> {
 }
 
 async function reserveAiQuota(sub: string, yearMonth: string, tripId?: string): Promise<void> {
-  if (!aiFeaturesEnabled()) {
-    throw new HttpError(503, 'AI features are temporarily unavailable.')
-  }
+  assertAiEnabled()
 
   if (!(await claimSlot(sub, yearMonth, PER_USER_MONTHLY_LIMIT, tripId))) {
     throw new HttpError(
@@ -102,7 +106,7 @@ export async function withAiQuota<T>(sub: string, tripId: string | undefined, ru
 
 /** Like withAiQuota, but charged to the admins' own catalog-check pool. */
 export async function withAdminCheckQuota<T>(run: () => Promise<T>): Promise<T> {
-  if (!aiFeaturesEnabled()) throw new HttpError(503, 'AI features are temporarily unavailable.')
+  assertAiEnabled()
   const yearMonth = currentYearMonth()
   if (!(await claimSlot(ADMIN_CHECK_USAGE_SUB, yearMonth, ADMIN_CHECK_MONTHLY_LIMIT))) {
     throw new HttpError(HTTP_TOO_MANY_REQUESTS, `Admins have used all ${ADMIN_CHECK_MONTHLY_LIMIT} catalog checks for this month. Resets next month.`)

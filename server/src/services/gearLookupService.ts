@@ -11,7 +11,6 @@ const LOOKUP_MODEL = 'claude-sonnet-4-6'
 const LOOKUP_MAX_TOKENS = 1024
 const LOOKUP_MAX_SEARCHES = 3
 
-
 export interface GearLookupResult {
   /** A pre-fill for the add-gear form — the person checks it before anything is saved. */
   product: ProductChanges
@@ -108,12 +107,13 @@ function checkRequest({ brand, name, category, sizeLabels }: CheckTarget): strin
   return `Check the specs for: ${brand} ${name} (category: ${category}).${sizes}`
 }
 
-/**
- * Looks a catalog product up on the maker's site for an admin. A refusal, a cut-off answer or
- * unusable output comes back as a low-confidence empty result, not an error.
- */
-export async function checkGearProduct(target: CheckTarget): Promise<GearCheckResult> {
-  const response = await client.beta.messages.create({
+type CheckMessage = Anthropic.Beta.BetaMessage
+
+// A long web search can pause the turn (stop_reason "pause_turn"); it's resumed this many times.
+const CHECK_MAX_CONTINUATIONS = 2
+
+function requestCheck(messages: Anthropic.Beta.BetaMessageParam[]): Promise<CheckMessage> {
+  return client.beta.messages.create({
     model: CHECK_MODEL,
     max_tokens: CHECK_MAX_TOKENS,
     betas: [FALLBACK_BETA],
@@ -121,16 +121,41 @@ export async function checkGearProduct(target: CheckTarget): Promise<GearCheckRe
     output_config: { effort: CHECK_EFFORT },
     tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: CHECK_MAX_SEARCHES }],
     system: CHECK_SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: checkRequest(target) }],
+    messages,
   })
-  // What each check costs — tokens and searches, per model — readable in the logs.
+}
+
+/** What a call cost — tokens and searches, per model — readable in the logs. */
+function logUsage(response: CheckMessage): void {
   const { input_tokens, output_tokens, cache_read_input_tokens, server_tool_use } = response.usage
   logger.info({
     model: response.model, stopReason: response.stop_reason, inputTokens: input_tokens, outputTokens: output_tokens,
     cacheReadTokens: cache_read_input_tokens, webSearches: server_tool_use?.web_search_requests ?? 0,
   }, 'Gear AI check usage')
-  const sources = webSources(response.content, CHECK_MAX_SOURCES)
-  const parsed = response.stop_reason === 'end_turn' ? extractJsonObject(answerText(response.content)) : null
+}
+
+/** Every response of the check, resuming a paused turn by sending its content back unchanged. */
+async function runCheck(request: string): Promise<CheckMessage[]> {
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: request }]
+  const responses = [await requestCheck(messages)]
+  logUsage(responses[0])
+  for (let i = 0; responses[i].stop_reason === 'pause_turn' && i < CHECK_MAX_CONTINUATIONS; i++) {
+    messages.push({ role: 'assistant', content: responses[i].content })
+    responses.push(await requestCheck(messages))
+    logUsage(responses[i + 1])
+  }
+  return responses
+}
+
+/**
+ * Looks a catalog product up on the maker's site for an admin. A refusal, a cut-off answer or
+ * unusable output comes back as a low-confidence empty result, not an error.
+ */
+export async function checkGearProduct(target: CheckTarget): Promise<GearCheckResult> {
+  const responses = await runCheck(checkRequest(target))
+  const last = responses[responses.length - 1]
+  const sources = webSources(responses.flatMap((r) => r.content), CHECK_MAX_SOURCES)
+  const parsed = last.stop_reason === 'end_turn' ? extractJsonObject(answerText(last.content)) : null
   if (!parsed) return { found: {}, confidence: 'low', sources }
   return { found: salvageProductChanges(parsed), confidence: confidenceOf(parsed.confidence), sources }
 }

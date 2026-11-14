@@ -13,6 +13,7 @@ import { changeGroups, pickChanges, sourceLabel, type ChangeGroup, type ChangeKe
 const VERDICTS: Record<AiCheck['verdict'], { label: string; tone: string }> = {
   matches: { label: "Matches the maker's specs", tone: 'text-pine' },
   differs: { label: "Differs from the maker's specs", tone: 'text-amber' },
+  filled: { label: "Found the maker's specs for what the catalog is missing", tone: 'text-pine' },
   unconfirmed: { label: "Couldn't confirm it on the maker's site — check it by hand", tone: 'text-text-mid' },
 }
 const META_CLS = 'font-mono text-label tracking-[0.08em] text-text-dim'
@@ -81,26 +82,31 @@ function CheckResult({ product, check, onApplied }: { product: CatalogProduct; c
 export function AiCheckPanel({ product }: { product: CatalogProduct }) {
   const check = useCheckCatalogProduct()
   const { error, run } = useSaveError()
-  // Applying clears the saved check, so the panel says what just happened.
+  // What the last Apply did — applying all of a check's changes clears it, so this says so. Reset by a new check.
   const [applied, setApplied] = useState<number | null>(null)
   const saved = product.aiCheck
+  const runCheck = () => {
+    setApplied(null)
+    return run(() => check.mutateAsync(product._id).then(() => undefined), "The check didn't finish — try again.")
+  }
 
   return (
     <section aria-label="AI check" className="flex flex-col gap-3 p-4 border border-border rounded-xl bg-surface-2/40">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-heading text-sub font-bold inline-flex items-center gap-2"><IconSparkle /> AI check</h3>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={check.isPending} onClick={() => run(() => check.mutateAsync(product._id).then(() => undefined), "The check didn't finish — try again.")}>
+        <button type="button" className="btn btn-ghost btn-sm" disabled={check.isPending} onClick={runCheck}>
           {check.isPending ? 'Checking…' : saved ? 'Check again' : 'Check with AI'}
         </button>
       </div>
       <SaveErrorAlert error={error} />
+      {applied !== null && !check.isPending && (
+        <p className="text-fine text-pine">Applied {applied === 1 ? '1 change' : `${applied} changes`} from the maker's specs. Verify it when you're happy.</p>
+      )}
       {check.isPending ? (
         <MoonLoader label="Reading the maker's site — this can take a minute." />
       ) : saved ? (
         <CheckResult key={saved.checkedAt} product={product} check={saved} onApplied={setApplied} />
-      ) : applied !== null ? (
-        <p className="text-fine text-pine">Applied {applied === 1 ? '1 change' : `${applied} changes`} from the maker's specs. Verify it when you're happy.</p>
-      ) : (
+      ) : applied === null && (
         <p className="text-fine text-text-mid">Looks it up on the maker's site, compares the specs, and fills in anything the catalog is missing. Nothing changes until you apply it.</p>
       )}
     </section>
