@@ -8,19 +8,20 @@
 
 import { MongoMemoryServer } from 'mongodb-memory-server-core'
 import { MONGO_VERSION } from '../test/mongoVersion'
+import { DB_NAME, MONGO_HOST, MONGO_PORT } from '../../e2e/e2e.constants'
 
-const E2E_DB_NAME = 'larchbound-e2e'
 const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const
 
 async function main() {
-  const mongod = await MongoMemoryServer.create({ binary: { version: MONGO_VERSION } })
+  // A known port, so specs can set an admin role directly (e2e/catalog.ts).
+  const mongod = await MongoMemoryServer.create({ binary: { version: MONGO_VERSION }, instance: { ip: MONGO_HOST, port: MONGO_PORT } })
   for (const signal of SHUTDOWN_SIGNALS) {
     process.once(signal, () => {
       mongod.stop().finally(() => process.exit(0))
     })
   }
   // index.ts reads MONGODB_URI when it loads, so set it before importing.
-  process.env.MONGODB_URI = mongod.getUri(E2E_DB_NAME)
+  process.env.MONGODB_URI = mongod.getUri(DB_NAME)
   await import('../src/index')
 }
 
