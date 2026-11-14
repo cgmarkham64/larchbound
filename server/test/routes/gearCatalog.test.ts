@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../src/app'
 import { GearProduct } from '../../src/models/GearProduct'
 import { Notification } from '../../src/models/Notification'
+import { AiUsage } from '../../src/models/AiUsage'
+import { ADMIN_CHECK_MONTHLY_LIMIT, ADMIN_CHECK_USAGE_SUB } from '../../src/services/aiUsageService'
 import { UserProfile } from '../../src/models/UserProfile'
-import { webSearchResponse } from '../anthropic'
+import { lastUserMessage, webSearchResponse } from '../anthropic'
 import { authed, setupTestDb, tokenFor } from '../helpers'
 import { clientsFor, USERS } from '../fixtures'
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }))
-vi.mock('@anthropic-ai/sdk', () => ({ default: class { messages = { create } } }))
+vi.mock('@anthropic-ai/sdk', () => ({ default: class { messages = { create }; beta = { messages: { create } } } }))
 
 setupTestDb()
 
@@ -314,5 +316,113 @@ describe('the admin catalog list', () => {
   it('is admins only', async () => {
     expect((await as.owner.get('/api/gear/products')).status).toBe(403)
     expect((await as.owner.get('/api/gear/review-count')).status).toBe(403)
+  })
+})
+
+describe('AI check against the maker’s specs', () => {
+  let productId: string
+  let sizeIds: string[]
+  beforeEach(async () => {
+    vi.stubEnv('AI_FEATURES_ENABLED', 'true')
+    create.mockReset()
+    const { body } = await addProduct(MARIPOSA)
+    productId = body._id
+    sizeIds = body.variants.map((v: { _id: string }) => v._id)
+  })
+
+  const answer = (found: Record<string, unknown>, stop_reason = 'end_turn') =>
+    create.mockResolvedValue({ ...webSearchResponse(JSON.stringify(found)), stop_reason, model: 'claude-sonnet-5-5', usage: CHECK_USAGE })
+  const check = () => admin.post(`/api/gear/catalog/${productId}/check`)
+  const MAKER_PAGE = 'https://www.gossamergear.com/products/mariposa-60'
+  const CHECK_USAGE = { input_tokens: 12_000, output_tokens: 800, cache_read_input_tokens: 0, server_tool_use: { web_search_requests: 2, web_fetch_requests: 0 } }
+
+  it('saves corrections and fill-ins, asking the current Sonnet with a refusal fallback', async () => {
+    answer({ link: MAKER_PAGE, variants: [{ label: 'Small', weightGrams: 860 }, { label: 'Medium', weightGrams: 940 }], volumeL: 60, confidence: 'high' })
+
+    const res = await check()
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({
+      verdict: 'differs', confidence: 'high', checkedBySub: ADMIN.sub,
+      changes: { link: MAKER_PAGE, volumeL: 60, variants: [{ id: sizeIds[0], label: 'Small', weightGrams: 860 }, { id: sizeIds[1], label: 'Medium', weightGrams: 938 }] },
+    })
+    expect(create.mock.lastCall?.[0]).toMatchObject({
+      model: 'claude-sonnet-5-5', fallbacks: 'default', betas: ['server-side-fallback-2026-07-01'],
+      tools: [{ type: 'web_search_20260209' }],
+    })
+    expect(lastUserMessage(create)).toContain('The catalog lists these sizes: Small, Medium.')
+    const [listed] = (await admin.get('/api/gear/products')).body
+    expect(listed.aiCheck.verdict).toBe('differs')
+    expect(listed.specsRevision).toBe(0)
+  })
+
+  it('changes nothing when unsure it found the product, or when the model declines', async () => {
+    answer({ variants: [{ label: 'Small', weightGrams: 700 }], confidence: 'low' })
+    expect((await check()).body).toMatchObject({ verdict: 'unconfirmed', changes: {} })
+
+    answer({ variants: [{ label: 'Small', weightGrams: 700 }], confidence: 'high' }, 'refusal')
+    expect((await check()).body).toMatchObject({ verdict: 'unconfirmed', confidence: 'low', changes: {} })
+  })
+
+  const savedCheck = async () => (await GearProduct.findById(productId).select('+aiCheck').lean())?.aiCheck
+
+  it('keeps the suggestions an edit didn’t touch, and is gone once they’re all applied', async () => {
+    answer({ link: MAKER_PAGE, variants: [{ label: 'Small', weightGrams: 860 }], confidence: 'high' })
+    const { body: saved } = await check()
+    await admin.patch(`/api/gear/catalog/${productId}`).send({ status: 'verified' })
+    expect(Object.keys((await savedCheck())?.changes ?? {})).toEqual(['variants', 'link'])
+
+    await admin.patch(`/api/gear/catalog/${productId}`).send({ changes: { link: saved.changes.link } })
+    expect(Object.keys((await savedCheck())?.changes ?? {})).toEqual(['variants'])
+
+    await admin.patch(`/api/gear/catalog/${productId}`).send({ changes: { variants: saved.changes.variants } })
+    expect(await GearProduct.findById(productId).lean()).toMatchObject({ link: MAKER_PAGE })
+    expect(await savedCheck()).toBeUndefined()
+  })
+
+  it('never shows a saved check outside the admin catalog', async () => {
+    answer({ link: MAKER_PAGE, confidence: 'high' })
+    await check()
+    await as.editor.post('/api/gear-items').send({ productId, variantId: sizeIds[0] })
+    const [found] = (await as.viewer.get('/api/gear/catalog?q=mariposa')).body
+    const [item] = (await as.editor.get('/api/gear-items')).body
+    expect(found.aiCheck).toBeUndefined()
+    expect(item.product.aiCheck).toBeUndefined()
+  })
+
+  it('saves a check that a verify overlapped, but not one that a field edit did', async () => {
+    const during = (patch: Record<string, unknown>) => create.mockImplementation(async () => {
+      await admin.patch(`/api/gear/catalog/${productId}`).send(patch)
+      return { ...webSearchResponse(JSON.stringify({ link: MAKER_PAGE, confidence: 'high' })), stop_reason: 'end_turn', model: 'claude-sonnet-5-5', usage: CHECK_USAGE }
+    })
+    during({ status: 'verified' })
+    expect((await check()).status).toBe(200)
+
+    during({ changes: { volumeL: 60 } })
+    expect((await check()).status).toBe(409)
+  })
+
+  it('resumes a paused turn, sending the paused content back', async () => {
+    create
+      .mockResolvedValueOnce({ content: [{ type: 'server_tool_use', id: 'srvtoolu_1' }], stop_reason: 'pause_turn', model: 'claude-sonnet-5-5', usage: CHECK_USAGE })
+      .mockResolvedValueOnce({ ...webSearchResponse(JSON.stringify({ link: MAKER_PAGE, confidence: 'high' })), stop_reason: 'end_turn', model: 'claude-sonnet-5-5', usage: CHECK_USAGE })
+
+    expect((await check()).body).toMatchObject({ verdict: 'filled', changes: { link: MAKER_PAGE } })
+    expect(create).toHaveBeenCalledTimes(2)
+    expect(create.mock.lastCall?.[0].messages[1]).toEqual({ role: 'assistant', content: [{ type: 'server_tool_use', id: 'srvtoolu_1' }] })
+  })
+
+  it('draws on the admins’ own monthly pool, never anyone’s personal quota', async () => {
+    answer({ link: MAKER_PAGE, confidence: 'high' })
+    await check()
+    expect(await AiUsage.findOne({ sub: ADMIN_CHECK_USAGE_SUB }).lean()).toMatchObject({ count: 1 })
+    expect((await admin.get('/api/ai-usage')).body.used).toBe(0)
+
+    await AiUsage.updateOne({ sub: ADMIN_CHECK_USAGE_SUB }, { count: ADMIN_CHECK_MONTHLY_LIMIT })
+    expect((await check()).status).toBe(429)
+  })
+
+  it('is admins only', async () => {
+    expect((await as.owner.post(`/api/gear/catalog/${productId}/check`)).status).toBe(403)
+    expect(create).not.toHaveBeenCalled()
   })
 })

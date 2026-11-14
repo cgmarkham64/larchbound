@@ -4,7 +4,7 @@ import { catalogComparator, catalogWeightText, filterCatalog, nextCatalogSort } 
 
 const product = (fields: Partial<CatalogProduct>): CatalogProduct => ({
   _id: fields.name ?? 'p', brand: 'Brand', name: 'Name', category: 'pack', link: null, weightGrams: null, variants: [],
-  sidedness: null, volumeL: null, status: 'unverified', source: 'user', createdAt: '2026-11-01T00:00:00Z', owners: 0, addedBy: null,
+  sidedness: null, volumeL: null, status: 'unverified', source: 'user', createdAt: '2026-11-01T00:00:00Z', owners: 0, addedBy: null, aiCheck: null,
   ...fields,
 })
 

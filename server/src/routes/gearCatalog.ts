@@ -8,7 +8,7 @@ import {
   optionalNote, parseAdminProductEdit, parseProductChanges, parseProductFields, requiredText,
 } from '../utils/gearProductInput'
 import {
-  approveSuggestion, countNeedingReview, createProduct, editProduct, listCatalogForAdmin, listSuggestions,
+  approveSuggestion, checkProductWithAi, countNeedingReview, createProduct, editProduct, listCatalogForAdmin, listSuggestions,
   lookupForCatalog, rejectSuggestion, searchCatalog, suggestChange,
 } from '../services/gearCatalogService'
 import { requireAdmin } from '../middleware/requireAdmin'
@@ -83,6 +83,11 @@ router.post('/catalog/:id/suggestions', suggestionLimiter, asyncRoute(async (req
 
 router.get('/products', requireAdmin, asyncRoute(async (_req, res) => {
   res.json(await listCatalogForAdmin())
+}))
+
+// An AI check against the maker's specs — saved on the product, applied by a separate PATCH.
+router.post('/catalog/:id/check', requireAdmin, asyncRoute(async (req, res) => {
+  res.json(await checkProductWithAi(req.user, req.params.id as string))
 }))
 
 // The Catalog tab's badge — one count, not the whole catalog.

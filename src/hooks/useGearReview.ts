@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  approveSuggestion, editCatalogProduct, fetchCatalog, fetchNeedsReviewCount, fetchSuggestions, rejectSuggestion, suggestCorrection,
-  type GearSuggestion, type ProductChanges, type ProductStatus,
+  approveSuggestion, checkCatalogProduct, editCatalogProduct, fetchCatalog, fetchNeedsReviewCount, fetchSuggestions, rejectSuggestion, suggestCorrection,
+  type CatalogProduct, type GearSuggestion, type ProductChanges, type ProductStatus,
 } from '../lib/gearReview'
 import { useAuthStore } from '../store/auth'
 
@@ -17,7 +17,7 @@ export function useSuggestionQueue() {
 
 /** The whole catalog, for the admin Catalog tab. Under the review key, so every review refreshes it. */
 export function useAdminCatalog() {
-  return useQuery({ queryKey: [...REVIEW_KEY, 'catalog'], queryFn: fetchCatalog, enabled: useIsAdmin() })
+  return useQuery({ queryKey: CATALOG_KEY, queryFn: fetchCatalog, enabled: useIsAdmin() })
 }
 
 /** Pending suggestions grouped by the product they'd change. */
@@ -57,6 +57,22 @@ export function useEditCatalogProduct() {
     mutationFn: ({ id, changes, status }: { id: string; changes?: ProductChanges; status?: ProductStatus }) =>
       editCatalogProduct(id, { changes, status }),
     onSuccess: afterReview,
+  })
+}
+
+const CATALOG_KEY = [...REVIEW_KEY, 'catalog']
+
+/**
+ * An AI check of one product. Its result goes straight into the cached catalog. After a failure the
+ * catalog reloads instead: a request cut off on the way back (a gateway timeout) may still have saved one.
+ */
+export function useCheckCatalogProduct() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: checkCatalogProduct,
+    onSuccess: (aiCheck, productId) => qc.setQueryData<CatalogProduct[]>(CATALOG_KEY, (products) =>
+      products?.map((p) => (p._id === productId ? { ...p, aiCheck } : p))),
+    onError: () => qc.invalidateQueries({ queryKey: CATALOG_KEY }),
   })
 }
 
