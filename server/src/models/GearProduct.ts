@@ -1,9 +1,10 @@
 import { Schema, model } from 'mongoose'
 import {
-  GEAR_CATEGORIES, SIDEDNESS, PRODUCT_STATUSES, PRODUCT_SOURCES,
+  AI_CONFIDENCES, GEAR_CATEGORIES, SIDEDNESS, PRODUCT_STATUSES, PRODUCT_SOURCES,
   MAX_PRODUCT_NAME_LENGTH, MAX_BRAND_LENGTH, MAX_LINK_LENGTH, MAX_VARIANT_LABEL_LENGTH,
   MAX_WEIGHT_GRAMS, MAX_VOLUME_LITERS,
 } from '../utils/gearConstants'
+import { CHECK_VERDICTS } from '../utils/gearCheck'
 
 const weight = { type: Number, min: 0, max: MAX_WEIGHT_GRAMS }
 
@@ -16,6 +17,21 @@ const VariantSchema = new Schema({
 
 // One entry in the catalog every LarchBound user shares. Anyone can add a
 // product (live at once, unverified); changes to it go through admin review.
+// An admin's AI check against the maker's specs. Cleared whenever the product's fields are
+// edited, so its suggested changes never apply to a product they weren't worked out for.
+const AiCheckSchema = new Schema(
+  {
+    checkedAt: { type: Date, required: true },
+    checkedBySub: { type: String, required: true },
+    verdict: { type: String, enum: CHECK_VERDICTS, required: true },
+    confidence: { type: String, enum: AI_CONFIDENCES, required: true },
+    // A ProductChanges, built by compareWithCatalog and re-validated when applied.
+    changes: { type: Schema.Types.Mixed, default: {} },
+    sources: { type: [{ _id: false, url: String, title: String }], default: [] },
+  },
+  { _id: false },
+)
+
 const GearProductSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: MAX_PRODUCT_NAME_LENGTH },
@@ -32,6 +48,7 @@ const GearProductSchema = new Schema(
     status: { type: String, enum: PRODUCT_STATUSES, default: 'unverified', index: true },
     source: { type: String, enum: PRODUCT_SOURCES, default: 'user' },
     createdBySub: { type: String, required: true },
+    aiCheck: AiCheckSchema,
   },
   { timestamps: true }
 )

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  approveSuggestion, editCatalogProduct, fetchCatalog, fetchNeedsReviewCount, fetchSuggestions, rejectSuggestion, suggestCorrection,
+  approveSuggestion, checkCatalogProduct, editCatalogProduct, fetchCatalog, fetchNeedsReviewCount, fetchSuggestions, rejectSuggestion, suggestCorrection,
   type GearSuggestion, type ProductChanges, type ProductStatus,
 } from '../lib/gearReview'
 import { useAuthStore } from '../store/auth'
@@ -58,6 +58,12 @@ export function useEditCatalogProduct() {
       editCatalogProduct(id, { changes, status }),
     onSuccess: afterReview,
   })
+}
+
+/** An AI check of one product; its result is saved on the product, so the catalog reloads. */
+export function useCheckCatalogProduct() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: checkCatalogProduct, onSuccess: () => qc.invalidateQueries({ queryKey: REVIEW_KEY }) })
 }
 
 export function useSuggestCorrection() {

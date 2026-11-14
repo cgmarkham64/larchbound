@@ -12,6 +12,7 @@ import { GEAR_CATEGORY_LABELS } from '../gear.constants'
 import { STATUS_TONES } from './catalogTable.helpers'
 import { StatusToggle } from './StatusToggle'
 import { SuggestionCard } from './SuggestionCard'
+import { AiCheckPanel } from './AiCheckPanel'
 
 const META_CLS = 'font-mono text-label tracking-[0.08em] text-text-dim'
 
@@ -61,6 +62,7 @@ export function CatalogProductDialog({ product, suggestions, onClose }: { produc
         <div className="overflow-y-auto px-5.5 py-5 flex flex-col gap-4">
           <ProductFacts product={product} />
           <SaveErrorAlert error={error} />
+          <AiCheckPanel product={product} />
           {suggestions.length > 0 && (
             <section aria-label="Suggested corrections" className="flex flex-col gap-3">
               <h3 className="font-heading text-sub font-bold">Suggested {suggestions.length === 1 ? 'correction' : `corrections (${suggestions.length})`}</h3>

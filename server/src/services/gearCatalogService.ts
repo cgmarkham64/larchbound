@@ -9,8 +9,9 @@ import { droppedVariantIds, reconcileVariants } from '../utils/gearVariants'
 import { parseProductChanges } from '../utils/gearProductInput'
 import type { ProductChanges, ProductFields } from '../utils/gearProductInput'
 import type { ProductSource, ProductStatus, SuggestionStatus } from '../utils/gearConstants'
-import { withAiQuota } from './aiUsageService'
-import { lookupGearProduct } from './gearLookupService'
+import { compareWithCatalog } from '../utils/gearCheck'
+import { withAdminCheckQuota, withAiQuota } from './aiUsageService'
+import { checkGearProduct, lookupGearProduct } from './gearLookupService'
 import {
   clearSuggestionNotices, noticeNewSuggestion, raiseUnverifiedNotices, refreshUnverifiedNotices, type Actor,
 } from './gearReviewNoticeService'
@@ -177,6 +178,8 @@ export async function editProduct(productId: string, changes: ProductChanges, st
   }
   product.set(fields)
   product.set(keysFor(product))
+  // An AI check's suggestions were worked out for the product as it was.
+  if (Object.keys(changes).length > 0) product.set('aiCheck', undefined)
   const wasUnverified = product.status === 'unverified'
   if (statusChange) product.set('status', statusChange.status)
   await saveProduct(product)
@@ -218,4 +221,21 @@ export async function rejectSuggestion(adminSub: string, suggestionId: string, r
 export async function countNeedingReview(): Promise<number> {
   const suggested = await GearSuggestion.distinct('productId', { status: 'pending' })
   return GearProduct.countDocuments({ $or: [{ status: 'unverified' }, { _id: { $in: suggested } }] })
+}
+
+/**
+ * An admin's AI check of a product against its maker's specs, saved on the product: a verdict,
+ * the corrections and fill-ins to apply, and the pages it read. Charged to the admins' own pool.
+ */
+export async function checkProductWithAi(admin: Actor, productId: string) {
+  const product = await GearProduct.findById(productId).lean()
+  if (!product) throw new HttpError(404, 'Product not found')
+  const target = { brand: product.brand, name: product.name, category: product.category, sizeLabels: product.variants.map((v) => v.label) }
+  const result = await withAdminCheckQuota(() => checkGearProduct(target))
+  const { verdict, changes } = compareWithCatalog(product, result.found, result.confidence !== 'low')
+  const aiCheck = { checkedAt: new Date(), checkedBySub: admin.sub, verdict, confidence: result.confidence, changes, sources: result.sources }
+  // Saved only if nobody edited the product during the check — its changes were worked out for this version.
+  const saved = await GearProduct.updateOne({ _id: productId, updatedAt: product.updatedAt }, { $set: { aiCheck } })
+  if (saved.matchedCount === 0) throw new HttpError(409, 'The product changed while it was being checked — check it again')
+  return aiCheck
 }

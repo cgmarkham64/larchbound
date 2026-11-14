@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../src/app'
 import { GearProduct } from '../../src/models/GearProduct'
 import { Notification } from '../../src/models/Notification'
+import { AiUsage } from '../../src/models/AiUsage'
+import { ADMIN_CHECK_MONTHLY_LIMIT, ADMIN_CHECK_USAGE_SUB } from '../../src/services/aiUsageService'
 import { UserProfile } from '../../src/models/UserProfile'
-import { webSearchResponse } from '../anthropic'
+import { lastUserMessage, webSearchResponse } from '../anthropic'
 import { authed, setupTestDb, tokenFor } from '../helpers'
 import { clientsFor, USERS } from '../fixtures'
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }))
-vi.mock('@anthropic-ai/sdk', () => ({ default: class { messages = { create } } }))
+vi.mock('@anthropic-ai/sdk', () => ({ default: class { messages = { create }; beta = { messages: { create } } } }))
 
 setupTestDb()
 
@@ -314,5 +316,75 @@ describe('the admin catalog list', () => {
   it('is admins only', async () => {
     expect((await as.owner.get('/api/gear/products')).status).toBe(403)
     expect((await as.owner.get('/api/gear/review-count')).status).toBe(403)
+  })
+})
+
+describe('AI check against the maker’s specs', () => {
+  let productId: string
+  let sizeIds: string[]
+  beforeEach(async () => {
+    vi.stubEnv('AI_FEATURES_ENABLED', 'true')
+    create.mockReset()
+    const { body } = await addProduct(MARIPOSA)
+    productId = body._id
+    sizeIds = body.variants.map((v: { _id: string }) => v._id)
+  })
+
+  const answer = (found: Record<string, unknown>, stop_reason = 'end_turn') =>
+    create.mockResolvedValue({ ...webSearchResponse(JSON.stringify(found)), stop_reason })
+  const check = () => admin.post(`/api/gear/catalog/${productId}/check`)
+  const MAKER_PAGE = 'https://www.gossamergear.com/products/mariposa-60'
+
+  it('saves corrections and fill-ins, asking the current Sonnet with a refusal fallback', async () => {
+    answer({ link: MAKER_PAGE, variants: [{ label: 'Small', weightGrams: 860 }, { label: 'Medium', weightGrams: 940 }], volumeL: 60, confidence: 'high' })
+
+    const res = await check()
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({
+      verdict: 'differs', confidence: 'high', checkedBySub: ADMIN.sub,
+      changes: { link: MAKER_PAGE, volumeL: 60, variants: [{ id: sizeIds[0], label: 'Small', weightGrams: 860 }, { id: sizeIds[1], label: 'Medium', weightGrams: 938 }] },
+    })
+    expect(create.mock.lastCall?.[0]).toMatchObject({
+      model: 'claude-sonnet-5-5', fallbacks: 'default', betas: ['server-side-fallback-2026-07-01'],
+      tools: [{ type: 'web_search_20260209' }],
+    })
+    expect(lastUserMessage(create)).toContain('The catalog lists these sizes: Small, Medium.')
+    const [listed] = (await admin.get('/api/gear/products')).body
+    expect(listed.aiCheck.verdict).toBe('differs')
+  })
+
+  it('changes nothing when unsure it found the product, or when the model declines', async () => {
+    answer({ variants: [{ label: 'Small', weightGrams: 700 }], confidence: 'low' })
+    expect((await check()).body).toMatchObject({ verdict: 'unconfirmed', changes: {} })
+
+    answer({ variants: [{ label: 'Small', weightGrams: 700 }], confidence: 'high' }, 'refusal')
+    expect((await check()).body).toMatchObject({ verdict: 'unconfirmed', confidence: 'low', changes: {} })
+  })
+
+  it('clears a saved check once the product’s fields are edited, but not when it is only verified', async () => {
+    answer({ link: MAKER_PAGE, confidence: 'high' })
+    const { body: saved } = await check()
+    await admin.patch(`/api/gear/catalog/${productId}`).send({ status: 'verified' })
+    expect((await GearProduct.findById(productId).lean())?.aiCheck).toBeTruthy()
+
+    await admin.patch(`/api/gear/catalog/${productId}`).send({ changes: saved.changes })
+    const product = await GearProduct.findById(productId).lean()
+    expect(product).toMatchObject({ link: MAKER_PAGE })
+    expect(product?.aiCheck).toBeUndefined()
+  })
+
+  it('draws on the admins’ own monthly pool, never anyone’s personal quota', async () => {
+    answer({ link: MAKER_PAGE, confidence: 'high' })
+    await check()
+    expect(await AiUsage.findOne({ sub: ADMIN_CHECK_USAGE_SUB }).lean()).toMatchObject({ count: 1 })
+    expect((await admin.get('/api/ai-usage')).body.used).toBe(0)
+
+    await AiUsage.updateOne({ sub: ADMIN_CHECK_USAGE_SUB }, { count: ADMIN_CHECK_MONTHLY_LIMIT })
+    expect((await check()).status).toBe(429)
+  })
+
+  it('is admins only', async () => {
+    expect((await as.owner.post(`/api/gear/catalog/${productId}/check`)).status).toBe(403)
+    expect(create).not.toHaveBeenCalled()
   })
 })

@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { answerText, extractJsonObject } from '../utils/aiResponse'
+import { answerText, extractJsonObject, webSources, type WebSource } from '../utils/aiResponse'
 import { salvageProductChanges, type ProductChanges } from '../utils/gearProductInput'
-import { GEAR_CATEGORIES } from '../utils/gearConstants'
+import { AI_CONFIDENCES, GEAR_CATEGORIES, type AiConfidence } from '../utils/gearConstants'
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -10,13 +10,11 @@ const LOOKUP_MODEL = 'claude-sonnet-4-6'
 const LOOKUP_MAX_TOKENS = 1024
 const LOOKUP_MAX_SEARCHES = 3
 
-const CONFIDENCES = ['high', 'medium', 'low'] as const
-type Confidence = (typeof CONFIDENCES)[number]
 
 export interface GearLookupResult {
   /** A pre-fill for the add-gear form — the person checks it before anything is saved. */
   product: ProductChanges
-  confidence: Confidence
+  confidence: AiConfidence
 }
 
 const LOOKUP_SYSTEM_PROMPT = `You look up backpacking gear specs for a hiking app's shared gear catalog.
@@ -39,8 +37,8 @@ Weights are in grams: the manufacturer's listed weight for the item as sold (not
 "minimum trail weight"). Leave out any field you can't find rather than guessing.
 Use "low" confidence if you aren't sure this is the product the person meant.`
 
-function confidenceOf(value: unknown): Confidence {
-  return CONFIDENCES.find((c) => c === value) ?? 'low'
+function confidenceOf(value: unknown): AiConfidence {
+  return AI_CONFIDENCES.find((c) => c === value) ?? 'low'
 }
 
 /** AI pre-fill for a product that isn't in the catalog yet. Unusable output comes back empty, not as an error. */
@@ -56,4 +54,76 @@ export async function lookupGearProduct(query: string): Promise<GearLookupResult
   const parsed = extractJsonObject(answerText(response.content))
   if (!parsed) return { product: {}, confidence: 'low' }
   return { product: salvageProductChanges(parsed), confidence: confidenceOf(parsed.confidence) }
+}
+
+// ─── Admin catalog check ──────────────────────────────────────────────────────
+
+// The current Sonnet, chosen over Opus for cost: the check mostly finds the maker's page and reads
+// numbers off it, and every change it suggests waits for an admin to apply it.
+const CHECK_MODEL = 'claude-sonnet-5-5'
+// Thinking shares max_tokens with the answer, so this leaves it room.
+const CHECK_MAX_TOKENS = 16_000
+const CHECK_EFFORT = 'medium'
+const CHECK_MAX_SEARCHES = 4
+const CHECK_MAX_SOURCES = 5
+// Sonnet 5.5 takes only the 'default' fallback form, and only on the Claude API (not Bedrock or Vertex).
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01'
+
+const CHECK_SYSTEM_PROMPT = `You check one product in a hiking app's shared gear catalog against its manufacturer's specs.
+Find the manufacturer's own product page for the exact product named; use a retailer only when the manufacturer lists nothing.
+
+Respond with ONLY a JSON object, no prose:
+{
+  "link": "the manufacturer's product page URL",
+  "weightGrams": number — only when the product comes in one size,
+  "variants": [{ "label": "size name", "weightGrams": number }] — one per size the manufacturer lists; when the catalog's
+    size names are given, use those names for the sizes they match,
+  "volumeL": number — packs and food storage only, or how much a water bottle/bladder holds,
+  "sidedness": "hard" | "soft" — food storage only (canisters are hard, bear bags soft),
+  "confidence": "high" | "medium" | "low"
+}
+
+Weights are in grams: the manufacturer's listed weight for the item as sold (not a stripped
+"minimum trail weight"). Leave out any field you can't find rather than guessing.
+Use "low" confidence if you can't find this exact product, or aren't sure the page is the same model.`
+
+/** The product being checked, as the catalog has it. */
+export interface CheckTarget {
+  brand: string
+  name: string
+  category: string
+  sizeLabels: string[]
+}
+
+export interface GearCheckResult {
+  /** The manufacturer's specs, validated field by field — anything unusable is left out. */
+  found: ProductChanges
+  confidence: AiConfidence
+  sources: WebSource[]
+}
+
+function checkRequest({ brand, name, category, sizeLabels }: CheckTarget): string {
+  const sizes = sizeLabels.length ? `\nThe catalog lists these sizes: ${sizeLabels.join(', ')}.` : ''
+  return `Check the specs for: ${brand} ${name} (category: ${category}).${sizes}`
+}
+
+/**
+ * Looks a catalog product up on the maker's site for an admin. A refusal, a cut-off answer or
+ * unusable output comes back as a low-confidence empty result, not an error.
+ */
+export async function checkGearProduct(target: CheckTarget): Promise<GearCheckResult> {
+  const response = await client.beta.messages.create({
+    model: CHECK_MODEL,
+    max_tokens: CHECK_MAX_TOKENS,
+    betas: [FALLBACK_BETA],
+    fallbacks: 'default',
+    output_config: { effort: CHECK_EFFORT },
+    tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: CHECK_MAX_SEARCHES }],
+    system: CHECK_SYSTEM_PROMPT,
+    messages: [{ role: 'user', content: checkRequest(target) }],
+  })
+  const sources = webSources(response.content, CHECK_MAX_SOURCES)
+  const parsed = response.stop_reason === 'end_turn' ? extractJsonObject(answerText(response.content)) : null
+  if (!parsed) return { found: {}, confidence: 'low', sources }
+  return { found: salvageProductChanges(parsed), confidence: confidenceOf(parsed.confidence), sources }
 }

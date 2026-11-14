@@ -36,12 +36,25 @@ const suggestionSchema = z.object({
 
 export type GearSuggestion = z.infer<typeof suggestionSchema>
 
+const aiCheckSchema = z.object({
+  checkedAt: z.string(),
+  verdict: z.enum(['matches', 'differs', 'unconfirmed']),
+  confidence: z.enum(['high', 'medium', 'low']).catch('low'),
+  /** Corrections and fill-ins from the maker's specs, ready to apply. */
+  changes: changesSchema,
+  sources: z.array(z.object({ url: z.string(), title: z.string().catch('') })).catch([]),
+})
+
+/** An admin's AI check of a product against its maker's specs. */
+export type AiCheck = z.infer<typeof aiCheckSchema>
+
 const catalogProductSchema = gearProductSchema.extend({
   source: z.enum(['user', 'ai']).catch('user'),
   createdAt: z.string().catch(''),
   /** How many people have it in their closet. */
   owners: z.number().catch(0),
   addedBy: z.string().nullish().transform((v) => v ?? null),
+  aiCheck: aiCheckSchema.nullish().catch(null).transform((v) => v ?? null),
 })
 
 /** A product as the admin Catalog table shows it. */
@@ -83,6 +96,12 @@ export async function approveSuggestion(id: string): Promise<void> {
 
 export async function rejectSuggestion(id: string, note: string): Promise<void> {
   await api.post(`/api/gear/suggestions/${id}/reject`, note.trim() ? { note: note.trim() } : {})
+}
+
+/** Looks the product up on its maker's site and saves the result on it — charged to the admins' monthly checks. */
+export async function checkCatalogProduct(id: string): Promise<AiCheck> {
+  const { data } = await api.post<unknown>(`/api/gear/catalog/${id}/check`)
+  return aiCheckSchema.parse(data)
 }
 
 export type ProductStatus = GearProduct['status']

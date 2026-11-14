@@ -20,6 +20,9 @@ export const SIDEDNESS = ['hard', 'soft'] as const
 export type Sidedness = (typeof SIDEDNESS)[number]
 
 export const PRODUCT_STATUSES = ['unverified', 'verified'] as const
+/** How sure an AI lookup or check is that it found the right product. */
+export const AI_CONFIDENCES = ['high', 'medium', 'low'] as const
+export type AiConfidence = (typeof AI_CONFIDENCES)[number]
 export const PRODUCT_SOURCES = ['user', 'ai'] as const
 export const SUGGESTION_STATUSES = ['pending', 'approved', 'rejected'] as const
 

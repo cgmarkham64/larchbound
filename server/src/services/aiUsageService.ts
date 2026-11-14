@@ -3,6 +3,10 @@ import { HttpError } from '../utils/routeHelpers'
 import { maxBetaUsers, capExemptEmails } from './betaCapService'
 
 export const PER_USER_MONTHLY_LIMIT = 20
+// Admins' catalog checks share one pool of their own, so reviewing the catalog never spends
+// anyone's personal allowance or the shared beta quota. A usage row keyed by this sentinel.
+export const ADMIN_CHECK_MONTHLY_LIMIT = 100
+export const ADMIN_CHECK_USAGE_SUB = '__admin_catalog_checks__'
 
 const HTTP_TOO_MANY_REQUESTS = 429
 const YEAR_MONTH_LENGTH = 7 // 'YYYY-MM'.length
@@ -80,15 +84,30 @@ async function releaseAiQuota(sub: string, yearMonth: string): Promise<void> {
  * reached the model but returned unusable output should resolve (not throw) to stay
  * charged.
  */
-export async function withAiQuota<T>(sub: string, tripId: string | undefined, run: () => Promise<T>): Promise<T> {
-  const yearMonth = currentYearMonth()
-  await reserveAiQuota(sub, yearMonth, tripId)
+/** Runs `run`, handing the reserved slot back with `release` if it throws. */
+async function chargedRun<T>(run: () => Promise<T>, release: () => Promise<void>): Promise<T> {
   try {
     return await run()
   } catch (err) {
-    await releaseAiQuota(sub, yearMonth)
+    await release()
     throw err
   }
+}
+
+export async function withAiQuota<T>(sub: string, tripId: string | undefined, run: () => Promise<T>): Promise<T> {
+  const yearMonth = currentYearMonth()
+  await reserveAiQuota(sub, yearMonth, tripId)
+  return chargedRun(run, () => releaseAiQuota(sub, yearMonth))
+}
+
+/** Like withAiQuota, but charged to the admins' own catalog-check pool. */
+export async function withAdminCheckQuota<T>(run: () => Promise<T>): Promise<T> {
+  if (!aiFeaturesEnabled()) throw new HttpError(503, 'AI features are temporarily unavailable.')
+  const yearMonth = currentYearMonth()
+  if (!(await claimSlot(ADMIN_CHECK_USAGE_SUB, yearMonth, ADMIN_CHECK_MONTHLY_LIMIT))) {
+    throw new HttpError(HTTP_TOO_MANY_REQUESTS, `Admins have used all ${ADMIN_CHECK_MONTHLY_LIMIT} catalog checks for this month. Resets next month.`)
+  }
+  return chargedRun(run, () => releaseSlot(ADMIN_CHECK_USAGE_SUB, yearMonth))
 }
 
 export interface AiUsageSummary {
