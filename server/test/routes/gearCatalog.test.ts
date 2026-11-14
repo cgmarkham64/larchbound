@@ -331,9 +331,10 @@ describe('AI check against the maker’s specs', () => {
   })
 
   const answer = (found: Record<string, unknown>, stop_reason = 'end_turn') =>
-    create.mockResolvedValue({ ...webSearchResponse(JSON.stringify(found)), stop_reason })
+    create.mockResolvedValue({ ...webSearchResponse(JSON.stringify(found)), stop_reason, model: 'claude-sonnet-5-5', usage: CHECK_USAGE })
   const check = () => admin.post(`/api/gear/catalog/${productId}/check`)
   const MAKER_PAGE = 'https://www.gossamergear.com/products/mariposa-60'
+  const CHECK_USAGE = { input_tokens: 12_000, output_tokens: 800, cache_read_input_tokens: 0, server_tool_use: { web_search_requests: 2, web_fetch_requests: 0 } }
 
   it('saves corrections and fill-ins, asking the current Sonnet with a refusal fallback', async () => {
     answer({ link: MAKER_PAGE, variants: [{ label: 'Small', weightGrams: 860 }, { label: 'Medium', weightGrams: 940 }], volumeL: 60, confidence: 'high' })

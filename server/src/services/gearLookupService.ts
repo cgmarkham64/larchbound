@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { answerText, extractJsonObject, webSources, type WebSource } from '../utils/aiResponse'
 import { salvageProductChanges, type ProductChanges } from '../utils/gearProductInput'
 import { AI_CONFIDENCES, GEAR_CATEGORIES, type AiConfidence } from '../utils/gearConstants'
+import { logger } from '../utils/logger'
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -122,6 +123,12 @@ export async function checkGearProduct(target: CheckTarget): Promise<GearCheckRe
     system: CHECK_SYSTEM_PROMPT,
     messages: [{ role: 'user', content: checkRequest(target) }],
   })
+  // What each check costs — tokens and searches, per model — readable in the logs.
+  const { input_tokens, output_tokens, cache_read_input_tokens, server_tool_use } = response.usage
+  logger.info({
+    model: response.model, stopReason: response.stop_reason, inputTokens: input_tokens, outputTokens: output_tokens,
+    cacheReadTokens: cache_read_input_tokens, webSearches: server_tool_use?.web_search_requests ?? 0,
+  }, 'Gear AI check usage')
   const sources = webSources(response.content, CHECK_MAX_SOURCES)
   const parsed = response.stop_reason === 'end_turn' ? extractJsonObject(answerText(response.content)) : null
   if (!parsed) return { found: {}, confidence: 'low', sources }

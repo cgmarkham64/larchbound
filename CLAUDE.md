@@ -278,7 +278,8 @@ server/
                   #   waypoints.ts (WAYPOINT_TYPES enum mirrored from src/types + parseWaypoints validator),
                   #   aiResponse.ts (answerText + extractJsonObject + webSources for Claude web-search answers),
                   #   gearCheck.ts (compareWithCatalog — an AI check's findings vs the product: weight / size weights within 2% or 5 g,
-                  #     volume, canister type; a missing link filled in, never replaced; brand/name/category never changed; low confidence → no changes),
+                  #     volume, canister type; a missing link filled in, never replaced; brand/name/category never changed; "matches" only when a spec was
+                  #     actually compared, else "unconfirmed"; low confidence → no changes; each check logs its token + search usage),
                   #   gearConstants.ts (GEAR_CATEGORIES — mirror in src/types — uses, limits), gearKeys.ts (catalog matching + near-duplicates),
                   #   gearVariants.ts (reconcileVariants — product size edits keep the ids closet items point at),
                   #   gearProductInput.ts / gearItemInput.ts / loadoutInput.ts / planGearInput.ts (body validators; salvageProductChanges for AI output;

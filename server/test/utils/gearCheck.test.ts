@@ -36,6 +36,14 @@ describe('compareWithCatalog', () => {
       .toEqual({ verdict: 'differs', changes: { sidedness: 'hard' } })
   })
 
+  it('only calls it a match when a spec was actually compared, though a link is still filled in', () => {
+    expect(compareWithCatalog(PACK, { link: 'https://gossamergear.com/other' }, true)).toEqual({ verdict: 'unconfirmed', changes: {} })
+    expect(compareWithCatalog(TENT, { link: 'https://durstongear.com/x-mid-2' }, true)).toEqual({
+      verdict: 'unconfirmed', changes: { link: 'https://durstongear.com/x-mid-2' },
+    })
+    expect(compareWithCatalog(PACK, { volumeL: 60.4 }, true)).toEqual({ verdict: 'matches', changes: {} })
+  })
+
   it('changes nothing when the check isn’t sure it found this product, or found nothing', () => {
     expect(compareWithCatalog(TENT, { weightGrams: 900 }, false)).toEqual({ verdict: 'unconfirmed', changes: {} })
     expect(compareWithCatalog(TENT, {}, true)).toEqual({ verdict: 'unconfirmed', changes: {} })
