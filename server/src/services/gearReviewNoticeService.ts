@@ -14,12 +14,14 @@ export interface Actor {
   name: string
 }
 
+const senderOf = (actor: Actor) => ({ fromSub: actor.sub, fromName: actor.name })
+
 async function adminSubs(): Promise<string[]> {
   const admins = await UserProfile.find({ role: ADMIN_ROLE }).select('sub').lean()
   return admins.map((admin) => admin.sub)
 }
 
-/** A notice never fails the change that caused it — the work still shows on the Review tab. */
+/** A notice never fails the change that caused it — the work still shows on the Catalog tab. */
 async function bestEffort(what: string, work: () => Promise<unknown>): Promise<void> {
   try {
     await work()
@@ -39,7 +41,7 @@ export function noticeNewSuggestion(actor: Actor, { suggestionId, productId, pro
   return bestEffort('new suggestion', async () => {
     const recipients = (await adminSubs()).filter((sub) => sub !== actor.sub)
     await Notification.insertMany(recipients.map((toSub) => ({
-      toSub, fromSub: actor.sub, fromName: actor.name, type: GEAR_SUGGESTION_NOTICE, suggestionId, productId, subject: productLabel,
+      toSub, ...senderOf(actor), type: GEAR_SUGGESTION_NOTICE, suggestionId, productId, subject: productLabel,
     })))
   })
 }
@@ -53,34 +55,45 @@ function unverifiedCount(): Promise<number> {
   return GearProduct.countDocuments({ status: 'unverified' })
 }
 
-/** Raises (or creates) one admin's running notice as unread with the new count. */
-async function raiseSummary(toSub: string, actor: Actor, count: number): Promise<void> {
+/**
+ * Raises (or creates) one admin's running notice: unread, and new again — the bell sorts and pages by
+ * createdAt, so an old notice raised in place would sink below newer ones, or off the end of the list.
+ */
+async function raiseSummary(toSub: string, actor: Actor): Promise<void> {
   const filter = { toSub, type: GEAR_UNVERIFIED_NOTICE }
-  const update = { $set: { count, read: false, fromSub: actor.sub, fromName: actor.name } }
+  const now = new Date()
+  const update = { $set: { read: false, createdAt: now, updatedAt: now, ...senderOf(actor) } }
+  // Straight to the driver: Mongoose treats createdAt as immutable and keeps the old one on an update or upsert.
   try {
-    await Notification.updateOne(filter, update, { upsert: true })
+    await Notification.collection.updateOne(filter, update, { upsert: true })
   } catch (err) {
-    // A simultaneous add created it first — update that one instead.
+    // A simultaneous raise created it first — update that one instead.
     if (!isDuplicateKeyError(err)) throw err
-    await Notification.updateOne(filter, update)
+    await Notification.collection.updateOne(filter, update)
   }
 }
 
-/** A product was added unverified. The person who added it only gets their count kept right, not a fresh alert. */
-export function noticeNewUnverified(actor: Actor): Promise<void> {
-  return bestEffort('new unverified product', async () => {
-    const [admins, count] = await Promise.all([adminSubs(), unverifiedCount()])
-    await Promise.all(admins.map((toSub) => (toSub === actor.sub
-      ? Notification.updateOne({ toSub, type: GEAR_UNVERIFIED_NOTICE }, { $set: { count } })
-      : raiseSummary(toSub, actor, count))))
+/** Every running notice gets the current count, quietly — not unread, not newer. None are left once it's 0. */
+async function setUnverifiedCount(): Promise<void> {
+  const count = await unverifiedCount()
+  if (count === 0) await Notification.deleteMany({ type: GEAR_UNVERIFIED_NOTICE })
+  else await Notification.updateMany({ type: GEAR_UNVERIFIED_NOTICE }, { $set: { count } }, { timestamps: false })
+}
+
+/**
+ * A product became unverified — added, or an admin sent it back. Every other admin is alerted; the
+ * person who did it isn't. The count is read after the raise, so whichever of two simultaneous
+ * changes finishes last writes the true total.
+ */
+export function raiseUnverifiedNotices(actor: Actor): Promise<void> {
+  return bestEffort('raising the unverified count', async () => {
+    const recipients = (await adminSubs()).filter((sub) => sub !== actor.sub)
+    await Promise.all(recipients.map((toSub) => raiseSummary(toSub, actor)))
+    await setUnverifiedCount()
   })
 }
 
-/** After a product's status changes: a quiet count update, or gone once nothing's waiting. */
+/** After a product is verified: a quiet count update, or gone once nothing's waiting. */
 export function refreshUnverifiedNotices(): Promise<void> {
-  return bestEffort('refreshing the unverified count', async () => {
-    const count = await unverifiedCount()
-    if (count === 0) await Notification.deleteMany({ type: GEAR_UNVERIFIED_NOTICE })
-    else await Notification.updateMany({ type: GEAR_UNVERIFIED_NOTICE }, { $set: { count } }, { timestamps: false })
-  })
+  return bestEffort('refreshing the unverified count', setUnverifiedCount)
 }

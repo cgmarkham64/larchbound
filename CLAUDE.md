@@ -205,7 +205,7 @@ src/
                   #     writes the cache first, saves run one at a time, reload after a failure; usePackLoadout; useGearParty),
                   #   useGear.ts (useGearItems + create/update/delete patching the closet cache — or refetching if it never loaded; useCatalogSearch, useCatalogLookup, useCreateCatalogProduct;
                   #     deleting an item refetches loadouts),
-                  #   useGearReview.ts (useIsAdmin, useSuggestionQueue, usePendingSuggestions (by product), useNeedsReviewCount, useAdminCatalog, approve/reject/edit — each refreshes the queue, closet, catalog
+                  #   useGearReview.ts (useIsAdmin, useSuggestionQueue, usePendingSuggestions (by product), useNeedsReviewCount (GET /review-count), useAdminCatalog, approve/reject/edit — each refreshes the queue, closet, catalog
                   #     search and notifications; useSuggestCorrection),
                   #   useLoadouts.ts (useLoadouts, useSaveLoadout — writes the edit to the cache synchronously, then saves; saves run one at
                   #     a time in order (one mutation scope, since each sends the whole item list); after a failure the list reloads once
@@ -263,8 +263,9 @@ server/
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
                   #   food.ts (trip-targets — no AI: the meal dialog is manual entry only), aiUsage.ts (GET / — per-user quota summary)
     services/     # (selected) gearReviewNoticeService.ts — admin notices: one per suggestion (deleted for every admin once any reviews it),
-                  #     one running unverified count per admin (raised unread on a new product, never for the admin who added it; quietly
-                  #     recounted on verify, deleted at 0). Best effort — a failed notice is logged, never fails the change
+                  #     one running unverified count per admin (raised unread and re-dated — written via the driver, since Mongoose keeps
+                  #     createdAt immutable — when a product is added or sent back to unverified, never for the admin who did it; the count
+                  #     is re-read after the raise; quietly recounted on verify, deleted at 0). Best effort — a failed notice is logged, never fails the change
     utils/        # logger.ts (pino — JSON in prod, pino-pretty in dev; toError), lifecycleLogging.ts (process + Mongo events),
                   #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*; clientErrorFor maps
                   #     Mongoose cast/validation errors → 400 and duplicate keys → 409, so bad input never logs as a 500), clientErrorReport.ts,
@@ -346,8 +347,9 @@ docker compose.yml  # Four services on larchbound-net:
 | POST   | `/api/gear/catalog` | `{ product, allowNearDuplicates?, source? }` — adds an `unverified` product (60/hour) and raises every other admin's running "to verify" notice. 409 `{ duplicates }` for same-brand look-alikes unless `allowNearDuplicates`; an exact brand + name match always 409s, including a simultaneous add that lost the race. `source` is self-reported provenance only. |
 | POST   | `/api/gear/catalog/lookup` | `{ query }` — AI pre-fill (web search; counts against the AI quota) → `{ product, confidence, duplicates }`. |
 | POST   | `/api/gear/catalog/:id/suggestions` | `{ changes, note? }` — propose a correction for admin review (30/hour); notifies every admin but the suggester. |
-| GET    | `/api/gear/products` | **Admin.** The whole catalog A→Z by brand (1000 max), each with `owners` (distinct people with it in their closet) and `addedBy` name. |
-| PATCH  | `/api/gear/catalog/:id` | **Admin.** `{ changes?, status? }` — edit and/or verify a product (a status change recounts the unverified notices). Closet items point at variant ids, so sizes keep their id (sent, or matched by label — `utils/gearVariants.ts`); ids from another product 400, and removing a size someone owns 400s. |
+| GET    | `/api/gear/products` | **Admin.** The whole catalog A→Z by brand, ignoring case (1000 max), each with `owners` (distinct people with it in their closet) and `addedBy` name. |
+| GET    | `/api/gear/review-count` | **Admin.** `{ needsReview }` — products unverified or with a pending suggestion; the Catalog tab's count. |
+| PATCH  | `/api/gear/catalog/:id` | **Admin.** `{ changes?, status? }` — edit and/or verify a product (verifying recounts the unverified notices; sending a verified one back to `unverified` alerts the other admins). Closet items point at variant ids, so sizes keep their id (sent, or matched by label — `utils/gearVariants.ts`); ids from another product 400, and removing a size someone owns 400s. |
 | GET    | `/api/gear/suggestions?status=` | **Admin.** Suggestions (default `pending`), oldest first, each with its `product` and `suggestedBy` name. |
 | POST   | `/api/gear/suggestions/:id/approve` · `/reject` | **Admin.** Approve applies the changes for everyone; reject takes an optional `note`. Either deletes the suggestion's notice for every admin (a failed approve keeps it). |
 

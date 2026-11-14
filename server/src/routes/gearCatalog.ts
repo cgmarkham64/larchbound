@@ -8,7 +8,7 @@ import {
   optionalNote, parseAdminProductEdit, parseProductChanges, parseProductFields, requiredText,
 } from '../utils/gearProductInput'
 import {
-  approveSuggestion, createProduct, editProduct, listCatalogForAdmin, listSuggestions,
+  approveSuggestion, countNeedingReview, createProduct, editProduct, listCatalogForAdmin, listSuggestions,
   lookupForCatalog, rejectSuggestion, searchCatalog, suggestChange,
 } from '../services/gearCatalogService'
 import { requireAdmin } from '../middleware/requireAdmin'
@@ -85,9 +85,14 @@ router.get('/products', requireAdmin, asyncRoute(async (_req, res) => {
   res.json(await listCatalogForAdmin())
 }))
 
+// The Catalog tab's badge — one count, not the whole catalog.
+router.get('/review-count', requireAdmin, asyncRoute(async (_req, res) => {
+  res.json({ needsReview: await countNeedingReview() })
+}))
+
 router.patch('/catalog/:id', requireAdmin, asyncRoute(async (req, res) => {
   const { changes, status } = parseAdminProductEdit(req.body)
-  res.json(await editProduct(req.params.id as string, changes, status))
+  res.json(await editProduct(req.params.id as string, changes, status && { status, by: req.user }))
 }))
 
 router.get('/suggestions', requireAdmin, asyncRoute(async (req, res) => {

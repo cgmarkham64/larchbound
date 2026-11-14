@@ -137,12 +137,12 @@ router.put('/me/avatar', asyncRoute(async (req, res) => {
 
 router.delete('/me/avatar', asyncRoute(async (req, res) => {
   const { sub, name, email } = req.user
-  await UserProfile.findOneAndUpdate(
+  const profile = await UserProfile.findOneAndUpdate(
     { sub },
     { $unset: { avatarUrl: '' }, $set: { name, email } },
-    { upsert: true }
+    { upsert: true, new: true }
   )
-  res.json({ user: formatUserResponse(sub, email, name) })
+  res.json({ user: formatUserResponse(sub, email, name, profile) })
 }))
 
 router.put('/me/preferences', asyncRoute(async (req, res) => {

@@ -12,7 +12,7 @@ import type { ProductSource, ProductStatus, SuggestionStatus } from '../utils/ge
 import { withAiQuota } from './aiUsageService'
 import { lookupGearProduct } from './gearLookupService'
 import {
-  clearSuggestionNotices, noticeNewSuggestion, noticeNewUnverified, refreshUnverifiedNotices, type Actor,
+  clearSuggestionNotices, noticeNewSuggestion, raiseUnverifiedNotices, refreshUnverifiedNotices, type Actor,
 } from './gearReviewNoticeService'
 
 const SEARCH_RESULT_LIMIT = 20
@@ -22,6 +22,8 @@ const SAME_BRAND_SCAN_LIMIT = 200
 const SUGGESTION_LIST_LIMIT = 100
 // The whole catalog for the admin table — far more than it holds today; the client says when it's cut off.
 export const ADMIN_CATALOG_LIMIT = 1000
+// Brand order ignoring case, so a user-typed "big agnes" sorts with "Big Agnes", not after every capital.
+const CASE_INSENSITIVE = { locale: 'en', strength: 2 }
 
 function keysFor({ brand, name }: { brand: string; name: string }) {
   return { brandKey: brandKey(brand), searchKey: searchKey(brand, name) }
@@ -73,7 +75,7 @@ export async function createProduct(actor: Actor, fields: ProductFields, { sourc
   if (duplicates.length > 0) return { created: false as const, duplicates }
   try {
     const product = await insertProduct(actor.sub, fields, source)
-    await noticeNewUnverified(actor)
+    await raiseUnverifiedNotices(actor)
     return { created: true as const, product }
   } catch (err) {
     if (!isDuplicateKeyError(err)) throw err
@@ -130,7 +132,7 @@ async function ownerCounts(): Promise<Map<string, number>> {
 
 /** Every catalog product A→Z by brand, with who added it and how many people own it — the admin Catalog tab. */
 export async function listCatalogForAdmin() {
-  const products = await GearProduct.find().sort({ brand: 1, name: 1 }).limit(ADMIN_CATALOG_LIMIT).lean()
+  const products = await GearProduct.find().collation(CASE_INSENSITIVE).sort({ brand: 1, name: 1 }).limit(ADMIN_CATALOG_LIMIT).lean()
   const [owners, names] = await Promise.all([ownerCounts(), namesBySub(products.map((p) => p.createdBySub))])
   return products.map((p) => ({ ...p, owners: owners.get(String(p._id)) ?? 0, addedBy: names.get(p.createdBySub) ?? null }))
 }
@@ -152,8 +154,19 @@ async function saveProduct(product: { save: () => Promise<unknown> }): Promise<v
   }
 }
 
-/** Applies field changes and/or a new status (an admin verifying a product), keeping size ids. */
-export async function editProduct(productId: string, changes: ProductChanges, status?: ProductStatus) {
+/** An admin setting a product's status — verifying it, or sending it back for review. */
+interface StatusChange {
+  status: ProductStatus
+  by: Actor
+}
+
+/** Sending a verified product back alerts the other admins; anything else just recounts. */
+function noticeStatusChange(wasUnverified: boolean, { status, by }: StatusChange): Promise<void> {
+  return status === 'unverified' && !wasUnverified ? raiseUnverifiedNotices(by) : refreshUnverifiedNotices()
+}
+
+/** Applies field changes and/or a new status, keeping size ids. */
+export async function editProduct(productId: string, changes: ProductChanges, statusChange?: StatusChange) {
   const product = await GearProduct.findById(productId)
   if (!product) throw new HttpError(404, 'Product not found')
   const { variants, ...fields } = changes
@@ -164,9 +177,10 @@ export async function editProduct(productId: string, changes: ProductChanges, st
   }
   product.set(fields)
   product.set(keysFor(product))
-  if (status) product.set('status', status)
+  const wasUnverified = product.status === 'unverified'
+  if (statusChange) product.set('status', statusChange.status)
   await saveProduct(product)
-  if (status) await refreshUnverifiedNotices()
+  if (statusChange) await noticeStatusChange(wasUnverified, statusChange)
   return product.toObject()
 }
 
@@ -198,4 +212,10 @@ export async function rejectSuggestion(adminSub: string, suggestionId: string, r
   const suggestion = await claimPending(suggestionId, { status: 'rejected', reviewedBySub: adminSub, ...(reviewNote ? { reviewNote } : {}) })
   await clearSuggestionNotices(suggestionId)
   return suggestion
+}
+
+/** How many products need an admin: unverified, or with a suggestion waiting — the Catalog tab's count. */
+export async function countNeedingReview(): Promise<number> {
+  const suggested = await GearSuggestion.distinct('productId', { status: 'pending' })
+  return GearProduct.countDocuments({ $or: [{ status: 'unverified' }, { _id: { $in: suggested } }] })
 }

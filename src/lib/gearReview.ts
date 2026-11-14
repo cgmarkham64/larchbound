@@ -71,6 +71,12 @@ export async function fetchCatalog(): Promise<CatalogProduct[]> {
   return z.array(catalogProductSchema).parse(data)
 }
 
+/** How many products need review — the Catalog tab's count, without loading the catalog. */
+export async function fetchNeedsReviewCount(): Promise<number> {
+  const { data } = await api.get<unknown>('/api/gear/review-count')
+  return z.object({ needsReview: z.number() }).parse(data).needsReview
+}
+
 export async function approveSuggestion(id: string): Promise<void> {
   await api.post(`/api/gear/suggestions/${id}/approve`)
 }

@@ -26,11 +26,15 @@ function sizesChanged(before: Size[], after: Size[]): boolean {
     size.label.trim() !== before[i].label || size.weight.trim() !== before[i].weight || size.variantId !== before[i].variantId)
 }
 
-/** A size for the API — keeping its saved grams unless its weight box was changed (the box shows a rounded copy). */
+/**
+ * A size for the API, keeping its saved grams unless a new weight was typed: the box shows a rounded
+ * copy, and a box left blank keeps the weight too — a cleared box never wipes a size's weight.
+ */
 function toVariant(size: Size, product: GearProduct, sys: UnitSystem): NonNullable<ProductChanges['variants']>[number] {
   const saved = product.variants.find((v) => v._id === size.variantId)
-  const weightKept = saved && size.weight.trim() === gramsToText(saved.weightGrams, sys)
-  const weightGrams = weightKept ? (saved.weightGrams ?? undefined) : textToGrams(size.weight, sys)
+  const typed = size.weight.trim()
+  const weightKept = saved && (typed === '' || typed === gramsToText(saved.weightGrams, sys))
+  const weightGrams = weightKept ? (saved.weightGrams ?? undefined) : textToGrams(typed, sys)
   return {
     ...(size.variantId ? { id: size.variantId } : {}),
     label: size.label.trim(),

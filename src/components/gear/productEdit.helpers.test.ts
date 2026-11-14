@@ -35,4 +35,11 @@ describe('productChanges', () => {
   it('never clears a field that was blanked', () => {
     expect(productChanges(PRODUCT, before, { ...before, volumeL: '' }, 'imperial')).toEqual({})
   })
+
+  it('keeps a size’s weight when its box is cleared, even alongside another size edit', () => {
+    const sizes = [{ ...before.sizes[0], weight: '' }, { ...before.sizes[1], label: 'M' }]
+    expect(productChanges(PRODUCT, before, { ...before, sizes }, 'imperial').variants).toEqual([
+      { id: 'v1', label: 'Small', weightGrams: 918 }, { id: 'v2', label: 'M', weightGrams: 938 },
+    ])
+  })
 })

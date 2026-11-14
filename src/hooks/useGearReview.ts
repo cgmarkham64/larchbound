@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  approveSuggestion, editCatalogProduct, fetchCatalog, fetchSuggestions, needsReview, rejectSuggestion, suggestCorrection,
+  approveSuggestion, editCatalogProduct, fetchCatalog, fetchNeedsReviewCount, fetchSuggestions, rejectSuggestion, suggestCorrection,
   type GearSuggestion, type ProductChanges, type ProductStatus,
 } from '../lib/gearReview'
 import { useAuthStore } from '../store/auth'
@@ -28,13 +28,9 @@ export function usePendingSuggestions(): Map<string, GearSuggestion[]> {
   return byProduct
 }
 
-/** Products that are unverified or have a suggestion waiting — the Catalog tab's count, once both have loaded. */
+/** Products that are unverified or have a suggestion waiting — the Catalog tab's count, from the server. */
 export function useNeedsReviewCount(): number | undefined {
-  const { data: products } = useAdminCatalog()
-  const { data: suggestions } = useSuggestionQueue()
-  if (!products || !suggestions) return undefined
-  const suggested = new Set(suggestions.map((s) => s.productId))
-  return products.filter((p) => needsReview(p, suggested)).length
+  return useQuery({ queryKey: [...REVIEW_KEY, 'count'], queryFn: fetchNeedsReviewCount, enabled: useIsAdmin() }).data
 }
 
 /** A review changes the queue, maybe what every closet shows, and clears the admins' notices. */

@@ -31,18 +31,18 @@ export const DEFAULT_CATALOG_SORT: CatalogSort = { column: 'brand', dir: 'asc' }
 // Numbers biggest first, and the newest additions first.
 const NUMERIC_COLUMNS: ReadonlySet<CatalogColumn> = new Set(['weight', 'owners', 'added'])
 
-/** Its one weight, or the lightest size's — what the Weight column sorts by. */
-function lightestGrams(product: CatalogProduct): number | null {
+/** Its lightest and heaviest weight: its one weight, or across the sizes that have one. Null when nothing's weighed. */
+function weightRange(product: CatalogProduct): { min: number; max: number } | null {
+  if (product.variants.length === 0) return product.weightGrams == null ? null : { min: product.weightGrams, max: product.weightGrams }
   const weights = product.variants.flatMap((v) => (v.weightGrams == null ? [] : [v.weightGrams]))
-  if (product.variants.length === 0) return product.weightGrams
-  return weights.length ? Math.min(...weights) : null
+  return weights.length ? { min: Math.min(...weights), max: Math.max(...weights) } : null
 }
 
 /** One weight, or the range across its sizes: "918–938 g". */
 export function catalogWeightText(product: CatalogProduct, sys: UnitSystem): string {
-  const weights = product.variants.flatMap((v) => (v.weightGrams == null ? [] : [v.weightGrams]))
-  if (product.variants.length === 0 || weights.length === 0) return fmtItemWeight(product.weightGrams, sys)
-  const [min, max] = [Math.min(...weights), Math.max(...weights)]
+  const range = weightRange(product)
+  if (!range) return fmtItemWeight(null, sys)
+  const { min, max } = range
   return min === max ? fmtItemWeight(min, sys) : `${toDisplayItemWeight(min, sys)}–${fmtItemWeight(max, sys)}`
 }
 
@@ -51,7 +51,8 @@ function sortValue(product: CatalogProduct, column: CatalogColumn): SortValue {
     case 'name': return product.name
     case 'brand': return product.brand
     case 'category': return GEAR_CATEGORY_LABELS[product.category]
-    case 'weight': return lightestGrams(product)
+    // Sorted by the lightest size.
+    case 'weight': return weightRange(product)?.min ?? null
     case 'status': return product.status
     case 'owners': return product.owners
     case 'addedBy': return product.addedBy
