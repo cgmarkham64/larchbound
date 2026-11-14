@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { GearItem, GearItemInput } from '../../lib/gear'
@@ -13,6 +14,7 @@ import { editedOverrides, homemadeToInput, itemToMineValues, mineToInput } from 
 import { homemadeSchema, type HomemadeValues } from './gearForms.schema'
 import { useGearItemActions } from './useGearItemActions'
 import { SaveErrorAlert } from './SaveErrorAlert'
+import { ProductEditDialog } from './ProductEditDialog'
 
 function CatalogWeight({ item }: { item: GearItem }) {
   const sys = useUnitSystem()
@@ -26,11 +28,33 @@ function CatalogWeight({ item }: { item: GearItem }) {
   )
 }
 
+function ItemDialogHeader({ item, onSuggest, onClose }: { item: GearItem; onSuggest: () => void; onClose: () => void }) {
+  return (
+    <div className="flex items-start gap-3 px-5.5 py-4 border-b border-border">
+      <span className="text-amber mt-1"><IconGearCategory category={item.resolved.category} size={ICON_LG} /></span>
+      <div className="flex-1 min-w-0">
+        <div className="font-mono text-label tracking-[0.14em] uppercase text-text-dim">
+          {[item.resolved.brand ?? (item.product ? null : 'Homemade'), GEAR_CATEGORY_LABELS[item.resolved.category]].filter(Boolean).join(' · ')}
+        </div>
+        <h2 className="font-heading text-h2 font-extrabold">{item.resolved.name}</h2>
+        <CatalogWeight item={item} />
+        {item.product && (
+          <button type="button" onClick={onSuggest} className="btn-text text-fine text-amber hover:text-amber-hover mt-0.5">
+            Catalog details wrong? Suggest a correction
+          </button>
+        )}
+      </div>
+      <button type="button" aria-label="Close" onClick={onClose} className="btn btn-ghost btn-sm"><IconX /></button>
+    </div>
+  )
+}
+
 // One owned item: its own fields are editable; the catalog's are shown, not edited here.
 export function GearItemDialog({ item, loadoutCount, onClose }: { item: GearItem; loadoutCount: number; onClose: () => void }) {
   const sys = useUnitSystem()
   const { error, save, confirmDelete, confirmingDelete, setConfirmingDelete, busy, saving, deleting } = useGearItemActions(item, onClose)
   const homemade = !item.product
+  const [suggesting, setSuggesting] = useState(false)
   // Catalog items get their own name and category here too, so one schema fits both; only homemade ones send them.
   const initial = itemToMineValues(item, sys)
   const methods = useForm<HomemadeValues>({
@@ -52,17 +76,7 @@ export function GearItemDialog({ item, loadoutCount, onClose }: { item: GearItem
   return (
     <>
       <Modal label={item.resolved.name} onClose={onClose} backdropClassName="p-6 bg-(--color-scrim)" panelClassName="bg-surface border border-border-mid rounded-xl w-full max-w-150 shadow-2xl flex flex-col max-h-full">
-        <div className="flex items-start gap-3 px-5.5 py-4 border-b border-border">
-          <span className="text-amber mt-1"><IconGearCategory category={item.resolved.category} size={ICON_LG} /></span>
-          <div className="flex-1 min-w-0">
-            <div className="font-mono text-label tracking-[0.14em] uppercase text-text-dim">
-              {[item.resolved.brand ?? (homemade ? 'Homemade' : null), GEAR_CATEGORY_LABELS[item.resolved.category]].filter(Boolean).join(' · ')}
-            </div>
-            <h2 className="font-heading text-h2 font-extrabold">{item.resolved.name}</h2>
-            <CatalogWeight item={item} />
-          </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="btn btn-ghost btn-sm"><IconX /></button>
-        </div>
+        <ItemDialogHeader item={item} onSuggest={() => setSuggesting(true)} onClose={onClose} />
 
         <FormProvider {...methods}>
           <form onSubmit={methods.handleSubmit((values) => submit(values))} className="flex flex-col flex-1 min-h-0">
@@ -83,6 +97,8 @@ export function GearItemDialog({ item, loadoutCount, onClose }: { item: GearItem
           </form>
         </FormProvider>
       </Modal>
+
+      {suggesting && item.product && <ProductEditDialog product={item.product} mode="suggest" onClose={() => setSuggesting(false)} />}
 
       {confirmingDelete && (
         <ConfirmDialog

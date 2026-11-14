@@ -114,6 +114,7 @@ router.post('/:id/share', asyncRoute(async (req, res) => {
       type: 'trip_share_invite',
       tripId: trip._id.toString(),
       tripTitle: trip.title,
+      status: 'pending',
       role,
     })
   }

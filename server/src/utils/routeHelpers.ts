@@ -1,15 +1,15 @@
 import { Request, Response, RequestHandler } from 'express'
 import mongoose from 'mongoose'
-import type { UserPreferences } from '../models/UserProfile'
+import type { UserPreferences, UserRole } from '../models/UserProfile'
 import { toError } from './logger'
 
 export function formatUserResponse(
   sub: string,
   email: string,
   name: string,
-  profile?: { avatarUrl?: string | null; preferences?: UserPreferences | null } | null,
-): { id: string; email: string; name: string; avatarUrl: string | null; preferences?: UserPreferences } {
-  const base = { id: sub, email, name, avatarUrl: profile?.avatarUrl ?? null }
+  profile?: { avatarUrl?: string | null; preferences?: UserPreferences | null; role?: UserRole | null } | null,
+): { id: string; email: string; name: string; avatarUrl: string | null; role: UserRole; preferences?: UserPreferences } {
+  const base = { id: sub, email, name, avatarUrl: profile?.avatarUrl ?? null, role: profile?.role ?? 'user' }
   return profile?.preferences ? { ...base, preferences: profile.preferences } : base
 }
 

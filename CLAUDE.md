@@ -85,6 +85,7 @@ src/
                   #   gpx.ts, exif.ts, journalDays.ts, trips.ts (+ unshareTrip, leaveTrip),
                   #   users.ts (searchUsers by name/email, shareTrip),
                   #   notifications.ts (fetchNotifications, acceptInvite, declineInvite, markAllRead, dismissNotification),
+                  #   gearReview.ts (suggestCorrection; admin: fetchSuggestions (with productId, suggestedBy), fetchCatalog (+ owners, addedBy; ADMIN_CATALOG_LIMIT mirrored), needsReview (unverified or a suggestion waiting), approve/reject, editCatalogProduct — edit and/or set status),
                   #   plans.ts (createPlan, updatePlan, deletePlan — targets /api/trips; PlanRecord retired, uses Trip type),
                   #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema;
                   #     fetchTripTargets / resetTripTargets for the Preferences "update upcoming trips" offer),
@@ -95,17 +96,17 @@ src/
                   #   loadouts.ts (Zod-parsed Loadout — entries { gearItemId, qty, use }, bad ones dropped; CRUD),
                   #   units.ts (+ gear weights: grams in, fmtItemWeight oz/g, fmtTotalWeight lb/kg),
                   #   utils.ts (initials, extractApiError — shared across components),
-                  #   dates.ts (localIsoDate — the browser-local yyyy-mm-dd; never toISOString().slice(0, 10) for a calendar day),
+                  #   dates.ts (localIsoDate — the browser-local yyyy-mm-dd; never toISOString().slice(0, 10) for a calendar day; relativeTime "5m ago"),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
   routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips unless `?home` search param is set),
                   #   trips.tsx, login.tsx, register.tsx,
-                  #   map.tsx, photos.tsx, gear.tsx,
+                  #   map.tsx, photos.tsx, gear.tsx (validateSearch: ?tab=loadouts|catalog — the closet when absent; Catalog's ?status=review|verified|unverified and ?product=<id> open filtered / with that product's dialog),
                   #   plan.tsx (validateSearch for ?id= param)
   pages/          # LandingPage (public `/`), LoginPage, RegisterPage, TripsPage (`/trips`), MapPage, PhotosPage,
-                  #   GearPage (`/gear` — Closet and Loadouts tabs; Add gear + item dialogs),
+                  #   GearPage (`/gear` — Closet and Loadouts tabs, plus Catalog for admins (its count is what needs review); the tab is the ?tab= param; Add gear + item dialogs),
                   #   PlanPage (auto-creates a plan if no ?id= then renders PlanWizard),
                   #   NotFoundPage (router `defaultNotFoundComponent`; "Off trail" card in AuthLayout)
-  store/          # auth.ts (Zustand — token, user {id, email, name, avatarUrl}, updateUser, clearAuth)
+  store/          # auth.ts (Zustand — token, user {id, email, name, avatarUrl, role}, updateUser, clearAuth)
   types/          # index.ts (Trip [+ ownerSub, sharedWith: {sub,name}[], pendingInvites (owner only)], JournalDay [+ wildlife?, companions?],
                   #            AppNotification, Photo, GEAR_CATEGORIES / GearCategory + GEAR_USES (mirror server gearConstants.ts),
                   #            GpxTrack, GpxTrackEntry, Waypoint, WaypointType), auth.ts (User, AuthResponse)
@@ -127,9 +128,16 @@ src/
                   #     a product added before a failed closet save is remembered, so the retry only saves the item), CatalogSearchStep, ExistingProductStep,
                   #     NewProductStep, HomemadeStep, StepFooter,
                   #   GearItemDialog + useGearItemActions (edit own fields, retire, delete; the weight box shows a rounded copy, so the
-                  #     saved grams are only replaced when the typed text changed; Retire saves the form too), useSaveError (shared),
+                  #     saved grams are only replaced when the typed text changed; Retire saves the form too; "Suggest a correction" for catalog items), useSaveError (shared),
+                  #   ProductEditDialog (a catalog product's shared fields — mode "suggest" (+ note, "Sent for review") or "admin" (Save / Save & verify));
+                  #     productEdit.helpers.ts (product ↔ form; productChanges sends only edited fields, sizes keep their ids, blanks never clear),
+                  #   catalog/ — the admin Catalog tab, where review happens too: CatalogView (CatalogToolbar search / Status incl. "Needs review" /
+                  #     Category, a sortable CatalogTable; rows flag pending suggestions), CatalogProductDialog (a row's dialog — facts, its pending
+                  #     SuggestionCards (one row per changed field or size via suggestion.helpers describeChanges, note, Approve / Reject with an
+                  #     optional reason), Edit → ProductEditDialog, StatusToggle verify / unverify), catalogTable.helpers.ts (columns, filter, sort, weight range),
+                  #   tableSort.ts (click-to-sort columns shared by the closet and catalog tables; SortableHeader is generic over it), SearchField (toolbar search box),
                   #   MineFields / CatalogEntryFields / SizeFields / HomemadeFields (React Hook Form + useFormContext),
-                  #   gearForms.schema.ts (Zod) + gearForms.helpers.ts (form values ↔ API, weights in the user's unit), gear.constants.ts
+                  #   gearForms.schema.ts (Zod — newProductSchema, productEditSchema, CatalogValues shared by CatalogEntryFields/SizeFields) + gearForms.helpers.ts (form values ↔ API, weights in the user's unit), gear.constants.ts
                   #   loadouts/ — the Loadouts tab's three-pane builder: LoadoutsView (LoadoutList | LoadoutEditor | ClosetPicker),
                   #     LoadoutHeader (name/description edit in place, reset to the saved text after a rejected save; ★ default badge or "Make default"; delete), LoadoutTotals (base/worn/consumable tiles +
                   #     base weight bar in five WEIGHT_GROUPS), LoadoutEntryRow (use select, qty stepper), useLoadoutEdits (every edit
@@ -138,7 +146,7 @@ src/
                   #   companions always searches LarchBound users as you type; amber chip = user; auto-shares on save)
     layout/       # IconRail.tsx (nav rail — BrandMark tile header + notification bell + account avatar + sign-out),
                   #   AccountDialog.tsx (edit name, change password, upload/remove avatar),
-                  #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read),
+                  #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read; admins' gear review notices link to the Catalog — a suggestion opens its product, the running count filters to Needs review),
                   #   AuthLayout.tsx (login/register shell — snow-capped mountain + larch header with hero Wordmark,
                   #     alpine-lake footer; colours via global `--scene-*` tokens (also used by TripHeroBackground); markup mirrored in Keycloak `larchbound.ftl`),
                   #   Scenery.tsx (MountainsSvg + LakeSvg used by AuthLayout and LandingPage — the lake reflects the ranges by id, so render both)
@@ -197,6 +205,8 @@ src/
                   #     writes the cache first, saves run one at a time, reload after a failure; usePackLoadout; useGearParty),
                   #   useGear.ts (useGearItems + create/update/delete patching the closet cache — or refetching if it never loaded; useCatalogSearch, useCatalogLookup, useCreateCatalogProduct;
                   #     deleting an item refetches loadouts),
+                  #   useGearReview.ts (useIsAdmin, useSuggestionQueue, usePendingSuggestions (by product), useNeedsReviewCount (GET /review-count), useAdminCatalog, approve/reject/edit — each refreshes the queue, closet, catalog
+                  #     search and notifications; useSuggestCorrection),
                   #   useLoadouts.ts (useLoadouts, useSaveLoadout — writes the edit to the cache synchronously, then saves; saves run one at
                   #     a time in order (one mutation scope, since each sends the whole item list); after a failure the list reloads once
                   #     the queue drains. useLatestLoadout — edits build on the cache, not the last render. Create/delete reload the list)
@@ -239,7 +249,8 @@ server/
                   #   GearSuggestion.ts (proposed product changes; pending → approved/rejected by an admin),
                   #   GearItem.ts (a user's closet item — productId + variantId, or homemade; overrides, color, notes, defaultUse, retired),
                   #   JournalDay.ts (+ wildlife[], companions[]),
-                  #   Notification.ts (toSub, fromSub, fromName, type, tripId, tripTitle, read, status),
+                  #   Notification.ts (toSub, fromSub, fromName, type, read; trip types: tripId, tripTitle, status (set explicitly — no default), role;
+                  #     gear_suggestion: suggestionId, productId, subject; gear_unverified: count — one per admin by partial unique index),
                   #   AiUsage.ts (sub, yearMonth, count, tripId? — per-user rows + a GLOBAL_USAGE_SUB sentinel row for the global monthly ceiling),
                   #   PlanFood.ts (tripId, sub, data — each person's own Food stage; unique per trip+sub)
                   #   PlanGear.ts (tripId, sub, sourceLoadoutId/Name, items[] — each person's own pack; name/category/weight frozen when packed;
@@ -251,6 +262,10 @@ server/
                   #   journalDays.ts, journalScan.ts,
                   #   users.ts (GET /search?q=), notifications.ts (GET, POST accept/decline, DELETE, PATCH read-all),
                   #   food.ts (trip-targets — no AI: the meal dialog is manual entry only), aiUsage.ts (GET / — per-user quota summary)
+    services/     # (selected) gearReviewNoticeService.ts — admin notices: one per suggestion (deleted for every admin once any reviews it),
+                  #     one running unverified count per admin (raised unread and re-dated — written via the driver, since Mongoose keeps
+                  #     createdAt immutable — when a product is added or sent back to unverified, never for the admin who did it; the count
+                  #     is re-read after the raise; quietly recounted on verify, deleted at 0). Best effort — a failed notice is logged, never fails the change
     utils/        # logger.ts (pino — JSON in prod, pino-pretty in dev; toError), lifecycleLogging.ts (process + Mongo events),
                   #   routeHelpers.ts (asyncRoute sets res.err on 500s — use req.log / logger, never console.*; clientErrorFor maps
                   #     Mongoose cast/validation errors → 400 and duplicate keys → 409, so bad input never logs as a 500), clientErrorReport.ts,
@@ -297,7 +312,7 @@ docker compose.yml  # Four services on larchbound-net:
 | POST       | `/api/auth/register`    | **Local dev only.** Create account — hashes password, stores UserProfile, returns signed 7-day JWT. 403 once the beta cap (`MAX_BETA_USERS`, default 20, excluding `BETA_CAP_EXEMPT_EMAILS`) is reached |
 | GET        | `/api/auth/registration-status` | **Local dev only.** Public — `{ open, remaining }` for the beta cap; RegisterPage shows `BetaFullNotice` when closed |
 | POST       | `/api/auth/login`       | **Local dev only.** Verify credentials, return JWT + user (including `avatarUrl`)            |
-| GET        | `/api/auth/me`          | Return current UserProfile (requires JWT); upserts name/email from token on each call        |
+| GET        | `/api/auth/me`          | Return current UserProfile (requires JWT, includes `role`); upserts name/email from token on each call |
 | PUT        | `/api/auth/me/avatar`       | Upload avatar as base64 data URL (max 5 MB); stores on UserProfile (requires JWT)        |
 | DELETE     | `/api/auth/me/avatar`       | Remove avatar from UserProfile (requires JWT)                                             |
 | PUT        | `/api/auth/me/preferences`  | Update user preferences (weatherTolerances, default times, units); lazily migrated on GET /me |
@@ -329,13 +344,14 @@ docker compose.yml  # Four services on larchbound-net:
 | Method | Path | Description |
 |--------|------|-------------|
 | GET    | `/api/gear/catalog?q=` | Products whose brand + name contain every word of `q`, verified first (20 max, 60 req/min). |
-| POST   | `/api/gear/catalog` | `{ product, allowNearDuplicates?, source? }` — adds an `unverified` product (60/hour). 409 `{ duplicates }` for same-brand look-alikes unless `allowNearDuplicates`; an exact brand + name match always 409s, including a simultaneous add that lost the race. `source` is self-reported provenance only. |
+| POST   | `/api/gear/catalog` | `{ product, allowNearDuplicates?, source? }` — adds an `unverified` product (60/hour) and raises every other admin's running "to verify" notice. 409 `{ duplicates }` for same-brand look-alikes unless `allowNearDuplicates`; an exact brand + name match always 409s, including a simultaneous add that lost the race. `source` is self-reported provenance only. |
 | POST   | `/api/gear/catalog/lookup` | `{ query }` — AI pre-fill (web search; counts against the AI quota) → `{ product, confidence, duplicates }`. |
-| POST   | `/api/gear/catalog/:id/suggestions` | `{ changes, note? }` — propose a correction for admin review (30/hour). |
-| GET    | `/api/gear/unverified` | **Admin.** Products nobody has verified yet, oldest first (200 max). |
-| PATCH  | `/api/gear/catalog/:id` | **Admin.** `{ changes?, status? }` — edit and/or verify a product. Closet items point at variant ids, so sizes keep their id (sent, or matched by label — `utils/gearVariants.ts`); ids from another product 400, and removing a size someone owns 400s. |
-| GET    | `/api/gear/suggestions?status=` | **Admin.** Review queue (default `pending`), oldest first, each with its `product`. |
-| POST   | `/api/gear/suggestions/:id/approve` · `/reject` | **Admin.** Approve applies the changes for everyone; reject takes an optional `note`. |
+| POST   | `/api/gear/catalog/:id/suggestions` | `{ changes, note? }` — propose a correction for admin review (30/hour); notifies every admin but the suggester. |
+| GET    | `/api/gear/products` | **Admin.** The whole catalog A→Z by brand, ignoring case (1000 max), each with `owners` (distinct people with it in their closet) and `addedBy` name. |
+| GET    | `/api/gear/review-count` | **Admin.** `{ needsReview }` — products unverified or with a pending suggestion; the Catalog tab's count. |
+| PATCH  | `/api/gear/catalog/:id` | **Admin.** `{ changes?, status? }` — edit and/or verify a product (verifying recounts the unverified notices; sending a verified one back to `unverified` alerts the other admins). Closet items point at variant ids, so sizes keep their id (sent, or matched by label — `utils/gearVariants.ts`); ids from another product 400, and removing a size someone owns 400s. |
+| GET    | `/api/gear/suggestions?status=` | **Admin.** Suggestions (default `pending`), oldest first, each with its `product` and `suggestedBy` name. |
+| POST   | `/api/gear/suggestions/:id/approve` · `/reject` | **Admin.** Approve applies the changes for everyone; reject takes an optional `note`. Either deletes the suggestion's notice for every admin (a failed approve keeps it). |
 
 **Closet, loadouts (all require JWT; scoped to the caller)**
 | Method         | Path                  | Description                                    |

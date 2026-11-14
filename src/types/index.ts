@@ -60,7 +60,10 @@ export interface JournalDay {
 
 // ─── Notifications ───────────────────────────────────────────────────────────
 
-export type NotificationType = 'trip_share_invite' | 'invite_accepted' | 'invite_declined'
+export type NotificationType =
+  | 'trip_share_invite' | 'invite_accepted' | 'invite_declined'
+  // Admins only: a catalog suggestion to review / the running count of unverified products.
+  | 'gear_suggestion' | 'gear_unverified'
 export type NotificationStatus = 'pending' | 'accepted' | 'declined'
 
 export interface AppNotification {
@@ -69,10 +72,18 @@ export interface AppNotification {
   fromSub: string
   fromName: string
   type: NotificationType
-  tripId: string
-  tripTitle: string
+  /** Trip notifications only. */
+  tripId?: string
+  tripTitle?: string
   read: boolean
-  status: NotificationStatus
+  /** Trip notifications only. */
+  status?: NotificationStatus
+  /** gear_suggestion: the product it'd change. */
+  productId?: string
+  /** gear_suggestion: the product, as "Brand Name". */
+  subject?: string
+  /** gear_unverified: how many products are waiting. */
+  count?: number
   createdAt: string
   updatedAt: string
 }

@@ -19,13 +19,14 @@ interface NotificationPanelProps {
   onAccept: (id: string) => void
   onDecline: (id: string) => void
   onDismiss: (id: string) => void
+  onNavigate: () => void
   /** The notification whose accept / decline request is in flight, if any. */
   acceptingId: string | undefined
   decliningId: string | undefined
 }
 
 function NotificationPanel({
-  notifications, onMarkAllRead, onAccept, onDecline, onDismiss, acceptingId, decliningId,
+  notifications, onMarkAllRead, onAccept, onDecline, onDismiss, onNavigate, acceptingId, decliningId,
 }: NotificationPanelProps) {
   return (
     <div
@@ -57,6 +58,7 @@ function NotificationPanel({
               onAccept={() => onAccept(n._id)}
               onDecline={() => onDecline(n._id)}
               onDismiss={() => onDismiss(n._id)}
+              onNavigate={onNavigate}
               accepting={n._id === acceptingId}
               declining={n._id === decliningId}
             />
@@ -114,6 +116,7 @@ export function NotificationBell() {
           onAccept={(id) => accept.mutate(id)}
           onDecline={(id) => decline.mutate(id)}
           onDismiss={(id) => dismiss.mutate(id)}
+          onNavigate={() => setOpen(false)}
           acceptingId={accept.isPending ? accept.variables : undefined}
           decliningId={decline.isPending ? decline.variables : undefined}
         />

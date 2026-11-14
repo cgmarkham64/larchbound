@@ -48,10 +48,12 @@ export type HomemadeValues = z.infer<typeof homemadeSchema>
 const sizeSchema = z.object({
   label: boundedText(MAX_SIZE_LABEL_LENGTH).min(1, 'Name the size'),
   weight: numberText,
+  /** An existing size's id, when editing a catalog product — kept so closet items that own it stay linked. */
+  variantId: z.string().optional(),
 })
 
-/** A new catalog product plus the owner's copy of it. */
-export const newProductSchema = mineSchema.extend({
+/** A catalog product's shared fields. */
+const catalogShape = {
   brand: boundedText(MAX_BRAND_LENGTH).min(1, 'Who makes it?'),
   productName: boundedText(MAX_NAME_LENGTH).min(1, 'Name it'),
   category: z.enum(GEAR_CATEGORIES),
@@ -61,14 +63,26 @@ export const newProductSchema = mineSchema.extend({
   volumeL: numberText.refine((v) => v === '' || Number(v) <= MAX_VOLUME_LITERS, `${MAX_VOLUME_LITERS} L at most`),
   sidedness: z.enum(['', 'hard', 'soft']),
   sizes: z.array(sizeSchema).max(MAX_SIZES),
-}).refine(
-  (v) => new Set(v.sizes.map((s) => s.label.trim().toLowerCase())).size === v.sizes.length,
-  { message: 'Each size needs its own name', path: ['sizes'] },
-).refine(
+}
+
+const uniqueSizeNames = (v: { sizes: Array<{ label: string }> }) =>
+  new Set(v.sizes.map((s) => s.label.trim().toLowerCase())).size === v.sizes.length
+const UNIQUE_SIZES = { message: 'Each size needs its own name', path: ['sizes'] }
+
+/** A new catalog product plus the owner's copy of it. */
+export const newProductSchema = mineSchema.extend(catalogShape).refine(uniqueSizeNames, UNIQUE_SIZES).refine(
   (v) => v.sizes.length === 0 || v.sizes.some((s) => s.label.trim() === v.variant),
   { message: 'Pick your size', path: ['variant'] },
 )
 
 export type NewProductValues = z.infer<typeof newProductSchema>
+
+/** An edit to an existing catalog product — an admin's, or someone's suggested correction with a note. */
+export const productEditSchema = z.object({ ...catalogShape, note: boundedText(MAX_NOTE_LENGTH) }).refine(uniqueSizeNames, UNIQUE_SIZES)
+
+export type ProductEditValues = z.infer<typeof productEditSchema>
+
+/** The catalog fields every product form has — what CatalogEntryFields and SizeFields edit. */
+export type CatalogValues = Pick<ProductEditValues, keyof typeof catalogShape>
 
 export const EMPTY_MINE: MineValues = { variant: '', color: '', weight: '', defaultUse: 'carried', notes: '', purchaseDate: '' }

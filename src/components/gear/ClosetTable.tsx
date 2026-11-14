@@ -4,7 +4,7 @@ import { fmtItemWeight } from '../../lib/units'
 import { IconGearCategory, ICON_MD } from '../icons'
 import { ClosetTableRow } from './ClosetTableRow'
 import { SortableHeader } from './SortableHeader'
-import { TABLE_COLUMNS, type TableColumn, type TableSort } from './closetTable.helpers'
+import { TABLE_COLUMNS, TABLE_COLUMN_META, type TableColumn, type TableSort } from './closetTable.helpers'
 import { GEAR_CATEGORY_LABELS } from './gear.constants'
 import type { CategoryGroup } from './closet.helpers'
 
@@ -25,7 +25,7 @@ export function ClosetTable({ groups, sort, onSort, loadoutCounts, onOpen }: Pro
       <table className="w-full min-w-xl table-fixed border-collapse text-left text-body-sm">
         <thead>
           <tr>
-            {TABLE_COLUMNS.map((column) => <SortableHeader key={column} column={column} sort={sort} onSort={onSort} />)}
+            {TABLE_COLUMNS.map((column) => <SortableHeader key={column} column={column} meta={TABLE_COLUMN_META[column]} sort={sort} onSort={onSort} />)}
           </tr>
         </thead>
         {groups.map((group) => (

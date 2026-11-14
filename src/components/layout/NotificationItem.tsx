@@ -1,5 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import type { AppNotification } from '../../types'
 import { initials } from '../../lib/utils'
+import { relativeTime } from '../../lib/dates'
 
 function messageFor(n: AppNotification): string {
   switch (n.type) {
@@ -9,24 +11,49 @@ function messageFor(n: AppNotification): string {
       return `${n.fromName} accepted your invite`
     case 'invite_declined':
       return `${n.fromName} declined your invite`
+    case 'gear_suggestion':
+      return `${n.fromName} suggested a catalog correction`
+    case 'gear_unverified':
+      return `${n.count ?? 'Some'} catalog ${n.count === 1 ? 'product' : 'products'} to verify`
   }
 }
 
-const MS_PER_MINUTE = 60_000
-const MINUTES_PER_HOUR = 60
-const HOURS_PER_DAY = 24
-const DAYS_PER_WEEK = 7
+const isGearReview = (n: AppNotification) => n.type === 'gear_suggestion' || n.type === 'gear_unverified'
 
-function relativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / MS_PER_MINUTE)
-  if (mins < 1) return 'just now'
-  if (mins < MINUTES_PER_HOUR) return `${mins}m ago`
-  const hrs = Math.floor(mins / MINUTES_PER_HOUR)
-  if (hrs < HOURS_PER_DAY) return `${hrs}h ago`
-  const days = Math.floor(hrs / HOURS_PER_DAY)
-  if (days < DAYS_PER_WEEK) return `${days}d ago`
-  return new Date(iso).toLocaleDateString()
+/** The line under the message: the trip, the product, or who added the latest one. */
+function detailFor(n: AppNotification): string | undefined {
+  if (n.type === 'gear_suggestion') return n.subject
+  if (n.type === 'gear_unverified') return `Latest from ${n.fromName}`
+  return n.tripTitle
+}
+
+/** A suggestion opens its product's review; the running count opens the catalog filtered to what needs review. */
+function reviewLink(n: AppNotification) {
+  return n.type === 'gear_suggestion' && n.productId
+    ? { tab: 'catalog' as const, product: n.productId }
+    : { tab: 'catalog' as const, status: 'review' as const }
+}
+
+function NotificationText({ notification: n, onNavigate }: { notification: AppNotification; onNavigate: () => void }) {
+  return (
+    <>
+      <p className="font-sans text-fine text-text leading-snug">
+        {messageFor(n)}
+      </p>
+      <p className="font-mono text-label text-text-dim mt-0.5 truncate">
+        {detailFor(n)}
+      </p>
+      <p className="font-mono text-label text-text-dim mt-0.5">
+        {/* The running count is updated in place, so it's as old as its latest product. */}
+        {relativeTime(n.type === 'gear_unverified' ? n.updatedAt : n.createdAt)}
+      </p>
+      {isGearReview(n) && (
+        <Link to="/gear" search={reviewLink(n)} onClick={onNavigate} className="inline-block mt-1 font-mono text-label tracking-widest uppercase text-amber hover:text-amber-hover">
+          Open review →
+        </Link>
+      )}
+    </>
+  )
 }
 
 interface NotificationItemProps {
@@ -34,12 +61,14 @@ interface NotificationItemProps {
   onAccept: () => void
   onDecline: () => void
   onDismiss: () => void
+  /** Called when the notice's link leaves the panel. */
+  onNavigate: () => void
   accepting: boolean
   declining: boolean
 }
 
 export function NotificationItem(props: NotificationItemProps) {
-  const { notification: n, onAccept, onDecline, onDismiss, accepting, declining } = props
+  const { notification: n, onAccept, onDecline, onDismiss, onNavigate, accepting, declining } = props
   const isPending = n.type === 'trip_share_invite' && n.status === 'pending'
   const isUnread = !n.read && n.status !== 'pending'
 
@@ -57,15 +86,7 @@ export function NotificationItem(props: NotificationItemProps) {
           {initials(n.fromName)}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-sans text-fine text-text leading-snug">
-            {messageFor(n)}
-          </p>
-          <p className="font-mono text-label text-text-dim mt-0.5 truncate">
-            {n.tripTitle}
-          </p>
-          <p className="font-mono text-label text-text-dim mt-0.5">
-            {relativeTime(n.createdAt)}
-          </p>
+          <NotificationText notification={n} onNavigate={onNavigate} />
         </div>
         {!isPending && (
           <button

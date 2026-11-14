@@ -54,6 +54,8 @@ export interface User {
   email: string
   name: string
   avatarUrl?: string
+  /** 'admin' sees the catalog Review tab on /gear. Set by hand in Atlas. */
+  role?: 'user' | 'admin'
   preferences?: UserPreferences
 }
 

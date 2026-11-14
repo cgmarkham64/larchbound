@@ -8,7 +8,7 @@ import {
   optionalNote, parseAdminProductEdit, parseProductChanges, parseProductFields, requiredText,
 } from '../utils/gearProductInput'
 import {
-  approveSuggestion, createProduct, editProduct, listSuggestions, listUnverifiedProducts,
+  approveSuggestion, countNeedingReview, createProduct, editProduct, listCatalogForAdmin, listSuggestions,
   lookupForCatalog, rejectSuggestion, searchCatalog, suggestChange,
 } from '../services/gearCatalogService'
 import { requireAdmin } from '../middleware/requireAdmin'
@@ -57,7 +57,7 @@ router.get('/catalog', searchLimiter, asyncRoute(async (req, res) => {
 // 409 with the likely matches unless `allowNearDuplicates` — an exact match always 409s.
 router.post('/catalog', addLimiter, asyncRoute(async (req, res) => {
   const fields = parseProductFields(body(req).product)
-  const result = await createProduct(req.user.sub, fields, {
+  const result = await createProduct(req.user, fields, {
     source: body(req).source === 'ai' ? 'ai' : 'user',
     allowNearDuplicates: body(req).allowNearDuplicates === true,
   })
@@ -75,19 +75,24 @@ router.post('/catalog/lookup', asyncRoute(async (req, res) => {
 
 router.post('/catalog/:id/suggestions', suggestionLimiter, asyncRoute(async (req, res) => {
   const changes = parseProductChanges(body(req).changes)
-  const suggestion = await suggestChange(req.user.sub, req.params.id as string, changes, optionalNote(body(req).note))
+  const suggestion = await suggestChange(req.user, req.params.id as string, changes, optionalNote(body(req).note))
   res.status(201).json(suggestion)
 }))
 
 // ─── Admin review ─────────────────────────────────────────────────────────────
 
-router.get('/unverified', requireAdmin, asyncRoute(async (_req, res) => {
-  res.json(await listUnverifiedProducts())
+router.get('/products', requireAdmin, asyncRoute(async (_req, res) => {
+  res.json(await listCatalogForAdmin())
+}))
+
+// The Catalog tab's badge — one count, not the whole catalog.
+router.get('/review-count', requireAdmin, asyncRoute(async (_req, res) => {
+  res.json({ needsReview: await countNeedingReview() })
 }))
 
 router.patch('/catalog/:id', requireAdmin, asyncRoute(async (req, res) => {
   const { changes, status } = parseAdminProductEdit(req.body)
-  res.json(await editProduct(req.params.id as string, changes, status))
+  res.json(await editProduct(req.params.id as string, changes, status && { status, by: req.user }))
 }))
 
 router.get('/suggestions', requireAdmin, asyncRoute(async (req, res) => {
