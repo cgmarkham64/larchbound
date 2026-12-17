@@ -35,7 +35,7 @@ router.put('/:id', asyncRoute(async (req, res) => {
   const rest = { ...(req.body as Record<string, unknown>) }
   delete rest.tripId
   const updated = await JournalDay.findByIdAndUpdate(req.params.id, rest, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean()
   res.json(updated)

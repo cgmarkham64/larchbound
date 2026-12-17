@@ -62,8 +62,8 @@ describe('clientErrorFor', () => {
     expect(clientErrorFor(err)).toMatchObject({ status: 400, message: 'Invalid _id' })
   })
 
-  it('maps a validation error to 400 naming the fields', () => {
-    const err = new Thing({ when: 'not-a-date' }).validateSync()
+  it('maps a validation error to 400 naming the fields', async () => {
+    const err: unknown = await new Thing({ when: 'not-a-date' }).validate().catch((e: unknown) => e)
     expect(clientErrorFor(err)).toMatchObject({ status: 400, message: 'Invalid when' })
   })
 

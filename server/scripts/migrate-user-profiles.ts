@@ -30,7 +30,7 @@ async function main() {
     await UserProfile.findOneAndUpdate(
       { sub: u.sub },
       { $set: { sub: u.sub, name: u.name, email: u.email, ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}) } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     )
     console.log(`  ${u.email} (${u.sub})`)
   }

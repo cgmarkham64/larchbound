@@ -164,7 +164,7 @@ async function castFieldUpdate(trip: TripDoc, sub: string, body: Record<string, 
   trip.set(rest)
   if ('gpxPlanned' in rest) trip.markModified('gpxPlanned')
   await trip.validate()
-  return minimizeUpdate(trip.getChanges())
+  return minimizeUpdate(trip.$getChanges())
 }
 
 /** What save() does with the change set: empty objects are `$unset`, not stored as `{}`. */

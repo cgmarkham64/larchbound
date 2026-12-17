@@ -201,7 +201,7 @@ export async function editProduct(productId: string, changes: ProductChanges, st
 /** Marks a pending suggestion reviewed; the status filter stops two admins reviewing it at once. */
 async function claimPending(suggestionId: string, review: { status: SuggestionStatus; reviewedBySub: string; reviewNote?: string }) {
   const suggestion = await GearSuggestion.findOneAndUpdate(
-    { _id: suggestionId, status: 'pending' }, review, { new: true, runValidators: true },
+    { _id: suggestionId, status: 'pending' }, review, { returnDocument: 'after', runValidators: true },
   ).lean()
   if (!suggestion) throw new HttpError(404, 'No pending suggestion with that id')
   return suggestion
