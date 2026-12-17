@@ -21,7 +21,7 @@ const DIRECT_WRITE_FIELDS = ['gpxTracks', 'waypoints'] as const
 export type SharedEntry = { sub: string; role: string }
 
 export interface TripLean extends Record<string, unknown> {
-  _id: unknown
+  _id: Types.ObjectId
   ownerSub: string
   sharedWith: Array<SharedEntry | string>
 }
@@ -253,9 +253,9 @@ async function missedWriteError(trip: TripDoc): Promise<HttpError> {
 
 /** A raw driver document as a TripLean — a trip stored before sharedWith existed has none. */
 function toTripLean(doc: Record<string, unknown>): TripLean {
-  const { ownerSub, sharedWith = [] } = doc
-  if (typeof ownerSub !== 'string' || !Array.isArray(sharedWith)) throw new HttpError(500, 'Malformed trip')
-  return { ...doc, _id: doc._id, ownerSub, sharedWith }
+  const { _id, ownerSub, sharedWith = [] } = doc
+  if (!(_id instanceof Types.ObjectId) || typeof ownerSub !== 'string' || !Array.isArray(sharedWith)) throw new HttpError(500, 'Malformed trip')
+  return { ...doc, _id, ownerSub, sharedWith }
 }
 
 /** Builds the whole update first, then writes it in one call, so a failed write never leaves half of it stored. */

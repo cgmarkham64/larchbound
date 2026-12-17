@@ -13,13 +13,9 @@ const PERSONAL_FOOD_KEYS = ['meals', 'mealsLocked', 'resupplyStops', 'targets', 
 type FoodRecord = Record<string, unknown>
 
 interface TripWithStages {
-  _id: unknown
+  _id: Types.ObjectId
   ownerSub: string
   planStages?: unknown
-}
-
-interface LegacyTrip extends TripWithStages {
-  _id: Types.ObjectId
 }
 
 function sharedFoodSlice(trip: TripWithStages): FoodRecord | undefined {
@@ -55,7 +51,7 @@ interface LegacyMove {
   personal: FoodRecord
 }
 
-function legacyMoveFor(trip: LegacyTrip): LegacyMove | null {
+function legacyMoveFor(trip: TripWithStages): LegacyMove | null {
   const food = sharedFoodSlice(trip)
   if (!food) return null
   const { personal } = splitLegacyFood(food)
@@ -89,7 +85,7 @@ export function migrateAllLegacyFood(): Promise<number> {
   return runOnce(LEGACY_FOOD_MIGRATION_ID, async () => {
     const legacy = await Trip.collection
       .find({ $or: PERSONAL_FOOD_KEYS.map((k) => ({ [`planStages.food.${k}`]: { $exists: true } })) })
-      .project<LegacyTrip>({ ownerSub: 1, 'planStages.food': 1 })
+      .project<TripWithStages>({ ownerSub: 1, 'planStages.food': 1 })
       .toArray()
     const moves = legacy.map(legacyMoveFor).filter((m): m is LegacyMove => m !== null)
     await applyLegacyMoves(moves)
@@ -119,7 +115,7 @@ export async function deleteMemberFood(tripId: string, sub: string): Promise<voi
 
 // ─── Trip targets vs. account defaults ────────────────────────────────────────
 
-const FINISHED_STATUSES = ['wrap-up', 'complete']
+const FINISHED_STATUSES = ['wrap-up', 'complete'] as const
 // Trip dates are stored as UTC midnight; a day's slack keeps a trip ending
 // today counted as upcoming in every time zone.
 const UPCOMING_GRACE_MS = 86_400_000 // one day

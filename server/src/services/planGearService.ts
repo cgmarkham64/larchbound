@@ -14,7 +14,7 @@ type ClosetItem = Awaited<ReturnType<typeof findMyGearItems>>[number]
 type PackDoc = NonNullable<Awaited<ReturnType<typeof findPack>>>
 type LoadoutLean = NonNullable<Awaited<ReturnType<typeof findDefaultLoadout>>>
 
-function findPack(tripId: unknown, sub: string) {
+function findPack(tripId: Types.ObjectId, sub: string) {
   return PlanGear.findOne({ tripId, sub }).lean()
 }
 
@@ -60,7 +60,7 @@ async function packFromLoadout(trip: TripLean, sub: string, loadout: LoadoutLean
 const REVIEWED = { reviewed: true }
 
 /** Two first opens racing (two tabs) both upsert; the loser retries as a plain update. */
-async function upsertPack(tripId: unknown, sub: string, update: Record<string, unknown>): Promise<void> {
+async function upsertPack(tripId: Types.ObjectId, sub: string, update: Record<string, unknown>): Promise<void> {
   try {
     await PlanGear.updateOne({ tripId, sub }, update, { upsert: true })
   } catch (err) {
@@ -69,7 +69,7 @@ async function upsertPack(tripId: unknown, sub: string, update: Record<string, u
   }
 }
 
-async function readPack(tripId: unknown, sub: string): Promise<PackDoc> {
+async function readPack(tripId: Types.ObjectId, sub: string): Promise<PackDoc> {
   const pack = await findPack(tripId, sub)
   if (!pack) throw new HttpError(500, 'Saved pack not found')
   return pack
