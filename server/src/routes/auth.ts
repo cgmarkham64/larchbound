@@ -96,14 +96,14 @@ router.get('/me', asyncRoute(async (req, res) => {
   let profile = await UserProfile.findOneAndUpdate(
     { sub },
     { $set: { name, email } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   )
   // Lazy migration: backfill preferences for accounts that predate this field
   if (!profile.preferences) {
     profile = (await UserProfile.findOneAndUpdate(
       { sub },
       { $set: { preferences: DEFAULT_PREFERENCES } },
-      { new: true }
+      { returnDocument: 'after' }
     ))!
   }
   // Lazy migration: backfill weatherTolerances for accounts that predate it
@@ -111,7 +111,7 @@ router.get('/me', asyncRoute(async (req, res) => {
     profile = (await UserProfile.findOneAndUpdate(
       { sub },
       { $set: { 'preferences.weatherTolerances': DEFAULT_PREFERENCES.weatherTolerances } },
-      { new: true }
+      { returnDocument: 'after' }
     ))!
   }
   res.json({ user: formatUserResponse(sub, email, name, profile) })
@@ -130,7 +130,7 @@ router.put('/me/avatar', asyncRoute(async (req, res) => {
   const profile = await UserProfile.findOneAndUpdate(
     { sub },
     { $set: { avatarUrl: avatarDataUrl, name, email } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   )
   res.json({ user: formatUserResponse(sub, email, name, profile) })
 }))
@@ -140,7 +140,7 @@ router.delete('/me/avatar', asyncRoute(async (req, res) => {
   const profile = await UserProfile.findOneAndUpdate(
     { sub },
     { $unset: { avatarUrl: '' }, $set: { name, email } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   )
   res.json({ user: formatUserResponse(sub, email, name, profile) })
 }))
@@ -152,7 +152,7 @@ router.put('/me/preferences', asyncRoute(async (req, res) => {
   const profile = await UserProfile.findOneAndUpdate(
     { sub },
     { $set: { preferences } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   )
   res.json({ user: formatUserResponse(sub, email, name, profile) })
 }))
