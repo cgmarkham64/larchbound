@@ -6,7 +6,7 @@ import { EYEBROW, type Feature } from './landing.constants'
 export function FeatureRow({ feature, flip }: { feature: Feature; flip: boolean }) {
   return (
     <article className={`flex flex-col items-center gap-12 md:flex-row ${flip ? 'md:flex-row-reverse' : ''}`}>
-      <div className="w-full md:flex-[1.15] min-w-0 rounded-2xl overflow-hidden border border-border">
+      <div className="w-full md:flex-[1.15] min-w-0 rounded-2xl overflow-hidden border border-border shadow-2xl shadow-black/40">
         <FeatureScene kind={feature.scene} />
       </div>
       <div className="w-full md:flex-1 min-w-0 flex flex-col gap-4">

@@ -151,7 +151,8 @@ src/
                   #   AuthLayout.tsx (login/register shell — snow-capped mountain + larch header with hero Wordmark,
                   #     alpine-lake footer; colours via global `--scene-*` tokens (also used by TripHeroBackground); markup mirrored in Keycloak `larchbound.ftl`),
                   #   Scenery.tsx (MountainsSvg + LakeSvg used by AuthLayout and LandingPage — the lake reflects the ranges by id, so render both)
-    landing/      # Public landing page sections: LandingHero (wordmark, headline, beta CTA w/ spots left), FeatureRow + FeatureScene
+    landing/      # Public landing page sections: LandingHero (wordmark, headline, beta CTA w/ spots left), FeaturesBackdrop (faded trail photo,
+                  #   sticky to the viewport, behind the whole Plan → Remember section), FeatureRow + FeatureScene
                   #   (Plan/Pack/Go/Remember vignettes), LandingAbout (AI + data cards, builder's note), LandingFooter (lake),
                   #   landing.constants.ts (copy, FAQ, CTA styles; BUILDER_NOTE is the builder's own words, `{ em }` segments render amber — never AI-write it). Headline mirrored in scripts/ogImage.ts
     map/          # MapTab.tsx, MapHelpers.tsx, MapEmptyState.tsx, WaypointIcon.tsx, leafletIcons.ts,
@@ -211,6 +212,8 @@ src/
                   #   useLoadouts.ts (useLoadouts, useSaveLoadout — writes the edit to the cache synchronously, then saves; saves run one at
                   #     a time in order (one mutation scope, since each sends the whole item list); after a failure the list reloads once
                   #     the queue drains. useLatestLoadout — edits build on the cache, not the last render. Create/delete reload the list)
+  assets/photos/  # Web-sized photos, imported so Vite hashes them (AVIF + one JPEG fallback, metadata stripped, even pixel dimensions —
+                  #   Chromium decodes an odd-height AVIF as black). Originals stay out of git
   router.tsx      # TanStack Router instance
 ```
 
