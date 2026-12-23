@@ -105,7 +105,7 @@ src/
   pages/          # LandingPage (public `/`), LoginPage, RegisterPage, TripsPage (`/trips`), MapPage, PhotosPage,
                   #   GearPage (`/gear` — Closet and Loadouts tabs, plus Catalog for admins (its count is what needs review); the tab is the ?tab= param; Add gear + item dialogs),
                   #   PlanPage (auto-creates a plan if no ?id= then renders PlanWizard),
-                  #   NotFoundPage (router `defaultNotFoundComponent`; "Off trail" card in AuthLayout)
+                  #   NotFoundPage (router `defaultNotFoundComponent`; "Off trail" card over the forest-trail photo, left of the hiker from md up)
   store/          # auth.ts (Zustand — token, user {id, email, name, avatarUrl, role}, updateUser, clearAuth)
   types/          # index.ts (Trip [+ ownerSub, sharedWith: {sub,name}[], pendingInvites (owner only)], JournalDay [+ wildlife?, companions?],
                   #            AppNotification, Photo, GEAR_CATEGORIES / GearCategory + GEAR_USES (mirror server gearConstants.ts),
@@ -149,10 +149,10 @@ src/
                   #   AccountDialog.tsx (edit name, change password, upload/remove avatar),
                   #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read; admins' gear review notices link to the Catalog — a suggestion opens its product, the running count filters to Needs review),
                   #   AuthLayout.tsx (login/register shell — snow-capped mountain + larch header with hero Wordmark,
-                  #     alpine-lake footer; colours via global `--scene-*` tokens (also used by TripHeroBackground); markup mirrored in Keycloak `larchbound.ftl`),
+                  #     alpine-lake footer; colours via global `--scene-*` tokens; markup mirrored in Keycloak `larchbound.ftl`),
                   #   Scenery.tsx (MountainsSvg + LakeSvg used by AuthLayout and LandingPage — the lake reflects the ranges by id, so render both)
-    landing/      # Public landing page sections: LandingHero (wordmark, headline, beta CTA w/ spots left), FeaturesBackdrop (faded trail photo,
-                  #   sticky to the viewport, behind the whole Plan → Remember section), FeatureRow + FeatureScene
+    landing/      # Public landing page sections: LandingHero (wordmark, headline, beta CTA w/ spots left), the Plan → Remember section (a sticky
+                  #   PhotoBackdrop behind it), FeatureRow + FeatureScene
                   #   (Plan/Pack/Go/Remember vignettes), LandingAbout (AI + data cards, builder's note), LandingFooter (lake),
                   #   landing.constants.ts (copy, FAQ, CTA styles; BUILDER_NOTE is the builder's own words, `{ em }` segments render amber — never AI-write it). Headline mirrored in scripts/ogImage.ts
     map/          # MapTab.tsx, MapHelpers.tsx, MapEmptyState.tsx, WaypointIcon.tsx, leafletIcons.ts,
@@ -190,7 +190,10 @@ src/
                   #   ShareDialog.tsx (People with access + Invite someone + utilities; optimistic collaborator list, put back if a remove fails),
                   #   ConfirmDialog.tsx (reusable confirm modal base; `error` prop; no backdrop or Escape close while pending),
                   #   DeleteConfirm.tsx, LeaveConfirm.tsx (use ConfirmDialog + useConfirmAction — failures stay open with the reason)
-    ui/           # Modal.tsx (backdrop + dialog; Escape closes the topmost one via useEscapeToClose), HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts,
+    ui/           # PhotoBackdrop.tsx (dimmed decorative photo behind a `relative isolate` parent; optional sticky) + backdropPhotos.ts
+                  #   (BACKDROP_PHOTOS — one per spot: landing features, trip detail header, Trips empty state, plan overview, locked
+                  #   Journal, 404 — and BACKDROP_FADE masks). Photos go only on "moments" (headers, empty states), never behind working UI,
+                  #   Modal.tsx (backdrop + dialog; Escape closes the topmost one via useEscapeToClose), HikerOverlay.tsx, MoonLoader.tsx (inline moon/mountain loading animation), sayings.ts,
                   #   Wordmark.tsx (LarchBound brand text — Bitter via `font-brand`, pine→gold "Larch", snow "Bound";
                   #     `variant="hero"` swaps the L for the BrandMark glyph;
                   #     mirrored in the Keycloak theme CSS),
@@ -212,8 +215,9 @@ src/
                   #   useLoadouts.ts (useLoadouts, useSaveLoadout — writes the edit to the cache synchronously, then saves; saves run one at
                   #     a time in order (one mutation scope, since each sends the whole item list); after a failure the list reloads once
                   #     the queue drains. useLatestLoadout — edits build on the cache, not the last render. Create/delete reload the list)
-  assets/photos/  # Web-sized photos, imported so Vite hashes them (AVIF + one JPEG fallback, metadata stripped, even pixel dimensions —
-                  #   Chromium decodes an odd-height AVIF as black). Originals stay out of git
+  assets/photos/  # Web-sized photos, imported (via ui/backdropPhotos.ts) so Vite hashes them: AVIF at ~1200 + 1920 (+2560 for the landing)
+                  #   and a 1600 JPEG fallback, metadata stripped, every AVIF with even pixel dimensions — Chromium decodes an odd-height
+                  #   AVIF as black, so adjust the width a little if needed. Originals stay out of git
   router.tsx      # TanStack Router instance
 ```
 

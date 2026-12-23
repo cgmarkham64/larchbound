@@ -32,7 +32,7 @@ export function TripHero({ trip, days, onEdit, onDelete, onShare, onLeave }: Pro
   const sys = useUnitSystem()
 
   return (
-    <div className="h-[240px] relative overflow-hidden shrink-0">
+    <div className="h-[240px] relative isolate overflow-hidden shrink-0">
       <TripHeroBackground />
 
       {/* Content */}

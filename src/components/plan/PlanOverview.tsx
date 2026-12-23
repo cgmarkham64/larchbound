@@ -7,6 +7,8 @@ import { PlanOverviewPipeline } from './PlanOverviewPipeline'
 import { PlanOverviewStagePanel, type SlideFrom } from './PlanOverviewStagePanel'
 import { PlanOverviewComingUp } from './PlanOverviewComingUp'
 import { nextUpStage, upcomingDates, OVERVIEW_COLUMN } from './planOverview.helpers'
+import { PhotoBackdrop } from '../ui/PhotoBackdrop'
+import { BACKDROP_FADE, BACKDROP_PHOTOS } from '../ui/backdropPhotos'
 
 interface PlanOverviewProps {
   stages: Stage[]
@@ -44,7 +46,17 @@ export function PlanOverview({
 
   return (
     <>
-      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <main className="relative isolate flex-1 flex flex-col min-w-0 overflow-y-auto">
+        {/* Behind the header and stage pipeline, fading out above the stage panel */}
+        <PhotoBackdrop
+          photo={BACKDROP_PHOTOS.meadowTrack}
+          className={`inset-x-0 top-0 h-[460px] ${BACKDROP_FADE.bottom}`}
+          imgClassName="opacity-45 object-[50%_40%]"
+          sizes="(min-width: 1024px) 90vw, 100vw"
+          eager
+        />
+        {/* Darkens the photo behind the header's small dim text and the stage row's counts, lighter between */}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[460px] -z-10 bg-linear-to-b from-bg/50 via-bg/15 via-25% to-bg/60 to-60%" />
         <PlanOverviewHeader
           trip={trip}
           totalDone={totalDone}

@@ -7,7 +7,8 @@ export function TripHeroActions({ isOwner, canEdit, onEdit, onDelete, onShare, o
   onLeave: () => void
 }) {
   return (
-    <div className="flex gap-1.5 items-center">
+    // Frosted like the stat tiles below: the tinted buttons are see-through, and the header photo is behind them
+    <div className="flex gap-1.5 items-center rounded-lg p-1 bg-bg/60 backdrop-blur-md">
       {!isOwner && (
         <>
           <span className="font-mono text-label tracking-[0.12em] uppercase border rounded px-2 py-[3px]" style={{ color: 'var(--amber)', borderColor: 'var(--amber-border)' }}>

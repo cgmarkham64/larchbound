@@ -43,7 +43,7 @@ export function PlanOverviewHeader({ trip, totalDone, totalAll, tripStatus, isOw
   const { forward, canGoBack } = getStatusTransition(tripStatus, isOwner)
 
   return (
-    <div className="px-8 py-6 border-b border-border bg-surface shrink-0">
+    <div className="px-8 py-6 border-b border-border/60 shrink-0">
       <div className={`${OVERVIEW_COLUMN} flex justify-between items-end gap-6 flex-wrap`}>
         <div className="min-w-0">
           <div className="flex items-center gap-2.5 mb-1 font-mono text-label tracking-[0.16em] uppercase text-text-dim">
