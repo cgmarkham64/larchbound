@@ -109,12 +109,12 @@ export type QuoteSegment = string | { em: string }
  */
 export const BUILDER_NOTE: { quote: QuoteSegment[]; attribution: string } | null = {
   quote: [
-    'I built LarchBound to be the tool ',
-    { em: 'I wanted' },
+    'I built LarchBound to be ',
+    { em: 'the tool I wanted' },
     ': one place to organize and plan backpacking trips in the incredible wilderness areas of the United States. ' +
       'There are many tools out there for route planning and gear management, but none of them blended ',
-    { em: 'everything' },
-    ' I wanted into one place. I hope you find it as helpful as I do.',
+    { em: 'everything in one place.' },
+    ' I hope you find it as helpful as I do.',
   ],
   attribution: 'Cody Markham',
 }
