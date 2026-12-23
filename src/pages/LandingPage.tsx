@@ -3,7 +3,8 @@ import { LandingHero } from '../components/landing/LandingHero'
 import { FeatureRow } from '../components/landing/FeatureRow'
 import { LandingAbout } from '../components/landing/LandingAbout'
 import { LandingFooter } from '../components/landing/LandingFooter'
-import { FeaturesBackdrop } from '../components/landing/FeaturesBackdrop'
+import { PhotoBackdrop } from '../components/ui/PhotoBackdrop'
+import { BACKDROP_FADE, BACKDROP_PHOTOS } from '../components/ui/backdropPhotos'
 import { EYEBROW, FAQ, FEATURES } from '../components/landing/landing.constants'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useIsSignedIn } from '../hooks/useIsSignedIn'
@@ -40,7 +41,13 @@ function LandingContent({ signedIn }: { signedIn: boolean }) {
       <LandingHero signedIn={signedIn} />
 
       <section id="features" className="relative isolate w-full pt-18 pb-12 scroll-mt-6">
-        <FeaturesBackdrop />
+        {/* Pinned to the viewport: the section is several screens tall, so the rows scroll over the photo */}
+        <PhotoBackdrop
+          photo={BACKDROP_PHOTOS.trailHikers}
+          className={`inset-0 ${BACKDROP_FADE.tallSection}`}
+          imgClassName="opacity-30 object-[50%_40%]"
+          sticky
+        />
         <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 flex flex-col gap-24">
           <div className="flex flex-col items-center gap-3 text-center">
             <p className={`${EYEBROW} text-text-dim`}>Plan → Pack → Go → Remember</p>

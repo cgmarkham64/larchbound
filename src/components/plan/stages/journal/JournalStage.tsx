@@ -1,4 +1,6 @@
 import { IconLock } from '../../../icons'
+import { PhotoBackdrop } from '../../../ui/PhotoBackdrop'
+import { BACKDROP_FADE, BACKDROP_PHOTOS } from '../../../ui/backdropPhotos'
 import { JournalSection } from '../../../journal/JournalSection'
 import type { StageBodyProps } from '../../types'
 
@@ -7,7 +9,13 @@ export function JournalStage({ tripStatus, trip, isOwner }: StageBodyProps) {
 
   if (isLocked) {
     return (
-      <div className="flex-1 flex items-center justify-center p-8">
+      <div className="relative isolate flex-1 flex items-center justify-center p-8">
+        <PhotoBackdrop
+          photo={BACKDROP_PHOTOS.mistyPeaks}
+          className={`inset-0 ${BACKDROP_FADE.oval}`}
+          imgClassName="opacity-45 object-center"
+          sizes="(min-width: 1024px) 70vw, 100vw"
+        />
         <div className="max-w-[420px] text-center">
           <div className="w-12 h-12 rounded-full bg-surface-2 border border-border flex items-center justify-center mx-auto mb-4 text-text-dim">
             <IconLock />
