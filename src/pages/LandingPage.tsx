@@ -3,6 +3,7 @@ import { LandingHero } from '../components/landing/LandingHero'
 import { FeatureRow } from '../components/landing/FeatureRow'
 import { LandingAbout } from '../components/landing/LandingAbout'
 import { LandingFooter } from '../components/landing/LandingFooter'
+import { FeaturesBackdrop } from '../components/landing/FeaturesBackdrop'
 import { EYEBROW, FAQ, FEATURES } from '../components/landing/landing.constants'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useIsSignedIn } from '../hooks/useIsSignedIn'
@@ -38,12 +39,15 @@ function LandingContent({ signedIn }: { signedIn: boolean }) {
 
       <LandingHero signedIn={signedIn} />
 
-      <section id="features" className="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-18 flex flex-col gap-24 scroll-mt-6">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <p className={`${EYEBROW} text-text-dim`}>Plan → Pack → Go → Remember</p>
-          <h2 className="m-0 font-heading font-bold text-h1 text-text">The whole trip, start to finish</h2>
+      <section id="features" className="relative isolate w-full pt-18 pb-12 scroll-mt-6">
+        <FeaturesBackdrop />
+        <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 flex flex-col gap-24">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className={`${EYEBROW} text-text-dim`}>Plan → Pack → Go → Remember</p>
+            <h2 className="m-0 font-heading font-bold text-h1 text-text">The whole trip, start to finish</h2>
+          </div>
+          {FEATURES.map((feature, i) => <FeatureRow key={feature.scene} feature={feature} flip={i % 2 === 1} />)}
         </div>
-        {FEATURES.map((feature, i) => <FeatureRow key={feature.scene} feature={feature} flip={i % 2 === 1} />)}
       </section>
 
       <LandingAbout />
