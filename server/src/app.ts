@@ -15,6 +15,7 @@ import aiUsageRouter from './routes/aiUsage'
 import healthRouter from './routes/health'
 import clientErrorsRouter from './routes/clientErrors'
 import { requireAuth, optionalAuth } from './middleware/auth'
+import { noStore } from './middleware/noStore'
 import { requireOriginSecret } from './middleware/originVerify'
 import { requestLogger } from './middleware/requestLogger'
 import { errorHandler } from './middleware/errorHandler'
@@ -31,6 +32,7 @@ export function createApp() {
   app.use(requestLogger)
   app.use(requireOriginSecret)
   app.use(cors({ origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173' }))
+  app.use('/api', noStore)
   app.use(healthRouter)
   // Public, with its own small body limit — must come before the app-wide JSON parser.
   app.use('/api/client-errors', optionalAuth, clientErrorsRouter)

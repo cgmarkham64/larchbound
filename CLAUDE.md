@@ -100,6 +100,7 @@ src/
                   #   units.ts (+ gear weights: grams in, fmtItemWeight oz/g, fmtTotalWeight lb/kg),
                   #   utils.ts (initials, extractApiError — shared across components),
                   #   dates.ts (localIsoDate — the browser-local yyyy-mm-dd; never toISOString().slice(0, 10) for a calendar day; relativeTime "5m ago"),
+                  #   clearCacheOnUserChange.ts (main.tsx — drops the whole query cache when the signed-in user changes or signs out),
                   #   errorReporting.ts (window error/unhandledrejection + React root onCaughtError/onUncaughtError → POST /api/client-errors; deduped, capped per page load)
   routes/         # TanStack Router — __root.tsx, _authenticated.tsx, index.tsx (public landing; signed-in → /trips unless `?home` search param is set),
                   #   trips.tsx, login.tsx, register.tsx,
@@ -267,6 +268,7 @@ server/
                   #   requestLogger.ts (pino-http: one line per request, X-Request-Id, skips health checks),
                   #   errorHandler.ts (final JSON error handler; 5xx → res.err for the request log line),
                   #   requireAdmin.ts (after requireAuth — 403 unless UserProfile.role is 'admin')
+                  #   noStore.ts (Cache-Control: no-store on every /api response — each is one person's data)
     models/       # UserProfile.ts (sub, name, email, avatarUrl, preferences, role 'user'|'admin' set by hand in Atlas — upserted from JWT on every login;
                   #     emergencyContacts — select: false, only /me/contacts reads them), emergencyContactSchema.ts (shared subdocument),
                   #   Trip.ts (+ ownerSub, sharedWith[], status, planStages: Mixed), Loadout.ts (ownerSub, name, description, isDefault — one per owner by partial unique index, items[{ gearItemId, qty, use }]),
