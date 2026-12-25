@@ -32,7 +32,7 @@ export const STAGE_SUBS: Record<StageId, string> = {
   permits: "Add your partners, then lock down permits and access for your party size. We'll surface critical dates.",
   food:    'Calorie targets and meal planning. Resupply stops are optional — add one on the route map for longer trips.',
   gear:    'Start from one of your loadouts, change it for this trip, and split the group gear.',
-  depart:  'Day-of essentials: offline maps, emergency contacts, the printable card.',
+  depart:  "The last check before the trailhead: what's left, what to bring, what to print.",
   journal: 'Day-by-day conditions, notes, photos, wildlife, and companions.',
 }
 
@@ -42,7 +42,7 @@ export const STAGE_DESCRIPTIONS: Record<StageId, string> = {
   permits: 'Invite your trip partners, then handle every permit, pass, and access requirement — lottery windows, reservation dates, party sizes, and zone assignments.',
   food:    'Calorie targets and meal planning for each day, bear canister need, and resupply logistics when a longer trip needs a stop.',
   gear:    'Your own pack, copied from a loadout and changed for this trip, plus the group gear and who carries it. Partners see each other\'s pack weights, never their lists.',
-  depart:  'Pre-departure reminders, emergency contacts, offline map downloads, and a printable one-pager to take on trail.',
+  depart:  "What's still open in the earlier stages, the party's and your own before-you-leave lists, emergency contacts, and printouts to take on trail or leave at home.",
   journal: 'Day-by-day entries once the trip is underway. Unlocks when your trip status moves to On Trail.',
 }
 

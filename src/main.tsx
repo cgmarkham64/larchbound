@@ -8,9 +8,11 @@ import { keycloak, LOCAL_AUTH } from './lib/keycloak'
 import { useAuthStore } from './store/auth'
 import { getMe } from './lib/auth'
 import { BootError } from './components/ui/BootError'
+import { clearCacheOnUserChange } from './lib/clearCacheOnUserChange'
 import { installGlobalErrorHandlers, reactRootErrorOptions } from './lib/errorReporting'
 
 const queryClient = new QueryClient()
+clearCacheOnUserChange(queryClient, useAuthStore)
 const TOKEN_REFRESH_MIN_VALIDITY_SEC = 30
 
 async function initAuth() {

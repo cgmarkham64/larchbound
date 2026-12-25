@@ -2,6 +2,7 @@ import type { GroupItem } from '../../lib/planGear'
 import type { Trip } from '../../types'
 import type { StoredFood } from '../../lib/planFood'
 import type { MacroTargets } from '../../types/auth'
+import type { StageChecklists } from './stageChecklists'
 
 export type StageId = 'route' | 'weather' | 'permits' | 'food' | 'gear' | 'depart' | 'journal'
 
@@ -114,14 +115,21 @@ export interface PlanMeta {
   weight: string
 }
 
-export type ReminderTone = 'amber' | 'sky' | 'pine'
-export type ContactTone  = 'amber' | 'sky' | 'pine' | 'red'
+/** One of Depart's own "before you leave" items — the party's, or one person's own. */
+export interface DepartItem {
+  id: string
+  text: string
+  done: boolean
+  /** Party items only: who ticked it, stamped by the server. */
+  doneBySub?: string
+}
 
+// Emergency contacts are personal (UserProfile + PlanDepart), never part of the shared plan.
 export interface PlanDepartData {
-  reminders: { date: string; description: string; tone: ReminderTone; set: boolean }[]
-  contacts:  { name: string; role: string; phone: string; tone: ContactTone }[]
-  mapLayers: { name: string; size: string; ok: boolean }[]
-  checklist: { text: string; done: boolean; pending?: boolean }[]
+  /** Notes the whole party shares. */
+  notes?: string
+  /** The party's checklist; absent until first edited, when the defaults are shown. Each person's own is in PlanDepart. */
+  items?: DepartItem[]
 }
 
 // ─── Weather stage persistence types ─────────────────────────────────────────
@@ -210,6 +218,8 @@ export interface StageBodyProps {
   plan?: PlanData
   onChange?: (patch: Partial<PlanData>) => void
   onProgress?: (done: number, total: number) => void
+  /** Every stage's checklist, derived from saved data — Depart lists what's left in the earlier ones. */
+  checklists?: StageChecklists
   tripStatus?: string
   trip?: Trip
   canEdit?: boolean

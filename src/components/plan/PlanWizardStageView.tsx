@@ -2,11 +2,12 @@ import { StageHeader } from './StageHeader'
 import type { SaveState } from './autosaveQueue'
 import type { MyFoodData, PlanData, Stage, StageBodyProps } from './types'
 import type { Trip } from '../../types'
+import type { StageChecklists } from './stageChecklists'
 
 export function PlanWizardStageView({
   activeStage, stageIdx, stagesLength, saveState, jumpTo, setStageIdx,
   tripStatus, isOwner, onStatusChange, StageBody, plan, onChange, onProgress, trip, canEdit, onEditTrip,
-  myFood, onMyFoodChange,
+  myFood, onMyFoodChange, checklists,
 }: {
   activeStage: Stage
   stageIdx: number
@@ -26,6 +27,7 @@ export function PlanWizardStageView({
   onEditTrip: () => void
   myFood: StageBodyProps['myFood']
   onMyFoodChange: (food: MyFoodData) => void
+  checklists: StageChecklists
 }) {
   return (
     <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -47,6 +49,7 @@ export function PlanWizardStageView({
           // Viewers can't write the shared plan; their only save is their own food.
           onChange={canEdit ? onChange : undefined}
           onProgress={onProgress}
+          checklists={checklists}
           tripStatus={tripStatus}
           trip={trip}
           canEdit={canEdit}

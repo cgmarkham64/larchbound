@@ -5,7 +5,7 @@ import type { PlanData, PlanRouteData, PlanWeatherData } from './types'
 import type { StoredFood } from '../../lib/planFood'
 import type { GroupItem, Pack, PackedItem } from '../../lib/planGear'
 
-// Depart and Journal are out of test scope until their stage gaps close (TODO.md → Wizard Stage Gaps).
+// Journal is out of test scope until its stage gaps close (TODO.md → Wizard Stage Gaps); Depart's list is tested in stages/depart.
 
 const NO_CTX: ChecklistContext = { resupplyWaypointIds: [] }
 

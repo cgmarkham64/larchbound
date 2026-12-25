@@ -5,13 +5,14 @@ import { useAvatarUpload } from './account/useAvatarUpload'
 import { useAccountPreferences } from './account/useAccountPreferences'
 import { ProfileTab } from './account/ProfileTab'
 import { PreferencesTab } from './account/PreferencesTab'
+import { ContactsTab } from './account/ContactsTab'
 
 interface Props {
   onClose: () => void
 }
 
 export function AccountDialog({ onClose }: Props) {
-  const [activeTab, setActiveTab] = useState<'profile' | 'preferences'>('profile')
+  const [activeTab, setActiveTab] = useState<'profile' | 'preferences' | 'contacts'>('profile')
   const avatar = useAvatarUpload()
   const preferences = useAccountPreferences()
 
@@ -43,6 +44,7 @@ export function AccountDialog({ onClose }: Props) {
         <div className="flex px-5">
           <button className={tabCls('profile')}    onClick={() => setActiveTab('profile')}>Profile</button>
           <button className={tabCls('preferences')} onClick={() => setActiveTab('preferences')}>Preferences</button>
+          <button className={tabCls('contacts')}    onClick={() => setActiveTab('contacts')}>Emergency contacts</button>
         </div>
       </div>
 
@@ -57,6 +59,7 @@ export function AccountDialog({ onClose }: Props) {
             onRemoveAvatar={avatar.handleRemoveAvatar}
           />
         )}
+        {activeTab === 'contacts' && <ContactsTab />}
         {activeTab === 'preferences' && (
           <PreferencesTab
             prefs={preferences.prefs}

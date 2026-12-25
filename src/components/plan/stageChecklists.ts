@@ -7,6 +7,8 @@ import { DEFAULT_CHECKLIST as ROUTE_DEFAULT_CHECKLIST } from './stages/route/rou
 import { foodChecklistItems } from './stages/food/foodChecklist.helpers'
 import { gearAdjustedFrom, gearChecklistItems } from './stages/gear/gearChecklist.helpers'
 import { weatherChecklistItems } from './stages/weather/weatherChecklist.helpers'
+import { partyItems, personalItems } from './stages/depart/departChecklist.helpers'
+import type { MyDepart } from '../../lib/planDepart'
 
 // Derives each stage's checklist from saved plan data, mirroring what the stage
 // itself shows, so the overview and stage rail stay accurate for stages the
@@ -26,9 +28,13 @@ export interface ChecklistContext {
   myFood?: StoredFood | null
   /** The signed-in person's own pack — Gear progress is per person too. */
   myGear?: Pack | null
+  /** The signed-in person's own Depart list — Depart counts the party's list plus theirs. */
+  myDepart?: MyDepart | null
 }
 
 const EXPOSURE_WATER_ITEM = 'Exposure & water annotated'
+export const PARTY_CONFIRMED_ITEM = 'Party size confirmed'
+export const BACKUP_PLANNED_ITEM = 'Walk-up backup planned'
 
 function routeChecklist(plan: PlanData): ChecklistEntry[] {
   const validTexts = new Set(ROUTE_DEFAULT_CHECKLIST.map(c => c.text))
@@ -49,8 +55,8 @@ function permitsChecklist(plan: PlanData): ChecklistEntry[] {
   }
   return [
     { text: 'Permit added',           done: (p?.permits?.length ?? 0) > 0 },
-    { text: 'Party size confirmed',   done: p?.partyConfirmed ?? false },
-    { text: 'Walk-up backup planned', done: p?.backupPlanned ?? false },
+    { text: PARTY_CONFIRMED_ITEM,     done: p?.partyConfirmed ?? false },
+    { text: BACKUP_PLANNED_ITEM,      done: p?.backupPlanned ?? false },
   ]
 }
 
@@ -75,10 +81,7 @@ function gearChecklist(plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] 
   })
 }
 
-/**
- * The checklist for one stage, or `null` when the stage has no saved checklist
- * yet (Depart only builds its own once opened) or has none at all (Journal).
- */
+/** The checklist for one stage, or `null` for a stage that has none (Journal). */
 export function stageChecklist(id: StageId, plan: PlanData, ctx: ChecklistContext): ChecklistEntry[] | null {
   switch (id) {
     case 'route':   return routeChecklist(plan)
@@ -86,7 +89,7 @@ export function stageChecklist(id: StageId, plan: PlanData, ctx: ChecklistContex
     case 'permits': return permitsChecklist(plan)
     case 'food':    return foodChecklist(plan, ctx)
     case 'gear':    return gearChecklist(plan, ctx)
-    case 'depart':  return plan.depart?.checklist?.length ? plan.depart.checklist : null
+    case 'depart':  return [...partyItems(plan), ...personalItems(ctx.myDepart)]
     case 'journal': return null
   }
 }
