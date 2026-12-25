@@ -90,6 +90,9 @@ src/
                   #   planFood.ts (fetchMyFood, saveMyFood — the caller's own Food stage via /api/trips/:id/food; StoredFood Zod schema;
                   #     fetchTripTargets / resetTripTargets for the Preferences "update upcoming trips" offer),
                   #   macroTargets.ts (a trip stores only the macro targets it set; the rest follow the account defaults — effectiveTargets, tripOverrides),
+                  #   planDepart.ts (the caller's own Depart record via /api/trips/:id/depart — items (null = defaults), tripContacts,
+                  #     hiddenContactIds; saveMyDepart sends only the parts given),
+                  #   contacts.ts (the caller's usual emergency contacts via /api/auth/me/contacts; limits mirror server contactInput.ts),
                   #   planGear.ts (the caller's own pack via /api/trips/:id/gear — Pack/PackedItem, packLoadout, fetchGearParty;
                   #     GroupItem + groupItemsFrom, a lenient read of planStages.gear),
                   #   gear.ts (Zod-parsed GearProduct / GearItem; catalog search, AI lookup, create — a 409 returns its duplicates; closet CRUD),
@@ -146,7 +149,7 @@ src/
     journal/      # DaySelector.tsx, JournalSection.tsx (wildlife + companions panels;
                   #   companions always searches LarchBound users as you type; amber chip = user; auto-shares on save)
     layout/       # IconRail.tsx (nav rail — BrandMark tile header + notification bell + account avatar + sign-out),
-                  #   AccountDialog.tsx (edit name, change password, upload/remove avatar),
+                  #   AccountDialog.tsx (edit name, change password, upload/remove avatar; Emergency contacts tab — account/ContactsTab),
                   #   NotificationBell.tsx (badge + popover; accept/decline invites, dismiss, mark all read; admins' gear review notices link to the Catalog — a suggestion opens its product, the running count filters to Needs review),
                   #   AuthLayout.tsx (login/register shell — snow-capped mountain + larch header with hero Wordmark,
                   #     alpine-lake footer; colours via global `--scene-*` tokens; markup mirrored in Keycloak `larchbound.ftl`),
@@ -176,7 +179,15 @@ src/
                   #             with a carrier per item + AddGroupItemForm; a pack row's group button moves it into group gear ("In group gear",
                   #             no Undo until it's removed there); usePackEdits saves at once, group gear rides the plan autosave;
                   #             the "Gear adjusted for conditions" tick is planStages.gear.gearAdjusted — older trips have it on weather),
-                  #           DepartStage.tsx ✅, JournalStage.tsx ✅
+                  #           DepartStage.tsx ✅ (rework in progress — the final pre-trip check. Rail: StillOpenCard — Route–Gear's open items
+                  #             (StageBodyProps.checklists) by name, no counts (the stage rail has those), tickable first, capped at MAX_SHOWN;
+                  #             plain "I did this" flags are ticked from here and saved back to their stage (stageTicks.helpers.ts), the rest
+                  #             link to it; PrintoutsCard (the planned PDFs). Main: BeforeYouLeaveCard — two editable lists (defaults until first
+                  #             edited): "For the party" (planStages.depart.items, each tick shows who did it — doneBySub, stamped by the
+                  #             server) and "For you" (the caller's own PlanDepart via useMyDepart); Depart's ring counts only these two;
+                  #             EmergencyContactsCard (useTripContacts — usual contacts minus the ones left off this trip, plus this trip's own;
+                  #             tripContactActions.ts; personal, partners never see them) and TripNotesCard (planStages.depart.notes, shared)),
+                  #           JournalStage.tsx ✅
                   #   stages/permits/ — CriticalDatesCard.tsx, FreeformDialog.tsx (2-step type→details;
                   #     type-specific fields: URL, confirmation #, trailhead, zone builder per type),
                   #     PartnersCard.tsx (owner's "Add partner" opens the trip ShareDialog; lists Owner/Editor/Viewer + PENDING), PermitAtoms.tsx (PermitTypeIcon, TypeChip, Field),
@@ -206,6 +217,8 @@ src/
                   #   useDocumentTitle.ts (tab title, most specific first: "Enchantments · Plan · LarchBound"; call in every page),
                   #   usePlans.ts (usePlan, useCreatePlan, useUpdatePlan, useDeletePlan — all target /api/trips and refresh the [trips] queries),
                   #   useMyFood.ts (useMyFood, useSaveMyFood — per-person Food stage),
+                  #   useMyDepart.ts (useMyDepart, useSaveMyDepart — cache first, partial saves one at a time; also loaded by the wizard for Depart's ring),
+                  #   useMyContacts.ts (useMyContacts, useSaveMyContacts — query cache only, never the persisted auth store),
                   #   useMyGear.ts (useMyGear — loaded by PlanWizard, so the first plan open copies in the default loadout; useSavePack
                   #     writes the cache first, saves run one at a time, reload after a failure; usePackLoadout; useGearParty),
                   #   useGear.ts (useGearItems + create/update/delete patching the closet cache — or refetching if it never loaded; useCatalogSearch, useCatalogLookup, useCreateCatalogProduct;
@@ -254,7 +267,8 @@ server/
                   #   requestLogger.ts (pino-http: one line per request, X-Request-Id, skips health checks),
                   #   errorHandler.ts (final JSON error handler; 5xx → res.err for the request log line),
                   #   requireAdmin.ts (after requireAuth — 403 unless UserProfile.role is 'admin')
-    models/       # UserProfile.ts (sub, name, email, avatarUrl, preferences, role 'user'|'admin' set by hand in Atlas — upserted from JWT on every login),
+    models/       # UserProfile.ts (sub, name, email, avatarUrl, preferences, role 'user'|'admin' set by hand in Atlas — upserted from JWT on every login;
+                  #     emergencyContacts — select: false, only /me/contacts reads them), emergencyContactSchema.ts (shared subdocument),
                   #   Trip.ts (+ ownerSub, sharedWith[], status, planStages: Mixed), Loadout.ts (ownerSub, name, description, isDefault — one per owner by partial unique index, items[{ gearItemId, qty, use }]),
                   #   GearProduct.ts (shared catalog — brand, name, category, variants[{label, weightGrams}], sidedness/volumeL,
                   #     status unverified|verified, brandKey + unique searchKey from utils/gearKeys.ts; aiCheck — an admin's last AI check, select: false
@@ -268,6 +282,8 @@ server/
                   #   AiUsage.ts (sub, yearMonth, count, tripId? — per-user rows + a GLOBAL_USAGE_SUB sentinel row for the global monthly ceiling,
                   #     + ADMIN_CHECK_USAGE_SUB: the admins' own pool of catalog checks, 100/month, never a user's quota),
                   #   PlanFood.ts (tripId, sub, data — each person's own Food stage; unique per trip+sub)
+                  #   PlanDepart.ts (tripId, sub, items[{ id, text, done }] (unset = defaults), tripContacts[], hiddenContactIds[] — each
+                  #     person's own Depart list and this trip's contacts; unique per trip+sub)
                   #   PlanGear.ts (tripId, sub, sourceLoadoutId/Name, items[] — each person's own pack; name/category/weight frozen when packed;
                   #     addedForTrip / leftHome flags; unique per trip+sub)
                   #   Migration.ts (_id = migration name, completedAt — marks one-off startup migrations done; services/migrationService.ts `runOnce`)
@@ -293,6 +309,9 @@ server/
                   #     volume within 5% (min 0.1 L), canister type; a missing link filled in, never replaced; brand/name/category never changed;
                   #     verdict matches (a value the catalog had agrees) / differs / filled (only blanks found) / unconfirmed; low confidence →
                   #     no changes; checkAfterEdit; the check resumes a paused web-search turn up to twice and logs each call's tokens + searches),
+                  #   departInput.ts (Depart checklists — parseDepartItems; parseSharedDepart stamps each ticked party item's doneBySub,
+                  #     keeping the first person to tick it and ignoring the client's; keeps only items + notes),
+                  #   contactInput.ts (emergency contacts — parseContacts / parseContactIds; name, optional relationship, phone, expectsCheckIn),
                   #   gearConstants.ts (GEAR_CATEGORIES — mirror in src/types — uses, limits), gearKeys.ts (catalog matching + near-duplicates),
                   #   gearVariants.ts (reconcileVariants — product size edits keep the ids closet items point at),
                   #   gearProductInput.ts / gearItemInput.ts / loadoutInput.ts / planGearInput.ts (body validators; salvageProductChanges for AI output;
@@ -335,6 +354,7 @@ docker compose.yml  # Four services on larchbound-net:
 | PUT        | `/api/auth/me/avatar`       | Upload avatar as base64 data URL (max 5 MB); stores on UserProfile (requires JWT)        |
 | DELETE     | `/api/auth/me/avatar`       | Remove avatar from UserProfile (requires JWT)                                             |
 | PUT        | `/api/auth/me/preferences`  | Update user preferences (weatherTolerances, default times, units); lazily migrated on GET /me |
+| GET/PUT    | `/api/auth/me/contacts`     | The caller's usual emergency contacts (`{ contacts: [{ id, name, relationship?, phone, expectsCheckIn }] }`, up to 20); PUT replaces the list. Never in `/me`, never shown to anyone else |
 
 **Trips (all require JWT; scoped to ownerSub or sharedWith)**
 | Method         | Path             | Description                                                                                                                                                                                                                                                                                                       |
@@ -343,6 +363,7 @@ docker compose.yml  # Four services on larchbound-net:
 | GET/PUT/DELETE | `/api/trips/:id` | Read (owner or shared) / update (owner or `edit`-role collaborator; `read` role gets 403) / delete (owner only). GET and PUT responses populate `sharedWith` as `{ sub, name, role }[]`. GET (list and single) also returns `pendingInvites: { sub, name, role }[]` — unaccepted share invites, owner only. PUT accepts `gpxPlanned` and `gpxTracks`; `waypoints` (POST and PUT) are validated by `parseWaypoints()` (`server/src/utils/waypoints.ts`) — known `WaypointType`s only, lat/lon in range, else 400; non-owners cannot overwrite `sharedWith`. `planStages` in a PUT is a **patch** — each stage key is `$set` to its own path, so collaborators editing different stages don't clobber each other; unknown stage keys are a 400. |
 | GET/PUT        | `/api/trips/:id/food` | The caller's **own** Food stage (`{ food }`) — meals, targets, resupply status. Any collaborator incl. viewers; never visible to others. The shared `planStages.food` holds only `bearCanNeed`. Legacy trip-level meals are moved into the owner's PlanFood by `migrateAllLegacyFood()` at API startup (before listening) — runs once, then a `migrations` marker row skips it. Personal keys in a `planStages.food` patch are stripped. The client parses the response with a lenient Zod schema (`src/lib/planFood.ts`) that accepts legacy meal shapes. Deleted with the trip / when the member leaves or is removed. |
 | GET/PUT        | `/api/trips/:id/gear` | The caller's **own** pack (`{ gear }`), any collaborator incl. viewers. The first GET copies in their default loadout (not on a `complete` trip; `{ gear: null }` if they have none). PUT `{ items: [{ gearItemId, qty, use, leftHome }] }` — already-packed items keep their frozen copy, new ones are copied from the caller's own closet (400 otherwise) and marked `addedForTrip`; the client never sends names or weights. Saved loadouts are never changed. Deleted with the trip / when the member leaves or is removed. |
+| GET/PUT        | `/api/trips/:id/depart` | The caller's **own** Depart record (`{ depart: { items, tripContacts, hiddenContactIds } }`, `null` until first saved; `items: null` until their list is first edited — the client shows the defaults), any collaborator incl. viewers; never visible to others. PUT any of `items` (`[{ id, text, done }]`, up to 50, text up to 120 characters, unique ids), `tripContacts` (contacts for this trip only) and `hiddenContactIds` (usual contacts left off it); parts not sent are kept. The party's list is `planStages.depart.items`, where the server stamps `doneBySub` on each ticked item, beside shared `notes` (up to 4000 characters); any other key in the depart patch, contacts included, is dropped. Deleted with the trip / when the member leaves or is removed. |
 | PUT            | `/api/trips/:id/gear/water` | `{ liters }` — the most water the caller carries at once, 0–8 in 0.5 L steps, default 2 (also for packs saved before water was tracked; 404 with no pack). Counted at 1 kg a liter in their carried weight; kept across a loadout switch. |
 | POST           | `/api/trips/:id/gear/loadout` | `{ loadoutId }` — replace the caller's pack with a fresh copy of one of their loadouts (404 if not theirs). |
 | POST           | `/api/trips/:id/gear/reviewed` | Marks the caller's pack `reviewed` (the Gear stage calls it on open; 404 with no pack). The automatic default-loadout copy starts unreviewed, and Gear's first checklist item only counts a reviewed pack. Any PUT or loadout switch also sets it. |
@@ -475,6 +496,7 @@ Subsequent `docker compose up` calls don't need the realm re-created if the `key
 - Remaining post-launch work lives under **Active Work** in `TODO.md`: **Beta (do now)** (remaining beta invites, GPX import hardening) and **After the beta** (IAM scoping, supporter/Venmo, prod Keycloak).
 
 ### Notes
+- **Emergency contacts and trip notes are personal data**: never send them to an AI endpoint, never put them in the persisted auth store / localStorage, and generate any PDF that prints them in the browser.
 - Auth middleware is wired in — all API routes except `/api/auth` require a valid Bearer JWT. `req.user.sub` is available in every route handler.
 - `CORS_ORIGIN` env var controls Express CORS allowed origin (defaults to `http://localhost:5173` for local dev; docker compose sets it to `http://localhost:3000`)
 - In Docker, `VITE_API_URL` is built as empty string so axios uses relative paths; nginx proxies `/api/*` to `larchbound-api:8000` preserving the full path

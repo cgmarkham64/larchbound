@@ -73,6 +73,7 @@ function PlanWizardContent({
       onEditTrip={onEditTrip}
       myFood={myFood}
       onMyFoodChange={onMyFoodChange}
+      checklists={checklists}
     />
   )
 }

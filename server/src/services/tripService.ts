@@ -6,6 +6,7 @@ import { isPlainObject } from '../utils/isPlainObject'
 import { sharedFoodPatch } from './planFoodService'
 import { parseWaypoints } from '../utils/waypoints'
 import { parseSharedGear } from '../utils/planGearInput'
+import { parseSharedDepart } from '../utils/departInput'
 import { withPendingInvites } from './pendingInviteService'
 import { runOnce } from './migrationService'
 
@@ -101,27 +102,40 @@ export async function getTripForUser(tripId: string, sub: string) {
   return withInvites
 }
 
+interface StageContext {
+  /** Whether someone is on the trip. */
+  isMember: (sub: string) => boolean
+  /** The person saving. */
+  sub: string
+  /** The trip's stored planStages, before this save. */
+  stored: unknown
+}
+
+const storedStage = (stored: unknown, key: string) => isPlainObject(stored) ? stored[key] : undefined
+
 /** Stages whose shared slice is cleaned or validated before it's stored. */
-function sharedStageValue(key: string, value: unknown, isMember: (sub: string) => boolean): unknown {
+function sharedStageValue(key: string, value: unknown, ctx: StageContext): unknown {
   if (key === 'food') return sharedFoodPatch(value)
-  if (key === 'gear') return parseSharedGear(value, isMember)
+  if (key === 'gear') return parseSharedGear(value, ctx.isMember)
+  if (key === 'depart') return parseSharedDepart(value, storedStage(ctx.stored, key), ctx.sub)
   return value
 }
 
 /** The stages in `planStages`, each checked and cleaned; unknown stage keys are a 400. */
-function sharedStages(planStages: unknown, isMember: (sub: string) => boolean): Record<string, unknown> {
+function sharedStages(planStages: unknown, ctx: StageContext): Record<string, unknown> {
   if (!isPlainObject(planStages)) throw new HttpError(400, 'planStages must be an object')
   return Object.fromEntries(Object.entries(planStages).map(([key, value]) => {
     if (!(STAGE_IDS as readonly string[]).includes(key)) throw new HttpError(400, `Unknown plan stage: ${key}`)
-    return [key, sharedStageValue(key, value, isMember)]
+    return [key, sharedStageValue(key, value, ctx)]
   }))
 }
 
 // Each stage is written to its own path so editors working on different stages
 // don't overwrite each other — the client only sends the stages that changed.
-function stagePatchUpdate(planStages: unknown, trip: TripDoc): Record<string, unknown> {
+function stagePatchUpdate(planStages: unknown, trip: TripDoc, sub: string): Record<string, unknown> {
   if (planStages === undefined) return {}
-  const stages = sharedStages(planStages, (sub) => canRead(trip, sub))
+  const stored: unknown = trip.toObject().planStages
+  const stages = sharedStages(planStages, { isMember: (s) => canRead(trip, s), sub, stored })
   return Object.fromEntries(Object.entries(stages).map(([key, value]) => [`planStages.${key}`, value]))
 }
 
@@ -142,7 +156,9 @@ export async function createTrip(sub: string, body: Record<string, unknown>) {
   rejectPathKeys(body)
   const waypoints = 'waypoints' in body ? { waypoints: parseWaypoints(body.waypoints) } : {}
   // A new trip's only member is its owner.
-  const stages = body.planStages !== undefined ? { planStages: sharedStages(body.planStages, (s) => s === sub) } : {}
+  const stages = body.planStages !== undefined
+    ? { planStages: sharedStages(body.planStages, { isMember: (s) => s === sub, sub, stored: undefined }) }
+    : {}
   return Trip.create({ ...body, ...waypoints, ...stages, ownerSub: sub, sharedWith: [] })
 }
 
@@ -266,7 +282,7 @@ export async function updateTrip(tripId: string, sub: string, body: Record<strin
 
   rejectPathKeys(body)
   const loadedSharedWith: unknown[] = trip.toObject().sharedWith ?? []
-  const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(body.planStages, trip) }
+  const directUpdate = { ...directFieldUpdate(body), ...stagePatchUpdate(body.planStages, trip, sub) }
   const update = mergeUpdates(await castFieldUpdate(trip, sub, body), directUpdate)
   const stored = await applyUpdate(trip, loadedSharedWith, update)
   return populateTripUsers(toTripLean(stored))

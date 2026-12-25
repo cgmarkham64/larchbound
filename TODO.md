@@ -11,6 +11,8 @@ The closed beta is live (production setup in `CLAUDE.md` → Production (AWS); r
 - [ ] **Invite the rest of the beta**: after a few quiet days of logs/alarms from the first testers (cap: `MAX_BETA_USERS` in SSM)
 - [ ] **Validate GPX geometry server-side**: `PUT /api/trips/:id` stores `gpxPlanned` (and `gpxTracks`, written raw via `Trip.collection.updateOne`) as `Mixed` with no shape check, so any JSON a client sends is persisted, bounded only by the 10 MB body limit. Add a Zod schema in a service (LineString `type`, `[lon, lat, ele]` tuples with lon ∈ [-180, 180], lat ∈ [-90, 90], finite ele, ≥ 2 points, a max point count), 400 on failure, `null` still allowed for removal
 - [ ] **Add Zod to the server** (own branch/PR, together with the GPX validation above): the server hand-rolls its input checks (`waypoints.ts`, `clientErrorReport`, `planFoodService`, `permitService`, notifications) despite the "Zod at system boundaries" rule. Add `zod` to `server/package.json` (same 4.x as the frontend) and a `parseBody(schema, body)` helper that turns a `ZodError` into a 400 `HttpError` with a readable message. Convert `server/src/utils/waypoints.ts` first as the pattern, then give trip create/update a strict body schema — today `createTrip`/`updateTrip` accept any real Trip field with any value (`status`, `loadoutId`, dates…), and an owner's PUT can overwrite `sharedWith` with arbitrary entries, adding people without an invite. Convert the other hand-rolled guards as they're touched. `PUT /:id/food` stores the food blob's contents unchecked: validate meals / resupply stops strictly on write, then tighten the client's `storedFoodSchema` so an unrecognisable meal object is dropped instead of loading as a blank legacy day (flip the test in `src/lib/planFood.test.ts`). Don't share schemas with the client yet: `server/` deploys and builds on its own, so that needs a workspace setup; keep the mirror comments (e.g. `WAYPOINT_TYPES`) for now
+- [ ] **Account deletion**: the app now stores other people's details (emergency contacts: name, relationship, phone), so a tester must be able to remove everything. Add `DELETE /api/auth/me` (confirm dialog in AccountDialog → Profile): delete the UserProfile (contacts with it), their PlanFood / PlanGear / PlanDepart rows, closet items, loadouts, AiUsage rows and notifications to or from them; leave every trip shared with them (reusing the leave cleanup — group gear unassigned) and delete the trips they own with their journal days and everyone's per-trip rows. Catalog products and suggestions they added stay (shared data; drop the `addedBy` link). Real deletion, not a soft flag. Keycloak in prod: also delete the Keycloak user, or say it has to be done by hand until then
+- [ ] **Privacy policy**: a short public page (`/privacy`, linked from the landing footer, register page and AccountDialog) before widening the beta. Say what's stored and why: account (name, email, avatar), trips/journal/photos, GPX; emergency contacts — kept only for the user's own trips, never shown to trip partners, never sent to an AI model, never sold or shared; what goes to Anthropic (the AI features: permit scans, journal scan, gear lookup — never contacts or trip notes) and to the weather/map APIs (coordinates only); logs kept 30 days; how to delete the account. Draft it with the user, in their words — not AI-written copy presented as theirs
 - [ ] **Stop the elevation lookup creating cliffs**: `enrichWithElevation` (`src/lib/gpx.ts`) turns a `null` from Open-Meteo into 0, then interpolates between the sampled points, so one failed sample shows as a cliff in the profile, even though `parseGpx` now fills gaps in the file's own elevations. Fill null samples from their known neighbors (reuse `fillElevationGaps`), and update the test that expects `null` → 0
 
 ### Trips + Plan Wizard Unification
@@ -24,10 +26,9 @@ Every trip in LarchBound starts as a plan. The Plan Wizard IS how trips are crea
 
 All seven stages render with internal state. The items below are UI stubs, disconnected wiring, or hardcoded values that need real data before the wizard is production-ready.
 
-When a stage's gaps close, add its tests: Vitest for its `*.helpers.ts` and checklist (`stageChecklists.ts`), and a step in `e2e/trip-plan.spec.ts` / `plan-roles.spec.ts`. Depart and Journal were left out of the test suite so it wouldn't lock in stub behaviour.
+When a stage's gaps close, add its tests: Vitest for its `*.helpers.ts` and checklist (`stageChecklists.ts`), and a step in `e2e/trip-plan.spec.ts` / `plan-roles.spec.ts`. Journal was left out of the test suite so it wouldn't lock in stub behaviour; Depart's checklist helpers are tested, its e2e step comes once the rework settles.
 
 **All stages**
-- ⚠ `Stage.done / Stage.total` are wired for Route, Weather, Permits, Food and Gear — Depart still needs its checklist connected to `onProgress`.
 
 **Stage 1 - Route** 
 - ℹ Segment wake / on-trail / camp-by times saved before sun times moved to the trip location's clock time (`fetchSunTimes`, daylight saving included) are an hour early on DST dates, and stay that way until the segment is redrawn or its date changes. A one-off recalculation on plan load would fix existing plans if any beta trips rely on them.
@@ -51,12 +52,11 @@ When a stage's gaps close, add its tests: Vitest for its `*.helpers.ts` and chec
 - ℹ Group gear is last-save-wins between editors, like the other shared stages.
 - ⚠ Landing page still advertises gear loadouts and a gear closet (`landing.constants.ts`, `LandingHero.tsx`). Adjust the wording as part of the Gear cleanup (rebuild phase 6).
 
-**Stage 6 — Depart**
-- ⚠ "+ Contact" button is a stub — no way to add or edit emergency contacts.
-- ⚠ "Download" button for pending map layers fakes completion (local state only).
-- ⚠ "PDF" export button is a stub.
-- ⚠ "Set" reminder toggle updates local state only — no calendar or notification system is called.
-- ⚠ One-pager preview party, entry/exit, and InReach fields are hardcoded strings — not pulled from plan data.
+**Stage 6 — Depart** *(rework in progress; checklist done)*
+- ℹ Emergency contacts are personal: usual ones on the account (`/api/auth/me/contacts`, follow every trip live) plus per-trip additions and left-off ones in PlanDepart. Completed trips aren't frozen, so editing a usual contact changes old trips too. Shared trip notes are plain text — no health details prompt; the PDFs that print contacts/notes must be generated client-side.
+- ℹ Contacts and trip notes must never go to an AI endpoint or the persisted auth store (see account deletion / privacy policy under Beta).
+- ⚠ Printouts card lists the three PDFs as "soon": packing list, trip PDF, trip plan for home — built in that order (react-pdf is installed).
+- ℹ Reminders and offline-map downloads were dropped from the stage; reminders return with the permit-date notification job.
 
 **Stage 7 — Journal**
 - ⚠ No right rail — days completed count, photo count, and nudge to add entries near the `complete` transition are not yet shown.

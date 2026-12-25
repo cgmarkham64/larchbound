@@ -20,7 +20,7 @@ import { PlanAccessError } from './PlanAccessError'
 import { buildMeta, planFrom, planLoadFailure } from './planWizard.helpers'
 import { deriveAccess } from '../../lib/tripAccess'
 import { useAutosave } from './useAutosave'
-import { useChecklistContext, useStageProgress, useCompletionGate } from './planWizard.hooks'
+import { useChecklistContext, useStageProgress, useStageChange, useCompletionGate } from './planWizard.hooks'
 import type { StageBodyProps } from './types'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 
@@ -51,10 +51,11 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
   const [showEditDetails, setShowEditDetails] = useState(false)
 
   const plan = useMemo(() => planFrom(savedPlan), [savedPlan])
-  const checklistCtx = useChecklistContext(savedPlan?.waypoints, myFood, myGear)
+  const checklistCtx = useChecklistContext(planId, savedPlan?.waypoints, myFood, myGear)
   const { saveState, handleChange, handleMyFoodChange } = useAutosave(planId, doUpdate)
-  const { view, setView, stageIdx, setStageIdx, stages, checklists, totalDone, totalAll, handleProgress, jumpTo } =
+  const { view, setView, stageIdx, setStageIdx, stages, checklists, totalDone, totalAll, handleProgress, dropStaleProgress, jumpTo } =
     useStageProgress(BASE_STAGES, plan, checklistCtx, initialStage)
+  const handleStageChange = useStageChange(handleChange, dropStaleProgress)
   const { confirmComplete, setConfirmComplete, handleStatusChange } =
     useCompletionGate(planId, doUpdate, journalEntries.length)
 
@@ -101,7 +102,7 @@ export function PlanWizard({ planId, initialStage }: { planId: string; initialSt
         activeStage={activeStage}
         StageBody={StageBody}
         saveState={saveState}
-        onChange={handleChange}
+        onChange={handleStageChange}
         onProgress={handleProgress}
         myFood={myFood}
         onMyFoodChange={handleMyFoodChange}

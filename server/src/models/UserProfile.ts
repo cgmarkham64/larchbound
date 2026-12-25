@@ -1,4 +1,6 @@
 import { Schema, model } from 'mongoose'
+import { EmergencyContactSchema } from './emergencyContactSchema'
+import type { EmergencyContact } from '../utils/contactInput'
 
 export type SunAnchor = 'sunrise' | 'sunset'
 
@@ -54,6 +56,7 @@ interface IUserProfile {
   avatarUrl?: string
   preferences?: UserPreferences
   role: UserRole
+  emergencyContacts: EmergencyContact[]
 }
 
 const UserProfileSchema = new Schema<IUserProfile>(
@@ -65,6 +68,9 @@ const UserProfileSchema = new Schema<IUserProfile>(
     preferences: { type: Schema.Types.Mixed, default: () => ({ ...DEFAULT_PREFERENCES }) },
     // Set by hand in Atlas — nothing in the API grants it. Admins review gear catalog changes.
     role: { type: String, enum: USER_ROLES, default: 'user' },
+    // Their usual emergency contacts (other people's details): only ever read by
+    // GET /api/auth/me/contacts, never returned with the profile.
+    emergencyContacts: { type: [EmergencyContactSchema], default: [], select: false },
   },
   { timestamps: true }
 )

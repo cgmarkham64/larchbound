@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { UserProfile, DEFAULT_PREFERENCES, MACRO_KEYS } from '../models/UserProfile'
 import type { UserPreferences } from '../models/UserProfile'
 import { asyncRoute, HttpError, formatUserResponse } from '../utils/routeHelpers'
+import { contactFields, parseContacts, type EmergencyContact } from '../utils/contactInput'
 
 const router = Router()
 
@@ -155,6 +156,20 @@ router.put('/me/preferences', asyncRoute(async (req, res) => {
     { upsert: true, returnDocument: 'after' }
   )
   res.json({ user: formatUserResponse(sub, email, name, profile) })
+}))
+
+// Usual emergency contacts — their own endpoint, so they never ride along in the
+// profile (which the client keeps in localStorage) or a preferences save.
+router.get('/me/contacts', asyncRoute(async (req, res) => {
+  const profile = await UserProfile.findOne({ sub: req.user.sub }).select('+emergencyContacts').lean()
+  res.json({ contacts: (profile?.emergencyContacts ?? []).map(contactFields) })
+}))
+
+router.put('/me/contacts', asyncRoute(async (req, res) => {
+  const contacts: EmergencyContact[] = parseContacts((req.body as { contacts?: unknown }).contacts)
+  const { sub, name, email } = req.user
+  await UserProfile.updateOne({ sub }, { $set: { emergencyContacts: contacts }, $setOnInsert: { name, email } }, { upsert: true })
+  res.json({ contacts })
 }))
 
 export default router
